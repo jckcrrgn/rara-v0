@@ -20,7 +20,7 @@ A low-poly noir escape game where a captured detective uses Struggle, Move, Pick
 | **Tone** | Dry humor, noir-to-thriller escalation |
 | **Target Playtime** | 30–60 minutes *(v0 figure; 12 levels is not a 30-minute game)* |
 | **Dev Timeline** | ~~60 days at 1 hr/day~~ → see `game-dev-plan.md` |
-| **Target Release** | itch page (donations) live since Sep 19 2026. Free demo on itch **Sat Nov 21 2026**. Patreon deferred. See `game-dev-plan.md` |
+| **Target Release** | itch page (donations) live since Sep 19 2026. Free demo live on itch since **Sat Nov 21 2026**. Patreon deferred. See `game-dev-plan.md` |
 
 ---
 
@@ -162,7 +162,8 @@ Each restraint type changes how the four verbs behave, giving levels distinct fe
 
 > **Does not govern VS_Demo.** The Day 202 revision does: noise never catches her, it
 > only decides how often he looks. Seen free hands is the only catch, and a catch
-> resets her to start. See **Merge into VS_Demo**, below.
+> resets her to start. See **Merge into VS_Demo**, below. *Superseded Day 211:*
+> **Guard watch states** adds the bond-check light catch and misses as a tell.
 
 - **Attention as activation energy.** The noise that gets her caught slides from
   0.85 (on his phone) down to 0.045 (watching). While he's watching, any pull gets
@@ -259,9 +260,12 @@ level" pivot, and stays parked for the weekly review.
    only catch is free hands out at attention ≥ 0.75. Noise only decides how often he
    looks, and therefore how much untie time she gets. Every catch is a seen catch:
    wrists from scratch, extra tight. A catch returns her to her start position.
+   *Superseded Day 211: see **Guard watch states** (bond-check light catch, misses
+   build suspicion).*
 2. **LT held = move layer.** Left stick moves the chair only while LT (keyboard: Shift)
    is held. Otherwise it picks bonds. Every hop is noise (0.12; back-scoot 0.06).
-3. **Bonds: wrists + L/R ankle at start. Elbows tied on at the first catch** (struggle-
+3. **Bonds: wrists + Ankles at start** (the L/R ankle pair became one Ankles bond,
+   Day 208: her ankles are tied together). **Elbows tied on at the first catch** (struggle-
    only, can't untie). Later catches only tighten. Escalation line: "My ELBOWS? Really?"
 4. **Every bond free = slipped out.** A stub second win alongside the bottle strike.
    The guard stands down, Cassie says "Rookie knots.", and `OnPlayerFreed` fires. The
@@ -293,7 +297,8 @@ once her hands are free. A bond with `barehandGain` 0 (cuffs) needs one.
 
 **Catches:** the proto rules, applied under the fade. Respawn, disarm and the caught
 lines are the VS ones. A seen catch has its own guard line. The 3rd catch = taken:
-guard line over black, then the scene reloads.
+guard line over black, then the end card (`EndCard`, Day 215; the scene no longer
+reloads).
 
 **Pad map:** left stick bond · RT pull · D-pad untie · LB hide · LT move · A pick
 up / set down / dismiss mutter · X strike · Start restart (Day 214). Keyboard: WASD ·
@@ -306,8 +311,10 @@ Space · IJKL · G · Shift · E · H · R.
 - [x] ~~The approach footsteps are a free-noise window.~~ Moot: noise no longer catches.
 - [ ] "He likes it": should struggling in front of him keep him watching longer? That
       would make noise cost untie time while he's in the room as well.
-- [ ] The beat now lives in Cassie (CassieStruggleDriver sways on the pulse, idle 0.4).
-      The HUD pulse bar is gone. Next: bias the sway toward the selected bond.
+- [x] ~~The beat now lives in Cassie (CassieStruggleDriver sways on the pulse, idle 0.4).
+      The HUD pulse bar is gone. Next: bias the sway toward the selected bond.~~ Closed:
+      idle sway removed by bout mode (**Struggle on demand**, Day 211); selection reads
+      on her body via Bond look (Day 208).
 - [x] TableEdge on the wrists (×1.75 since Day 220). It used to be silently blocked when
       the bottle was the nearest interactable. Fixed: environmental tools are now searched
       directly.
@@ -420,9 +427,10 @@ silent).
       under a bound struggle is a second beat channel. Either the music drops its pulse
       while she's bound, or it locks to `beatInterval` and the body's ~−100 ms perceptual
       offset has to be settled first, or the two cues will disagree by 100 ms.
-- [ ] Bias the sway toward the selected bond (carried from Day 202). The body is now
+- [x] ~~Bias the sway toward the selected bond (carried from Day 202). The body is now
       the beat *and* the bond selector. Check that the second job doesn't blur the
-      first.
+      first.~~ Closed: Bond look (Day 208) carries selection on the head; the torso
+      keeps the beat.
 
 ### Diegetic feedback (Rara Day 207)
 
@@ -591,6 +599,11 @@ Free hands seen while he's watching are still the instant, heavy catch.
 - [ ] Hands hidden + wrists already free = evidence 100% on a check. Intended: feign only
       holds until he looks closely.
 
+**Day 214: misses need him close.** A miss builds suspicion only within `missNoticeRange`
+2.5 m of her (flat). From the door (~6 m) a miss looks like any other squirm; on the walk in
+and at the lean-in (`leanInStandoff` 1 m) he can tell. Free hands and mashing still read from
+the door. A stray bottle works the same way (`strayNoticeRange`, see Bottle vs. untie).
+
 ### The table edge is the shortcut (Rara Day 219–220)
 
 **Day 219: cold playtests with M.** Run 1: out in ~1 min. He read the beat at once, and
@@ -664,16 +677,11 @@ The trench-coat/rumpled-suit description in earlier drafts is dead. Superseded R
 2. **Hints** — "That drawer's half open... if I could reach it." (Contextual, triggers after idle time or failed attempts)
 3. **Tonal escalation** — Early levels: calm, annoyed. Mid levels: nervous, talking faster. Late levels: panicked one-liners. "A bomb. Of course there's a bomb."
 
-Keep lines short. 5–10 words max. No voice acting needed for v0 — text popups near the character's head work fine. Voice can be added later.
+Keep lines short. 5–10 words max. No voice acting needed for v0. Mutters are self-dismissing bubbles with a character-by-character reveal (Day 210). Voice can be added later.
 
 ---
 
 ## Level Structure (12 Levels)
-
-**Day 214: misses need him close.** A miss builds suspicion only within `missNoticeRange`
-2.5 m of her (flat). From the door (~6 m) a miss looks like any other squirm; on the walk in
-and at the lean-in (`leanInStandoff` 1 m) he can tell. Free hands and mashing still read from
-the door. A stray bottle works the same way (`strayNoticeRange`, see Bottle vs. untie).
 
 ### Act 1 — Noir (Levels 1–5)
 **Setting:** Grounded, gritty. Back rooms, storage units, a parked van, a basement office.
@@ -815,10 +823,10 @@ Suggested full prop: **21 mm neck, 55–60 mm body, 260–280 mm tall.** That is
 If the bottle is ever specced wider: lengthen the finger section (changes hand length, currently on spec), shrink the bottle, or accept the fingers sinking into it and rely on camera distance. The third is probably survivable at L6 distance, but it should be a decision rather than a discovery while framing shot 5.
 
 ### UI
-- Minimal HUD. Verb selection along the bottom (icons, highlights active verb)
+- Minimal HUD. *(Verb selection bar cut: verbs map to inputs directly; the control hints panel shows verb + key.)*
 - Room number / act shown briefly on level start
 - Timer (when present) integrated into the world if possible (a clock on the wall, a bomb display, water level rising) — not a floating UI bar
-- Mutter text appears near the character's head, fades after 2–3 seconds
+- Mutters: self-dismissing bubbles, character-by-character reveal (Day 210)
 - Pause menu, level select, settings — clean and simple
 
 ---
@@ -846,18 +854,18 @@ If the bottle is ever specced wider: lengthen the finger section (changes hand l
 
 ### Scene Structure
 - `MainMenu` — Title screen, level select, credits button
-- `Level_XX` — One scene per level (15 scenes) or dynamic loading from level data
+- `Level_XX` — One scene per level (12 levels) or dynamic loading from level data
 - `Credits` — Simple scroll
 
 ### Key Scripts
 - `PlayerController` — Input routing, verb dispatch (Struggle, Pick Up, Kick), interaction raycasting. Movement is delegated to the active restraint.
 - `RestraintBase` — Abstract base for restraints. Defines movement input handling, struggle/kick modifiers, struggle gating. Concrete: `ChairRestraint`, `FloorRestraint`, `CuffedRestraint`, `HangingRestraint`, future `HogtiedRestraint`.
-- `Bond` — Per-restraint binding state. Handles struggle progress, breaking, tool effectiveness.
+- `BondStruggle` — Per-limb bonds with the rhythm struggle, untie, hide and catches (opt-in per level, VS_Demo). Legacy `Bond` (per-restraint, tool-gated) still runs where `BondStruggle` isn't on the player.
 - `InteractableBase` — Base for all interactive objects.
 - `Pickupable` — Items the Pick Up verb consumes. Carry tool type.
 - `Kickable` — Abstract base for things the Kick verb targets. Concrete: `KickableDoor` (L4), `KickableShelf` (Act 2 puzzle), `KickableGuard` (finale).
 - `EnvironmentalTool` — Stationary tools that modify Struggle (the wall nail, the radiator edge).
-- `GuardAI` — Patrol/check-in behavior for Act 2–3.
+- `GuardController` — Watch states, check-ins and catches (VS_Demo; `StrikeableGuard` takes the bottle strike). Patrol for Act 2–3 is not built.
 - `TimerSystem` — Soft and hard timers, failure state.
 - `MutterSystem` — Triggers character lines based on context (idle, hint, success, failure).
 - `LevelManager` — Scene loading, progression, completion.
