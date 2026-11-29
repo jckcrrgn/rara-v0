@@ -739,7 +739,10 @@ Keep lines short. 5–10 words max. No voice acting needed for v0. Mutters are s
 
   **Scene-design constraint from Beat 4:** the tool's landing position after the nightstand bump must be visible from chair-height — Cassie shouldn't react to something she can't see. Verify when L6 is blocked out. If the tool lands out of line-of-sight (under nightstand, behind chair), Beat 4 needs to fire on tool *audible* (drawer rattle + thud) rather than visible.
 
-  **⚠ L6 design vs. the vertical slice beat — unresolved, Rara Day 122.** The VS
+  **✓ Resolved Day 233: option 2. The demo room is L7.** See the decision below the
+  options.
+
+  **L6 design vs. the vertical slice beat — recorded Rara Day 122.** The VS
   beat built in `VS_Turnaround.unity` runs *struggle → free → pick up → conceal →
   check-in → strike → KO*, with a bottle and a guard who is physically present and
   gets hit. The L6 design above has no bottle, no strike, no KO, and rests on a
@@ -760,20 +763,23 @@ Keep lines short. 5–10 words max. No voice acting needed for v0. Mutters are s
      clip, but it spends the unseen-guard pacing beat and pulls Feign's setup
      forward, which weakens the L12 payoff the whole three-act structure is aimed at.
 
-  **⚠ It drifted (recorded Rara Day 205).** VS_Demo now has a visible guard, a bottle
-  strike and the BondStruggle loop, and it ships as the free demo on Nov 21. That is
-  option 3 in practice for the demo. The L6 *level* spec above (unseen guard,
-  tool-gated, soft timer) is not retired yet. The real call is tied to the Oct 2
-  "knit the bound scenes into one level" pivot and the escalation ladder in
-  `ideas.md`. **Decide after the Nov 21 demo, not before.** Until then the demo
-  is labelled a slice, not "Level 6".
+  *History (Day 205):* it drifted. VS_Demo got a visible guard, a bottle strike and
+  the BondStruggle loop, and shipped as the free demo on Nov 21, staged on the L6
+  hotel set. The decision waited until after the demo.
 
-  **Do not resolve this by drifting.** Pick one and write it down here. This does
-  not block Cassie, the September 1 gate, or anything on the critical path — it
-  blocks page copy in week 7, which is exactly the kind of thing that becomes
-  expensive when discovered late.
+  **Decision (Rara Day 233): the demo room is L7, not L6.** Option 2 turned cheap:
+  the L7 spec below (visible guard, Feign debut, re-tie on a catch, same hotel
+  setting) is what VS_Demo already plays as. Hidden hands = feign (Day 201), and a
+  catch ties on elbows and tightens.
+  - **L6 keeps its spec above:** unseen guard, offstage audio, soft timer, tool and
+    chair tip. It's the setup level, still unbuilt. The pacing principle stands:
+    he's a sound before he's a body.
+  - **The next slice (A perfect pulls + B cinch duel) deepens L7.**
+  - **Open, not blocking:** (1) The bottle strike is in L7 now, so L12's
+    feign-and-kick has to land bigger than it. (2) The stand-up verb was pencilled
+    as L7's spotlight mechanic, so it moves later or joins L7.
 
-- **L7 — TBD** *(Feign debut, visible guard)*: Continuation of L6's hotel/thriller setting. The offstage guard from L6 becomes physical — visible model, line-of-sight or proximity awareness, investigation behavior. Cassie escapes initial restraint, hears the guard approaching, must **Feign** (debut) to avoid detection: re-pose into bound posture, drift threshold determines whether guard is fooled or escalates to re-restraint. Pays off the offstage threat seeded in L6. Builds: guard AI, Feign verb + drift/detection mechanic, visible guard model + animations.
+- **L7 — The Hotel Room, guard in the room** *(Feign debut, visible guard; built as VS_Demo, the Nov 21 free demo; decided Day 233)*: Continuation of L6's hotel/thriller setting. The offstage guard from L6 becomes physical — visible model, line-of-sight or proximity awareness, investigation behavior. Cassie escapes initial restraint, hears the guard approaching, must **Feign** (debut) to avoid detection: re-pose into bound posture, drift threshold determines whether guard is fooled or escalates to re-restraint. Pays off the offstage threat seeded in L6. Builds: guard AI, Feign verb + drift/detection mechanic, visible guard model + animations.
 
 ### Act 3 — Showpiece + Finale (Levels 11–12)
 **Setting:** Confined and personal. The villain's study (L11), then a wider room in the same building (L12). Bookshelves, a desk, framed degrees on the wall, a humidor — the *person* responsible is finally implied by the space, not just by goons offstage. No environmental hazard systems (no rising water, no electrified floors, no tilting rooms, no conveyor belts, no laser grids — all cut from scope).
