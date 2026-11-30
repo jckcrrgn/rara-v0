@@ -86,6 +86,29 @@ and a few lines. A mood system comes later.
 - **The gag as a cost.** Gagged, she can't perform. Working the gag loose unlocks the dialogue
   verbs, so her voice is a resource.
 
+## The cast: a finite crew, not hordes (Jack, Day 234)
+
+**Decided: his read carries.** Across visits, catches and levels.
+
+Jack's vision: no hordes of nameless enemies. Cassie squares off with, or cooperates with,
+a **finite cast**: a criminal organization with limited membership. She meets and deals with
+the henchmen and lieutenants one by one as she works her way to the shadowy top. Touchstone:
+*Splinter Cell: Double Agent*, where Sam Fisher manages his standing with the terrorists and the
+government at the same time.
+
+What that implies for the systems (proposals):
+- **Each crew member is a person, with a persistent read of her**, plus his own style: his knots,
+  how carefully he ties, what he finds funny, what makes him suspicious. The knot-reading and
+  shimming tricks become *learning him*.
+- **Reads travel.** The crew talks. Embarrass one henchman and the next one has heard about it;
+  let one think she's harmless and he may say so to the others. Her reputation inside the
+  organization is a resource and a risk.
+- **Cooperation is a real option.** Some members can be worked, turned or bargained with
+  (Fujiko-style alliances of convenience), not only escaped from. A Double Agent-style tension:
+  what she gives one of them may cost her with another.
+- **Scope:** this is the spine of the whole game, not a slice. The smallest seed is one named
+  guard (the L7 guard) with a read that persists across his visits. Build that first.
+
 ## Scope
 
 - **Slice 2 (A + B in L7) doesn't change.** B is the first, smallest piece of this: tensing.
@@ -97,10 +120,14 @@ and a few lines. A mood system comes later.
 
 ## Open
 
-- [ ] Composure vs. calibration: a variable tempo means the perceptual offset has to hold across
-      tempos. Measure at two tempos before committing.
-- [ ] Does his read persist across visits, catches and levels (a reputation), or reset per guard?
-- [ ] How does the player *see* his read? Body language, lines, how he ties. Never a bar (same rule
-      as attention).
+- [ ] Composure vs. calibration: A's perfect window is ±25 ms, and the ~−100 ms "players pull
+      early" offset was measured at one tempo (0.7 s). If composure speeds the beat up under
+      pressure and the offset shifts with tempo, perfects get unfair exactly when it's tense.
+      Measure at two tempos before committing.
+- [x] ~~Does his read persist across visits, catches and levels, or reset per guard?~~ Carries
+      (Day 234). See **The cast**.
+- [ ] How does the player *see* his read? Never a bar (same rule as attention). Jack's lean:
+      **his lines.** Proposal: lines first (condescending vs. wary), backed by how he acts
+      (ties lazily or checks the knots twice, turns his back or keeps his eyes on her).
 - [ ] Which tricks are taught, and which are left to discover? (The cold tester's table-edge rule:
       never mention it.)
