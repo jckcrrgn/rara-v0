@@ -50,6 +50,16 @@ and a few lines. A mood system comes later.
   while he ties. A careless guard ties what he's given; a pro repositions her and notices she
   tried.
 - **"Tie them in front?"** A soft guard agrees. Hands in front unlock a lot of verbs.
+- **Talking while he ties.** *(Day 235, Jack: great.)* Chatter during the tie splits his
+  attention, so the knots come out sloppier. A performance trick that feeds the physical one:
+  talk + tense in the same window. *Mechanic:* a line during B lowers his tie quality; a wary
+  guard tells her to shut up, or ties slower and checks.
+- **Her own scarf.** *(Day 235, Jack: great.)* She talks him into using something of hers as
+  the bond: her scarf, her belt. She knows how it behaves; he doesn't. A con that picks the
+  material (see **Material matters**). **The gag version:** if she's going to be gagged, she
+  steers him to her scarf instead of tape. It's her material, so it works loose faster and her
+  voice comes back sooner (see **The gag as a cost**). The point is control: she chose how it sits.
+  *Costume:* Jack's idea that her final design includes a scarf (or similar) for this. Open, below.
 
 ### 2. While bound (working the bonds)
 
@@ -66,6 +76,15 @@ and a few lines. A mood system comes later.
 - **Concealed tools.** Her established look already carries them: the small gold hair tie, the
   hoops (an earring post can shim a cuff), a pin in the ponytail. *Mechanic:* hidden slots he can
   search. A pat-down is a check she has to perform her way through.
+- **Loadout.** *(Day 235, Jack: great.)* Before a job she decides what to hide and where: a bobby
+  pin tucked into the ponytail or the waistband, a shim, a blade. *Mechanic:* a few hidden
+  slots, each with a search order; his search pattern (and his read: a cocky guard skips the
+  ponytail) decides what survives the pat-down. Extends **Concealed tools** from "what she
+  happens to have" to "what she planned."
+- **Noise cover.** *(Day 235, Jack likes it.)* She works while something else is loud: a passing
+  train, a cable car outside the window, his phone call, a radio. Jack's picture: a noir office,
+  a train rattling past. *Mechanic:* scheduled noise windows in the level; struggle noise inside
+  a window doesn't count toward his attention. A rhythm on top of the rhythm: wait for the train.
 - **Shimming cuffs.** Single-locked cuffs shim; double-locked don't. *Mechanic:* a distracted or
   cocky guard forgets to double-lock. His read shows up in his work.
 - **Hands to the front.** She's fit enough to step through her bound arms. *Mechanic:* a restraint
@@ -85,6 +104,29 @@ and a few lines. A mood system comes later.
   the attention system already supports it.
 - **The gag as a cost.** Gagged, she can't perform. Working the gag loose unlocks the dialogue
   verbs, so her voice is a resource.
+- **Crying wolf.** ★ *(Day 235, top 3.)* Formalizes Jack's read of the demo: the fun is baiting
+  the guard. She draws his check on purpose while she's clean: he walks over, finds nothing,
+  feels foolish. Each false alarm lowers his vigilance; then she makes the real move.
+  *Mechanic:* a clean check nudges his read toward "harmless" (the mirror of a catch). Overdone,
+  a sharp guard catches on ("You're doing that on purpose") and his read flips the other way.
+  Cheapest trick on the list: reuses checks and the one-number read.
+
+### 4. Using the gap (once she's ahead)
+
+- **The Davenport.** ★ *(Day 235, top 3.)* Named for the Davenport brothers' spirit cabinet: tied
+  up, cabinet closed, instruments play, cabinet opened, still tied. She gets out, does something
+  (searches the drawer, reads his phone, pockets a key, plants something), then slips back into
+  the bonds before he returns. He never knows she moved. The escape isn't the goal; his not
+  knowing is. It also feeds the Double Agent spine: what she takes out of the room is information
+  she can trade with the crew. *Mechanic:* a re-tie action that takes time and leaves evidence if
+  rushed; his next check grades how convincing it looks.
+
+### 5. Later feats (skills she grows into)
+
+- **The scuffle lift.** *(Day 235, Jack.)* Pickpocketing him while she's tied to a chair and he's
+  just leaning in to gloat doesn't read. The opening is the **catch and re-tie**: he's hands-on,
+  close, rough, distracted by the struggle, and in the scuffle she lifts his keys, phone or knife.
+  Turns a catch into an opportunity. A feat that comes later, not a starting trick.
 
 ## The cast: a finite crew, not hordes (Jack, Day 234)
 
@@ -106,6 +148,10 @@ What that implies for the systems (proposals):
 - **Cooperation is a real option.** Some members can be worked, turned or bargained with
   (Fujiko-style alliances of convenience), not only escaped from. A Double Agent-style tension:
   what she gives one of them may cost her with another.
+- **He learns her tells.** ★ *(Day 235, top 3.)* The read carries, so his memory should too.
+  Catch her the same way twice and the third time he's watching for it. Stops one trick from
+  being spammed, and keeps each crew member a puzzle that changes. *Mechanic:* per guard, a short
+  list of the tricks that got caught; those get checked first.
 - **Scope:** this is the spine of the whole game, not a slice. The smallest seed is one named
   guard (the L7 guard) with a read that persists across his visits. Build that first.
 
@@ -116,6 +162,11 @@ What that implies for the systems (proposals):
   slack**, **the complaint**. Composure is a candidate too: it re-skins the existing beat, but
   changing tempo under pressure interacts with A's calibration, so it waits until perfect pulls
   land.
+- **Day 235 additions (proposal, not decided):** **crying wolf** joins the shortlist (cheapest:
+  checks + the one-number read). **The Davenport** is the candidate headline for slice 3 (biggest
+  idea; needs a re-tie action and something worth doing out of the bonds). He learns her tells
+  rides on the persistent L7 guard. Noise cover, loadout, her own scarf and talking while he ties
+  are catalog for later slices; the scuffle lift is a later feat.
 - His read as one number first; the mood system (C) is its own slice.
 
 ## Open
@@ -131,3 +182,7 @@ What that implies for the systems (proposals):
       (ties lazily or checks the knots twice, turns his back or keeps his eyes on her).
 - [ ] Which tricks are taught, and which are left to discover? (The cold tester's table-edge rule:
       never mention it.)
+- [ ] A scarf (or similar) in Cassie's final design, for **her own scarf**? Touches the look in
+      `claude/cassie-modeling-brief.md`; decide before the character pass, not now.
+- [ ] Later feats (the scuffle lift and others): how does she grow into them? A progression
+      system, or tricks unlocked by story beats? Undecided.
