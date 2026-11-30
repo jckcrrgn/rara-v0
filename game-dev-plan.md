@@ -1,9 +1,9 @@
 # Rara — Plan
-**Status Rara Day 234 / 2026-11-29:** free demo live on itch since Sat Nov 21 (donations).
+**Status Rara Day 235 / 2026-11-30:** free demo live on itch since Sat Nov 21 (donations).
 **Active milestone: the next slice, A + B in L7** (the demo room; L6 call, Day 233).
-First public build Sat Jan 30 2027, tentative until the weekly review confirms it.
-Deload runs to ~Dec 1: light dev, no new pillars.
-*Refreshed Day 234. The Day 205 demo plan is collapsed to a record below.*
+**First public build Sat Jan 30 2027** (confirmed at the weekly review, Day 235).
+Patreon opens with that build.
+*Refreshed Day 235. The Day 205 demo plan is collapsed to a record below.*
 
 ---
 
@@ -51,7 +51,7 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   lamp smash (loud = baits him; shards = blade). Chair tip + shelf kick go to the
   slice after. A + B + the full L1–L6 synthesis by Jan 30 is not realistic.
 
-**Checkpoints (tentative, confirm at the review):**
+**Checkpoints (confirmed Day 235):**
 
 | When | What |
 |------|------|
@@ -66,23 +66,42 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
 Budget: ~9 weeks × 1 h ≈ 60 h, minus holidays and the assumed bad week ≈ 45 h.
 A ~1–2 wk, B ~2–3 wk, tester + fixes ~1 wk = 4–6 wk of work.
 
-**Still open (weekly review, `claude/weekly-review-2026-11-28.md`):**
-1. Monetization: leaning membership (takedown risk spreads off itch). SubscribeStar
-   (handle claimed) vs Patreon (itch integration). What members get. Opens with the
-   Jan 30 build, or now.
-2. The first discovery push (smallest version: one post per checkpoint).
-3. Public name: whether the project goes out under a separate studio/pen name.
+**Decided at the weekly review (Day 235, Nov 30):**
+- **Membership: Patreon**, opening with the Jan 30 build, not before (an empty
+  membership page reads as abandoned). See Platform.
+- **Members get:** builds one slice early, plus the devlog backlog.
+- **Discovery:** one post per checkpoint. Perfect-pull GIF ~Dec 19, cinch-duel GIF
+  ~Jan 16, launch post Jan 30.
+- **Testers:** 1–2 named by Sat Dec 5.
+
+**Still open:**
+1. Public name: Jack's own name or a separate studio/pen name. Decide before Jan 30.
+   A pen name can be dropped later; a real name can't be taken back.
 
 ## Platform
 
-**itch is the address.** `jckcrrgn.itch.io/cassie-conroy`. Donations only.
+**itch is the address.** `jckcrrgn.itch.io/cassie-conroy`. Donations until Jan 30.
 
-> **Superseded Day 205: Patreon primary, the tiers, "Patreon page live", "read
-> Patreon's guidelines."** Patreon is deferred, not dead. If it comes back, the
-> Day 117 reasoning (quiet invisibility, not a ban, is the risk; lead the page hero
-> with competence, not peril) still holds — see git history for the full text.
+**Membership: Patreon (Day 235), opens with the Jan 30 build.** Why Patreon over
+SubscribeStar: reach (far more players already have a Patreon login and a saved card,
+so fewer drop at checkout) plus the itch integration (gate a build on the existing
+page to pledgers at a tier). Neither platform is a takedown hedge: itch (Jul 2025
+list: "Non-consensual content (real or implied)") and SubscribeStar (soft-banned
+Degrees of Lewdity Sep 2025; noncon/SM bans Mar 2026) both bend to payment
+processors. The hedge is the content line plus owned channels.
 
-- [x] SubscribeStar handle claimed.
+**Content line (Jack, Day 235): no sex in Rara, ever.** The platform bans target
+sexual content. The remaining risk is framing, judged from how the game presents
+itself: *would one screenshot or tag, out of context, read as fetish?*
+- Tags and page copy: escape, stealth, puzzle, noir, heist. Never "bondage" or "BDSM".
+- Camera and stills: bonds are a lock she's picking, not a display. Promo shows her
+  working, not helpless.
+- Gags, if used, have a job (muffled lines, a composure tell).
+- The pitch is her competence: she's conning him. (The Day 117 rule, lead with
+  competence, not peril, still holds.)
+
+- [x] SubscribeStar handle claimed (not the platform; Patreon chosen Day 235).
+- [ ] Patreon page: tiers + itch gate, live with the Jan 30 build.
 - [x] itch page live (Day 125 / Sep 19).
 - [x] itch tax interview. Payouts unblocked.
 - [x] Owned channel: Discord, linked from the end card.
