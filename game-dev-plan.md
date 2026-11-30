@@ -1,8 +1,9 @@
 # Rara — Plan
-**Status Rara Day 228 / 2026-11-23:** free demo live on itch since Sat Nov 21 (donations).
-**Active milestone: post-demo plan, decided at the Sat Nov 28 review.** Deload week
-Nov 22–28: light dev, no new pillars.
-*Refreshed Day 228. The Day 205 demo plan is collapsed to a record below.*
+**Status Rara Day 234 / 2026-11-29:** free demo live on itch since Sat Nov 21 (donations).
+**Active milestone: the next slice, A + B in L7** (the demo room; L6 call, Day 233).
+First public build Sat Jan 30 2027, tentative until the weekly review confirms it.
+Deload runs to ~Dec 1: light dev, no new pillars.
+*Refreshed Day 234. The Day 205 demo plan is collapsed to a record below.*
 
 ---
 
@@ -31,28 +32,46 @@ rest. Revenue is a lagging indicator; an audience with expectations is the thing
 
 ---
 
-## Next — post-demo (decide Nov 28)
+## Next — slice 2: A + B in L7
 
 **Launch read (Day 227):** views flat at 3–4/day, 3 downloads (mostly retests),
 2 Discord joins. Nobody has been pointed at the page yet. Jack's own read: not fun
 yet, near-graybox. The struggle-out is the least fun part (monotonous); the fun was
 baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is.md`.
 
-**Candidate next slice:** A (perfect pulls + streak; calibrate the beat offset first)
-+ B (cinch duel: she tenses on his tugs, baits him in, comes out looser; she's conning
-him) in the L6 room, one branch each, then a cold tester. Tests "is the guard the fun"
-before any new pillar. C (catch re-tie duel, surrender, readable guard) comes later.
+**Decided:**
+- **The slice is A + B in L7** (Jack, Nov 25; level call Day 233, see the GDD L6/L7
+  entries). A = perfect pulls + streak (perfect ~2× gain, its own creak/snap and a
+  Cassie reaction; consecutive perfects step the multiplier). B = cinch duel (he
+  re-ties over 3 visible tugs, she tenses on each, perfect tenses = net slack; she's
+  conning him). One branch each, then a cold tester. Tests "is the guard the fun"
+  before any new pillar. C (catch re-tie duel, surrender, readable guard) comes later.
+- **Escalation on a catch** is already in VS_Demo, so it's in.
+- **Lamp gate:** if A + B are done by ~Sat Jan 9, ONE environmental piece joins: the
+  lamp smash (loud = baits him; shards = blade). Chair tip + shelf kick go to the
+  slice after. A + B + the full L1–L6 synthesis by Jan 30 is not realistic.
 
-**Nov 28 decides:**
-1. The next slice (A + B above, vs the knit-level pivot / the L6 call).
-2. The monetization move: membership off the demo audience, vs a store page +
-   wishlists for the next slice.
-3. A date for that slice's first public build.
+**Checkpoints (tentative, confirm at the review):**
 
-**This week (deload):** re-measure the beat offset (clean day only; gates A's
-±25 ms perfect window), line up 1–2 trusted async testers, crash fixes only.
+| When | What |
+|------|------|
+| by Sat Dec 5 | Beat offset re-measured on the bout cue (clean day only). Gates A's ±25 ms perfect window |
+| by Sat Dec 5 | 1–2 trusted async testers named |
+| ~Sat Dec 19 | A done |
+| Sat Jan 9 | Lamp gate check |
+| ~Sat Jan 16 | B done |
+| week of Jan 18 | Cold tester + fixes |
+| **Sat Jan 30** | **First public build of slice 2** |
 
----
+Budget: ~9 weeks × 1 h ≈ 60 h, minus holidays and the assumed bad week ≈ 45 h.
+A ~1–2 wk, B ~2–3 wk, tester + fixes ~1 wk = 4–6 wk of work.
+
+**Still open (weekly review, `claude/weekly-review-2026-11-28.md`):**
+1. Monetization: leaning membership (takedown risk spreads off itch). SubscribeStar
+   (handle claimed) vs Patreon (itch integration). What members get. Opens with the
+   Jan 30 build, or now.
+2. The first discovery push (smallest version: one post per checkpoint).
+3. Public name: whether the project goes out under a separate studio/pen name.
 
 ## Platform
 
@@ -119,7 +138,7 @@ Public copy never says "one hour a day."
 loop before adding pillars: free state, patrol and chase are each multi-week.
 
 **Empty room.** The page has had no push. Fine while the loop isn't fun; not fine
-forever. The Nov 28 monetization call has to include how people find it.
+forever. The monetization call (still open, weekly review) has to include how people find it.
 
 **Right wrist / forearm strain.** Typed field values over gizmo drags, left-hand
 mouse, hotkeys, 30-minute movement breaks. Red flags (numbness, tingling, weakness,
