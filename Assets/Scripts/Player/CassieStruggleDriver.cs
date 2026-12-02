@@ -161,6 +161,17 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Range(0f, 1f)]
 	[SerializeField] private float beatSurge = 0.25f;
 
+	[Header("Perfect jolt (Day 237, slice A)")]
+	[Tooltip("Extra yank on a Perfect pull: that beat lands this much harder (0.5 = 1.5×). " +
+		"Scaled by the streak multiplier, so a run of Perfects hits harder each time. " +
+		"The diegetic 'flash': the eye stays on her, not the UI.")]
+	[Range(0f, 1.5f)]
+	[SerializeField] private float perfectJolt = 0.5f;
+	[Tooltip("Seconds to reach the full jolt. Short enough to land on the peak, long enough not to pop.")]
+	[SerializeField] private float perfectJoltAttack = 0.03f;
+	[Tooltip("Seconds for the jolt to fade back to the normal yank.")]
+	[SerializeField] private float perfectJoltRelease = 0.3f;
+
 	[System.Serializable]
 	public struct LookPose
 	{
@@ -243,13 +254,19 @@ public class CassieStruggleDriver : CassieRigLayer
 	{
 		base.OnEnable();
 		if (player != null) player.OnStruggleAttempt += OnStruggle;
+		if (struggle != null) struggle.OnPerfectPull += OnPerfect;
 	}
 
 	protected override void OnDisable()
 	{
 		base.OnDisable();
 		if (player != null) player.OnStruggleAttempt -= OnStruggle;
+		if (struggle != null) struggle.OnPerfectPull -= OnPerfect;
 	}
+
+	// Day 237: a Perfect sets a target; the jolt rises to it fast, then fades.
+	private float _joltTarget, _jolt;
+	private void OnPerfect(int streak) => _joltTarget = perfectJolt * struggle.StreakMult;
 
 	// Top up the effort. Deliberately the ONLY thing a press does — no phase reset,
 	// no direction flip, so any mash rate stays continuous.
@@ -303,6 +320,17 @@ public class CassieStruggleDriver : CassieRigLayer
 				float c = Mathf.Cos(Mathf.PI * struggle.Beats);
 				w = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), beatSharpness);
 			}
+
+			// Day 237: Perfect jolt. Rise to the target over perfectJoltAttack, then the
+			// target drops and the jolt fades over perfectJoltRelease.
+			if (_joltTarget > 0f)
+			{
+				_jolt = Mathf.MoveTowards(_jolt, _joltTarget, dt * _joltTarget / Mathf.Max(0.001f, perfectJoltAttack));
+				if (_jolt >= _joltTarget) _joltTarget = 0f;
+			}
+			else if (_jolt > 0f)
+				_jolt = Mathf.MoveTowards(_jolt, 0f, dt * Mathf.Max(perfectJolt, _jolt) / Mathf.Max(0.01f, perfectJoltRelease));
+			w *= 1f + _jolt;
 
 			// Free hands don't grind against rope — they're working knots or hidden.
 			ApplyPose(w, struggle.HandsFree ? 0f : 1f);
