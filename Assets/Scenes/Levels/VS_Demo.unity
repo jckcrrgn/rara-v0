@@ -2420,6 +2420,18 @@ MonoBehaviour:
   showCardTag: 1
   showPlayerReadout: 0
   showDebug: 0
+  showBondBar: 1
+  bondBarWidth: 0.09
+  bondBarHeight: 0.014
+  bondBarDrop: 0.045
+  bondBarTrack: {r: 0.26, g: 0.24, b: 0.21, a: 1}
+  bondBarFlash: {r: 1, g: 1, b: 1, a: 1}
+  bondBarFlashStrength: 0.6
+  bondBarMaxRows: 4
+  bondBarFlashTime: 0.18
+  bondBarChunkTime: 0.35
+  bondBarChunkFall: 2.5
+  bondBarAlpha: 0.92
   showKnotCue: 1
   handsDriver: {fileID: 0}
   knotCueSize: 0.07
@@ -3474,7 +3486,7 @@ MonoBehaviour:
   idleIntensity: 0.7
   swayShape: 1
   beatSharpness: 0.6
-  beatShape: 2.5
+  beatShape: 3
   beatSurge: 0.6
   bondLook: 1
   lookWrists:
@@ -5078,6 +5090,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92a7370ad9d048a58f30e1d8e28c0e25, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  struggleLine: '{0}: struggle. Follow her rhythm.'
+  chooseLine: '{0}: choose a bond'
+  moveLine: 'Hold {0}: move the chair'
+  untieLine: '{0}: untie. Follow the loop.'
+  cutLine: '{0}: cut'
+  hideLine: '{0}: hide your hands'
+  pickUpLine: '{0}: pick up'
+  struggleKey: Space
+  chooseKey: WASD
+  moveKey: Shift + WASD
+  untieKey: IJKL
+  hideKey: G
+  pickUpKey: E
+  hitsToLearn: 3
+  giveUpAfter: 12
+  startDelay: 1
+  openingMaxWait: 8
+  charsPerSecond: 40
+  doneHold: 0.5
+  fadeOut: 0.4
+  gapBetween: 0.8
+  font: {fileID: 0}
+  screenAnchor: {x: 0.5, y: 0.07}
+  fontSize: 26
+  lineColor: {r: 0.7, g: 0.82, b: 0.88, a: 1}
+  keyColor: {r: 1, g: 1, b: 1, a: 1}
+  haloColor: {r: 0, g: 0, b: 0, a: 0.85}
+  haloDilate: 0.4
+  haloSoftness: 0.6
+  haloOffset: {x: 0.3, y: -0.3}
 --- !u!1 &1264245222
 GameObject:
   m_ObjectHideFlags: 0
@@ -5591,6 +5633,7 @@ MonoBehaviour:
   maxLingerPerVisit: 3
   caughtSeenGuardLine: Busy hands. Let's fix that.
   escalationCassieReaction: My ELBOWS? Really?
+  lastWarningGuardLine: Sit tight. We'll be leaving soon.
   takenGuardLine: That's it. You're coming with me.
   takenHoldTime: 1.5
   verboseLogging: 1
@@ -7019,21 +7062,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 2795448765098500059, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
   m_PrefabInstance: {fileID: 8205259987904620297}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1652804371
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1652804365}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd712de69580480ba9846cc9ccc9dd7e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  barehandLine: This could take a while...
-  barehandHits: 8
-  edgeLine: The table edge...
 --- !u!114 &1652804368
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7099,9 +7127,15 @@ MonoBehaviour:
   noisePerFumble: 0.1
   noisePerSetDown: 0.05
   handsBackTime: 0.4
+  envToolMult: 1.75
   bladeMult: 2.5
   pointMult: 1.6
   keyMult: 4
+  snipInterval: 0.5
+  snipGain: 0.2
+  noisePerSnip: 0.05
+  snipClip: {fileID: 0}
+  snipVolume: 0.8
   setback: 0.3
   tightenPerCatch: 0.3
   freeHandsExtraTighten: 0.3
@@ -7128,6 +7162,21 @@ MonoBehaviour:
   pitchJitter: 0.05
   anchorRig: {fileID: 0}
   selectCone: 45
+--- !u!114 &1652804371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1652804365}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd712de69580480ba9846cc9ccc9dd7e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  barehandLine: This could take a while...
+  barehandHits: 8
+  edgeLine: The table edge...
 --- !u!1 &1674656236
 GameObject:
   m_ObjectHideFlags: 0
