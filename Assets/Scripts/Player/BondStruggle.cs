@@ -117,6 +117,21 @@ public class BondStruggle : MonoBehaviour
 		"pooled ~−38. The timing log stays raw so this can be re-checked against testers.")]
 	public float judgeOffset = -0.035f;
 
+	[Header("Perfect pulls + streak (Day 237, slice A)")]
+	[Tooltip("Accuracy at or above this is Great. Below it (and ≥ goodWindow) is Good.")]
+	[Range(0, 1)] public float greatThreshold = 0.85f;
+	[Tooltip("Accuracy at or above this is Perfect. 0.93 ≈ ±25 ms at beatInterval 0.7.")]
+	[Range(0, 1)] public float perfectThreshold = 0.93f;
+	[Tooltip("Gain per tier, replacing the old straight-line accuracy factor (0.6–1.0). " +
+		"Perfect is 2× Good so it reads as a different event, not a slightly bigger number.")]
+	public float goodGain = 0.6f;
+	public float greatGain = 0.8f;
+	public float perfectGain = 1.2f;
+	[Tooltip("Each consecutive Perfect after the first adds this to its multiplier. Any Good, " +
+		"Great, miss or spam breaks the run. A new bout starts a new run.")]
+	public float streakStep = 0.25f;
+	public float streakCap = 2f;
+
 	[Header("Struggle on demand (Day 211)")]
 	[Tooltip("She sits still until a pull starts a bout. The first press is beat 0 (no progress); " +
 		"the player keeps the tempo from there. Off = Day 202 always-on beat clock.")]
@@ -199,6 +214,10 @@ public class BondStruggle : MonoBehaviour
 		"Empty = hitClip.")]
 	public AudioClip edgeHitClip;
 	[Range(0, 1)] public float edgeHitVolume = 0.8f;
+	[Tooltip("Day 237: plays instead of the hit on a Perfect (rope creak / snap). Must read as " +
+		"its own event. Empty = the normal hit, so nothing changes until a clip is assigned.")]
+	public AudioClip perfectClip;
+	[Range(0, 1)] public float perfectVolume = 0.9f;
 	[Tooltip("Plays on an off-beat pull. Must read as different from hitClip at a glance. " +
 		"Day 215: the anchor miss — the one that reads for sure (frustrated grunt).")]
 	public AudioClip missClip;
@@ -219,6 +238,15 @@ public class BondStruggle : MonoBehaviour
 
 	/// <summary>Day 211: how a pull resolved. The guard reads misses (suspicion) and spam (taunts).</summary>
 	public enum PullKind { Start, Hit, Miss, Spam }
+	/// <summary>Day 237: how good a Hit was.</summary>
+	public enum PullTier { None, Good, Great, Perfect }
+	/// <summary>Day 237: fired on a Perfect, before OnPullResolved. int = consecutive Perfects
+	/// (1 = the first). Hook for her reaction (breath, smirk) and the perfect flash.</summary>
+	public System.Action<int> OnPerfectPull;
+	public PullTier LastTier { get; private set; }
+	/// <summary>Day 237: consecutive Perfects in this bout. 0 after anything else.</summary>
+	public int PerfectStreak { get; private set; }
+	public float StreakMult => Mathf.Min(streakCap, 1f + streakStep * Mathf.Max(0, PerfectStreak - 1));
 	/// <summary>Day 211: fired at the end of every pull. bool = a tool was engaged (table edge,
 	/// held blade) — a missed saw is a lot more suspicious than a missed squirm.</summary>
 	public System.Action<PullKind, bool> OnPullResolved;
@@ -435,6 +463,8 @@ public class BondStruggle : MonoBehaviour
 		if (starting)
 		{
 			beatOrigin = now;
+			PerfectStreak = 0;
+			LastTier = PullTier.None;
 			AddNoise(noisePerPull);
 			LastResult = "starts struggling";
 			OnPullResolved?.Invoke(PullKind.Start, false);
@@ -447,6 +477,8 @@ public class BondStruggle : MonoBehaviour
 		float beatPhase = BeatPhase(now - judgeOffset);
 		float accuracy = 1f - Mathf.Min(beatPhase, 1f - beatPhase) * 2f;
 		LogTiming(rawPhase, accuracy, spam);
+
+		if (spam || accuracy < goodWindow) { PerfectStreak = 0; LastTier = PullTier.None; }
 
 		if (spam)
 		{
@@ -470,12 +502,22 @@ public class BondStruggle : MonoBehaviour
 		float toolMult = ToolMultFor(Selected, out string tool);
 		LastBoost = tool != null ? $"{tool} ×{toolMult:0.#}" : "";
 		float mult = (HandsFree ? freeHandsStruggleMult : 1f) * toolMult;
-		float gain = gainPerPull * mult * accuracy / b.tightness;
+		// Day 237: tiers replace the straight accuracy line. Perfect = 2× Good, and a run of
+		// Perfects steps the multiplier (+streakStep each, cap streakCap).
+		LastTier = accuracy >= perfectThreshold ? PullTier.Perfect
+			: accuracy >= greatThreshold ? PullTier.Great : PullTier.Good;
+		PerfectStreak = LastTier == PullTier.Perfect ? PerfectStreak + 1 : 0;
+		float tierGain = LastTier == PullTier.Perfect ? perfectGain * StreakMult
+			: LastTier == PullTier.Great ? greatGain : goodGain;
+		float gain = gainPerPull * mult * tierGain / b.tightness;
 		AddNoise(noisePerPull);
 		// On the beat = hit, even when the bond won't give (cuffs). The sound grades the
 		// timing; "needs a tool" is the mutter's job. Day 220: the edge has its own hit.
-		if (envToolWon && edgeHitClip != null) PlaySfx(edgeHitClip, edgeHitVolume);
+		// Day 237: a Perfect has its own sound, edge or not.
+		if (LastTier == PullTier.Perfect && perfectClip != null) PlaySfx(perfectClip, perfectVolume);
+		else if (envToolWon && edgeHitClip != null) PlaySfx(edgeHitClip, edgeHitVolume);
 		else PlaySfx(hitClip, hitVolume);
+		if (LastTier == PullTier.Perfect) OnPerfectPull?.Invoke(PerfectStreak);
 
 		if (gain <= 0f)
 		{
@@ -484,7 +526,10 @@ public class BondStruggle : MonoBehaviour
 		}
 
 		b.progress = Mathf.Clamp01(b.progress + gain);
-		LastResult = tool != null ? $"pull {accuracy:P0} · {LastBoost}" : $"pull {accuracy:P0}";
+		string tierText = LastTier == PullTier.Perfect
+			? (PerfectStreak > 1 ? $"PERFECT ×{StreakMult:0.##}" : "PERFECT")
+			: LastTier == PullTier.Great ? "great" : "good";
+		LastResult = tool != null ? $"{tierText} {accuracy:P0} · {LastBoost}" : $"{tierText} {accuracy:P0}";
 		if (Selected == WristsIndex) player.NotifyStruggleProgress();
 		OnPullResolved?.Invoke(PullKind.Hit, tool != null);
 		if (b.progress >= 1f) Freed(b);
@@ -558,7 +603,8 @@ public class BondStruggle : MonoBehaviour
 		if (!logTiming) return;
 		float err = (beatPhase < 0.5f ? beatPhase : beatPhase - 1f) * beatInterval;
 		if (!spam) timingPhases.Add(beatPhase);   // spam is mashing, not an attempt at the beat
-		string tag = spam ? "  SPAM" : accuracy < goodWindow ? "  MISS" : "";
+		string tag = spam ? "  SPAM" : accuracy < goodWindow ? "  MISS"
+			: accuracy >= perfectThreshold ? "  PERFECT" : "";
 		Debug.Log($"[BondStruggle] pull {err * 1000f:+0;-0;0} ms  acc {accuracy:P0}{tag}");
 	}
 
@@ -574,7 +620,7 @@ public class BondStruggle : MonoBehaviour
 		float window = (1f - goodWindow) * 0.5f * beatInterval;   // ±0.14 s at 0.7 / 0.6
 		float nearHalfLine = half - 0.1f;                         // ≥ 0.25 s off
 		float sx = 0f, sy = 0f;
-		float perfect = 0.035f * beatInterval;                    // ±24.5 ms: accuracy ≥ 0.93 (A's Perfect)
+		float perfect = (1f - perfectThreshold) * 0.5f * beatInterval;   // ±24.5 ms at 0.93 / 0.7
 		int inWindow = 0, nearHalf = 0, perfectJudged = 0;
 		foreach (float p in timingPhases)
 		{

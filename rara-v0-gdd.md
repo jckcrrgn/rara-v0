@@ -656,7 +656,12 @@ sway, no timing grade; small noise. Each good cut tugs her hands sideways, alter
 - [ ] Real rasp and snip clips (`edgeHitClip` / `snipClip` slots, no code).
 - [ ] Clean day: feel check of edge timing, barehand vs edge.
 - [ ] Post-demo: elbows barehand (1) is now faster than wrists barehand (0.4).
-- [ ] Post-demo: perfect-pull feedback (accuracy > ~0.9 gets its own flash and sound).
+- [~] Post-demo: perfect-pull feedback. **Day 237 (slice A, code):** tiers Good 0.6–0.85 ×0.6 ·
+      Great 0.85–0.93 ×0.8 · Perfect ≥ 0.93 ×1.2 (2× Good), replacing the straight accuracy
+      line. Streak: +0.25 per consecutive Perfect after the first, cap ×2; any non-Perfect pull
+      or a new bout resets it. `perfectClip` (empty = normal hit) and `OnPerfectPull(streak)`
+      for her reaction. Still open: assign the clip, her reaction (breath / smirk), the
+      flash. Pacing: at ~56% Perfect, escapes run roughly 30% faster than before; tune by feel.
 
 ---
 
