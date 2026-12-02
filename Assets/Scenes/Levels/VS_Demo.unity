@@ -3488,6 +3488,9 @@ MonoBehaviour:
   beatSharpness: 0.6
   beatShape: 3
   beatSurge: 0.6
+  perfectJolt: 0.5
+  perfectJoltAttack: 0.03
+  perfectJoltRelease: 0.3
   bondLook: 1
   lookWrists:
     head: {x: 15, y: 35, z: 0}
@@ -4453,6 +4456,9 @@ MonoBehaviour:
   beatSharpness: 0.6
   beatShape: 2
   beatSurge: 0.25
+  perfectJolt: 0.5
+  perfectJoltAttack: 0.03
+  perfectJoltRelease: 0.3
   bondLook: 1
   lookWrists:
     head: {x: 15, y: 35, z: 0}
@@ -7113,6 +7119,14 @@ MonoBehaviour:
   goodWindow: 0.6
   gainPerPull: 0.05
   spamGap: 0.25
+  judgeOffset: -0.035
+  greatThreshold: 0.85
+  perfectThreshold: 0.93
+  goodGain: 0.6
+  greatGain: 0.8
+  perfectGain: 1.2
+  streakStep: 0.25
+  streakCap: 2
   boutMode: 1
   boutTimeoutBeats: 2
   noisePerPull: 0.05
@@ -7141,10 +7155,12 @@ MonoBehaviour:
   freeHandsExtraTighten: 0.3
   maxCatches: 3
   slippedOutLine: Pathetic ropework. Not exactly a Boy Scout, is he?
-  logTiming: 1
+  logTiming: 0
   hitClip: {fileID: 8300000, guid: d7e95b08ddc82b8469204d874282cce1, type: 3}
   edgeHitClip: {fileID: 8300000, guid: 8301f7d4fc036eb4f86b3321d0e27c48, type: 3}
   edgeHitVolume: 0.8
+  perfectClip: {fileID: 8300000, guid: 19d6ea88539ef004a91e7ae0eb11a6ae, type: 3}
+  perfectVolume: 0.9
   missClip: {fileID: 8300000, guid: ea76216119c12154686919a900143d4c, type: 3}
   missVariants:
   - {fileID: 8300000, guid: a008ad123a3466b48b9224ff2ab6fcf7, type: 3}
