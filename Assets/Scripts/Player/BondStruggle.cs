@@ -218,6 +218,11 @@ public class BondStruggle : MonoBehaviour
 		"its own event. Empty = the normal hit, so nothing changes until a clip is assigned.")]
 	public AudioClip perfectClip;
 	[Range(0, 1)] public float perfectVolume = 0.9f;
+	[Tooltip("Day 237: each Perfect in a row after the first pitches perfectClip up this many " +
+		"semitones — exertion building. Keep it small for a voice clip (chipmunk past ~+3).")]
+	[Range(0, 2)] public float perfectPitchStep = 0.5f;
+	[Tooltip("Steps before the ladder stops climbing. 4 × 0.5 = +2 semitones, at the streak cap.")]
+	public int perfectPitchMaxSteps = 4;
 	[Tooltip("Plays on an off-beat pull. Must read as different from hitClip at a glance. " +
 		"Day 215: the anchor miss — the one that reads for sure (frustrated grunt).")]
 	public AudioClip missClip;
@@ -514,7 +519,13 @@ public class BondStruggle : MonoBehaviour
 		// On the beat = hit, even when the bond won't give (cuffs). The sound grades the
 		// timing; "needs a tool" is the mutter's job. Day 220: the edge has its own hit.
 		// Day 237: a Perfect has its own sound, edge or not.
-		if (LastTier == PullTier.Perfect && perfectClip != null) PlaySfx(perfectClip, perfectVolume);
+		if (LastTier == PullTier.Perfect && perfectClip != null)
+		{
+			// Day 237: the streak climbs in her voice. Half the usual jitter, so the ladder reads.
+			int steps = Mathf.Min(PerfectStreak - 1, perfectPitchMaxSteps);
+			float pitch = Mathf.Pow(2f, steps * perfectPitchStep / 12f);
+			PlaySfx(perfectClip, perfectVolume, pitch, 0.5f);
+		}
 		else if (envToolWon && edgeHitClip != null) PlaySfx(edgeHitClip, edgeHitVolume);
 		else PlaySfx(hitClip, hitVolume);
 		if (LastTier == PullTier.Perfect) OnPerfectPull?.Invoke(PerfectStreak);
@@ -664,10 +675,11 @@ public class BondStruggle : MonoBehaviour
 		return pick;
 	}
 
-	void PlaySfx(AudioClip clip, float volume)
+	void PlaySfx(AudioClip clip, float volume, float pitch = 1f, float jitterScale = 1f)
 	{
 		if (clip == null || AudioManager.Instance == null) return;
-		AudioManager.Instance.PlaySFX(clip, volume, 1f + Random.Range(-pitchJitter, pitchJitter));
+		float j = pitchJitter * jitterScale;
+		AudioManager.Instance.PlaySFX(clip, volume, pitch * (1f + Random.Range(-j, j)));
 	}
 
 	float MultFor(ToolType t) => t switch
