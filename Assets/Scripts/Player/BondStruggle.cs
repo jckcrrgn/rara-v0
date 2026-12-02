@@ -112,6 +112,10 @@ public class BondStruggle : MonoBehaviour
 	[Range(0, 1)] public float goodWindow = 0.6f;
 	public float gainPerPull = 0.08f;
 	public float spamGap = 0.25f;
+	[Tooltip("Day 237: where scoring centres, in seconds from the beat (− = early). The cue doesn't " +
+		"move; only the judge does. Bout-cue runs (beatShape 3) landed −5 / −48 / −58 ms, R 0.94–0.97, " +
+		"pooled ~−38. The timing log stays raw so this can be re-checked against testers.")]
+	public float judgeOffset = -0.035f;
 
 	[Header("Struggle on demand (Day 211)")]
 	[Tooltip("She sits still until a pull starts a bout. The first press is beat 0 (no progress); " +
@@ -437,9 +441,12 @@ public class BondStruggle : MonoBehaviour
 			return;
 		}
 
-		float beatPhase = BeatPhase(now);
+		// Day 237: log the raw phase (true error vs her beat); score on the judged phase,
+		// centred judgeOffset from the beat.
+		float rawPhase = BeatPhase(now);
+		float beatPhase = BeatPhase(now - judgeOffset);
 		float accuracy = 1f - Mathf.Min(beatPhase, 1f - beatPhase) * 2f;
-		LogTiming(beatPhase, accuracy, spam);
+		LogTiming(rawPhase, accuracy, spam);
 
 		if (spam)
 		{
@@ -567,7 +574,8 @@ public class BondStruggle : MonoBehaviour
 		float window = (1f - goodWindow) * 0.5f * beatInterval;   // ±0.14 s at 0.7 / 0.6
 		float nearHalfLine = half - 0.1f;                         // ≥ 0.25 s off
 		float sx = 0f, sy = 0f;
-		int inWindow = 0, nearHalf = 0;
+		float perfect = 0.035f * beatInterval;                    // ±24.5 ms: accuracy ≥ 0.93 (A's Perfect)
+		int inWindow = 0, nearHalf = 0, perfectJudged = 0;
 		foreach (float p in timingPhases)
 		{
 			float a = p * Mathf.PI * 2f;
@@ -575,13 +583,18 @@ public class BondStruggle : MonoBehaviour
 			float e = Mathf.Abs((p < 0.5f ? p : p - 1f) * beatInterval);
 			if (e <= window) inWindow++;
 			if (e >= nearHalfLine) nearHalf++;
+			// Day 237: share inside the Perfect band once judgeOffset re-centres it.
+			float jp = Mathf.Repeat(p - judgeOffset / beatInterval, 1f);
+			float je = Mathf.Abs((jp < 0.5f ? jp : jp - 1f) * beatInterval);
+			if (je <= perfect) perfectJudged++;
 		}
 		float offset = Mathf.Atan2(sy, sx) / (Mathf.PI * 2f) * beatInterval;   // −half..+half
 		float r = Mathf.Sqrt(sx * sx + sy * sy) / n;
 
 		Debug.Log($"[BondStruggle] TIMING n={n}  offset {offset * 1000f:+0;-0;0} ms  R {r:0.00}  " +
 			$"in window (±{window * 1000f:0} ms) {inWindow / (float)n:P0}  " +
-			$"near half-beat (≥{nearHalfLine * 1000f:0} ms) {nearHalf / (float)n:P0}");
+			$"near half-beat (≥{nearHalfLine * 1000f:0} ms) {nearHalf / (float)n:P0}  " +
+			$"judged ({judgeOffset * 1000f:+0;-0;0} ms) perfect band {perfectJudged / (float)n:P0}");
 	}
 
 	AudioClip lastMiss;
