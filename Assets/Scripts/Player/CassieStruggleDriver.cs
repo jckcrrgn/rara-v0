@@ -161,16 +161,29 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Range(0f, 1f)]
 	[SerializeField] private float beatSurge = 0.25f;
 
-	[Header("Perfect jolt (Day 237, slice A)")]
-	[Tooltip("Extra yank on a Perfect pull: that beat lands this much harder (0.5 = 1.5×). " +
-		"Scaled by the streak multiplier, so a run of Perfects hits harder each time. " +
-		"The diegetic 'flash': the eye stays on her, not the UI.")]
-	[Range(0f, 1.5f)]
-	[SerializeField] private float perfectJolt = 0.5f;
-	[Tooltip("Seconds to reach the full jolt. Short enough to land on the peak, long enough not to pop.")]
-	[SerializeField] private float perfectJoltAttack = 0.03f;
-	[Tooltip("Seconds for the jolt to fade back to the normal yank.")]
-	[SerializeField] private float perfectJoltRelease = 0.3f;
+	[Header("Perfect heave + streak posture (Day 237, slice A)")]
+	[Tooltip("Extra forward lean (deg) on a Perfect: she puts her back into it. Rides the slow " +
+		"torso, not the twist, so it reads as effort, not a twitch. (Day 237 first pass " +
+		"multiplied the yank itself and read as inhuman.)")]
+	[Range(0f, 15f)]
+	[SerializeField] private float heaveLean = 6f;
+	[Tooltip("Head dip (deg, + = down) with the heave.")]
+	[Range(0f, 15f)]
+	[SerializeField] private float heaveHeadDip = 5f;
+	[Tooltip("Seconds into the heave (eased).")]
+	[SerializeField] private float heaveIn = 0.1f;
+	[Tooltip("Seconds out of the heave (eased).")]
+	[SerializeField] private float heaveOut = 0.4f;
+	[Tooltip("Streak posture: her held lean deepens this much (deg) per Perfect in a row, " +
+		"so you read the streak from how committed she looks. Eases back when it breaks.")]
+	[Range(0f, 6f)]
+	[SerializeField] private float streakLeanPerPerfect = 2.5f;
+	[Tooltip("Cap on the streak posture (deg).")]
+	[Range(0f, 20f)]
+	[SerializeField] private float streakLeanMax = 10f;
+	[Tooltip("Seconds to settle into a deeper posture / back out of it.")]
+	[SerializeField] private float streakLeanRise = 0.25f;
+	[SerializeField] private float streakLeanFall = 0.6f;
 
 	[System.Serializable]
 	public struct LookPose
@@ -264,9 +277,21 @@ public class CassieStruggleDriver : CassieRigLayer
 		if (struggle != null) struggle.OnPerfectPull -= OnPerfect;
 	}
 
-	// Day 237: a Perfect sets a target; the jolt rises to it fast, then fades.
-	private float _joltTarget, _jolt;
-	private void OnPerfect(int streak) => _joltTarget = perfectJolt * struggle.StreakMult;
+	// Day 237: a Perfect restarts the heave envelope. _heaveT < 0 = idle.
+	private float _heaveT = -1f;
+	private float _streakLean, _streakLeanVel;
+	private void OnPerfect(int streak) => _heaveT = 0f;
+
+	// 0..1..0: eased rise over heaveIn, eased fall over heaveOut.
+	private float HeaveEnvelope()
+	{
+		if (_heaveT < 0f) return 0f;
+		float tin = Mathf.Max(0.001f, heaveIn), tout = Mathf.Max(0.001f, heaveOut);
+		if (_heaveT < tin) return Mathf.SmoothStep(0f, 1f, _heaveT / tin);
+		float u = (_heaveT - tin) / tout;
+		if (u >= 1f) { _heaveT = -1f; return 0f; }
+		return Mathf.SmoothStep(1f, 0f, u);
+	}
 
 	// Top up the effort. Deliberately the ONLY thing a press does — no phase reset,
 	// no direction flip, so any mash rate stays continuous.
@@ -321,19 +346,23 @@ public class CassieStruggleDriver : CassieRigLayer
 				w = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), beatSharpness);
 			}
 
-			// Day 237: Perfect jolt. Rise to the target over perfectJoltAttack, then the
-			// target drops and the jolt fades over perfectJoltRelease.
-			if (_joltTarget > 0f)
-			{
-				_jolt = Mathf.MoveTowards(_jolt, _joltTarget, dt * _joltTarget / Mathf.Max(0.001f, perfectJoltAttack));
-				if (_jolt >= _joltTarget) _joltTarget = 0f;
-			}
-			else if (_jolt > 0f)
-				_jolt = Mathf.MoveTowards(_jolt, 0f, dt * Mathf.Max(perfectJolt, _jolt) / Mathf.Max(0.01f, perfectJoltRelease));
-			w *= 1f + _jolt;
-
 			// Free hands don't grind against rope — they're working knots or hidden.
 			ApplyPose(w, struggle.HandsFree ? 0f : 1f);
+
+			// Day 237: Perfect heave + streak posture, on the slow torso and head only.
+			if (_heaveT >= 0f) _heaveT += dt;
+			float heave = HeaveEnvelope();
+			float streakTarget = struggle.InBout
+				? Mathf.Min(streakLeanMax, streakLeanPerPerfect * struggle.PerfectStreak) : 0f;
+			_streakLean = Mathf.SmoothDamp(_streakLean, streakTarget, ref _streakLeanVel,
+				streakTarget > _streakLean ? streakLeanRise : streakLeanFall, Mathf.Infinity, dt);
+			float extraLean = (heaveLean * heave + _streakLean) * _intensity;
+			if (extraLean > 0.0001f)
+			{
+				AddLocalEuler(HumanBodyBones.Spine, extraLean, 0f, 0f);
+				AddLocalEuler(HumanBodyBones.Chest, extraLean * 0.5f, 0f, 0f);
+				AddLocalEuler(HumanBodyBones.Head, heaveHeadDip * heave * _intensity, 0f, 0f);
+			}
 			return;
 		}
 
