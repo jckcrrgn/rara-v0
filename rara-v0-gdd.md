@@ -368,11 +368,16 @@ Yank line, it's where players hear the beat in her motion: the rise into the pea
 not the peak itself.
 
 **Open:**
-- [ ] `beatShape` 3 + `idleIntensity` 0.7, 3 Yank runs. A sharper yank should pull the
-      perceived event later. This fixes the cue itself.
-- [ ] If the offset is still ~−100 after that, add a judge offset (centre the window
-      ~100 ms early). That's standard rhythm-game calibration, but it hides a cue
-      problem, so it's the second resort.
+- [x] ~~`beatShape` 3 + `idleIntensity` 0.7, 3 Yank runs.~~ **Day 237, bout cue, clean
+      day:** n=69 / 75 / 77, offset −5 / −48 / −58 ms, R 0.97 / 0.95 / 0.94, in window
+      100 / 99 / 100%. Pooled ~−38 ms. The sharper yank fixed the cue (−100 → ~−40, R up
+      from 0.80–0.87). Offset drifts earlier run to run (anticipation as he settles in).
+- [x] ~~Judge offset.~~ **Day 237:** `BondStruggle.judgeOffset` −35 ms. Scoring centres
+      there; the cue doesn't move. The residual is a small steady lean, not a broken cue,
+      so this is calibration, not a cover-up. Within-run spread is ~±35 ms (1 SD), wider
+      than A's ±25 ms Perfect band: centring it matters (~1 in 4 Perfect at 0, ~1 in 2
+      at −35). The log stays raw; the TIMING line adds the judged Perfect-band share.
+      Re-check against testers' runs.
 - [x] ~~`noisePerMiss` 0.15 → 0.08.~~ **Day 206.** Reasoning re-derived in **Noise
       thresholds**, below. Feel check pending a clean day.
 
