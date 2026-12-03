@@ -161,6 +161,35 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Range(0f, 1f)]
 	[SerializeField] private float beatSurge = 0.25f;
 
+	[Header("Cinch duel body (Day 238, slice B)")]
+	[Tooltip("How far ahead of his tug peak the rope starts drawing her back (s). The read: a " +
+		"slow take-up that accelerates into the yank, fastest at the peak (the YankOnBeat lesson).")]
+	[SerializeField] private float tugLead = 0.6f;
+	[Tooltip("Shape of the take-up. Higher = stiller early, sharper into the peak.")]
+	[Range(1f, 4f)]
+	[SerializeField] private float tugShape = 3f;
+	[Tooltip("Yank at the peak, degrees: torso pulled back (− pitch) toward his hands.")]
+	[SerializeField] private float tugPitch = 9f;
+	[Tooltip("Head whip with the yank, degrees (− = up/back).")]
+	[SerializeField] private float tugHead = 6f;
+	[Tooltip("Seconds for the yank to recoil after the peak.")]
+	[SerializeField] private float tugRecoil = 0.3f;
+	[Tooltip("Braced at the peak, the yank lands this much smaller: she's resisting him. Your read that it held.")]
+	[Range(0f, 1f)]
+	[SerializeField] private float tugBracedScale = 0.5f;
+	[Tooltip("Brace: chest lifts (− pitch, deg) and head comes up, arms lock. Held while RT is.")]
+	[SerializeField] private float braceChest = 4f;
+	[SerializeField] private float braceHead = 3f;
+	[Tooltip("Brace tremor: small fast shake that reads as tension (deg, Hz).")]
+	[SerializeField] private float braceTremor = 0.6f;
+	[SerializeField] private float braceTremorHz = 9f;
+	[Tooltip("Seconds into / out of the brace pose.")]
+	[SerializeField] private float braceIn = 0.06f;
+	[SerializeField] private float braceOut = 0.12f;
+	[Tooltip("Letting go: a small forward sag (deg) over this long (s).")]
+	[SerializeField] private float releaseSag = 3f;
+	[SerializeField] private float releaseSagTime = 0.35f;
+
 	[Header("Perfect heave + streak posture (Day 237, slice A)")]
 	[Tooltip("Extra forward lean (deg) on a Perfect: she puts her back into it. Rides the slow " +
 		"torso, not the twist, so it reads as effort, not a twitch. (Day 237 first pass " +
@@ -277,6 +306,64 @@ public class CassieStruggleDriver : CassieRigLayer
 		if (struggle != null) struggle.OnPerfectPull -= OnPerfect;
 	}
 
+	// Day 238: duel body state.
+	private float _brace;            // 0..1 eased brace pose
+	private bool _wasBraced;
+	private float _sagT = -1f;       // time since release, -1 idle
+	private float _bracedPeakScale = 1f;
+	private float _lastSeenPeak = -99f;
+
+	// Day 238: his tug and her brace, on her body. Eyes stay on her (Day 207 rule).
+	private void ApplyDuel(float dt)
+	{
+		float now = Time.time;
+		bool braced = struggle.Braced;
+
+		// Brace pose eases in / out.
+		_brace = Mathf.MoveTowards(_brace, braced ? 1f : 0f,
+			dt / Mathf.Max(0.001f, braced ? braceIn : braceOut));
+		if (_wasBraced && !braced) _sagT = 0f;
+		_wasBraced = braced;
+
+		// The tug: slow take-up accelerating into the peak, then a recoil.
+		float tug = 0f;
+		float next = struggle.NextTugTime;
+		if (next > 0f)
+		{
+			float lead = next - now;
+			if (lead >= 0f && lead < tugLead)
+				tug = Mathf.Pow(1f - lead / Mathf.Max(0.001f, tugLead), tugShape);
+		}
+		float last = struggle.LastTugPeak;
+		if (last > _lastSeenPeak)
+		{
+			_lastSeenPeak = last;
+			_bracedPeakScale = braced ? tugBracedScale : 1f;   // braced at the peak = it lands small
+		}
+		float since = now - last;
+		if (since >= 0f && since < tugRecoil)
+			tug = Mathf.Max(tug, _bracedPeakScale * Mathf.SmoothStep(1f, 0f, since / Mathf.Max(0.001f, tugRecoil)));
+		// Before the peak, bracing also softens the take-up a little: she's set against it.
+		if (since < 0f || since >= tugRecoil) tug *= Mathf.Lerp(1f, 0.8f, _brace);
+
+		float sag = 0f;
+		if (_sagT >= 0f)
+		{
+			_sagT += dt;
+			float u = _sagT / Mathf.Max(0.001f, releaseSagTime);
+			if (u >= 1f) _sagT = -1f;
+			else sag = releaseSag * Mathf.Sin(u * Mathf.PI);
+		}
+
+		float tremor = braceTremor * _brace * Mathf.Sin(now * braceTremorHz * Mathf.PI * 2f);
+		float spine = -tugPitch * tug + sag;
+		float chest = -tugPitch * 0.5f * tug - braceChest * _brace + tremor + sag * 0.5f;
+		float head = -tugHead * tug - braceHead * _brace;
+		AddLocalEuler(HumanBodyBones.Spine, spine, 0f, 0f);
+		AddLocalEuler(HumanBodyBones.Chest, chest, 0f, 0f);
+		AddLocalEuler(HumanBodyBones.Head, head, 0f, 0f);
+	}
+
 	// Day 237: a Perfect restarts the heave envelope. _heaveT < 0 = idle.
 	private float _heaveT = -1f;
 	private float _streakLean, _streakLeanVel;
@@ -319,6 +406,20 @@ public class CassieStruggleDriver : CassieRigLayer
 		// boutMode) — she's still until the player starts her, and settles when they stop.
 		if (struggle != null)
 		{
+			// Day 238: while he has the rope, her body is his tug and her brace. Her own
+			// struggle settles out (her bout is stopped) and the duel pose runs instead.
+			if (struggle.InDuel || _brace > 0f || _sagT >= 0f)
+			{
+				ApplyDuel(dt);
+				if (struggle.InDuel)
+				{
+					_energy = 0f;
+					_intensity = Mathf.MoveTowards(_intensity, 0f, dt / Mathf.Max(0.01f, attack));
+					if (_intensity > 0.0001f) ApplyPose(0f, 1f);   // her lean eases out, no pop
+					return;
+				}
+			}
+
 			_energy = Mathf.MoveTowards(_energy, 0f, dt / Mathf.Max(0.01f, sustain));
 			float floor = struggle.AnyBound && struggle.InBout ? idleIntensity : 0f;
 			_intensity = Mathf.MoveTowards(_intensity, Mathf.Max(_energy, floor),
