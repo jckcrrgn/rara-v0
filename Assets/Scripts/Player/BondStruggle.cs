@@ -132,6 +132,34 @@ public class BondStruggle : MonoBehaviour
 	public float streakStep = 0.25f;
 	public float streakCap = 2f;
 
+	[Header("Cinch duel (Day 238, slice B)")]
+	[Tooltip("Tugs per duel. He re-ties at HIS tempo, not her beat.")]
+	public int duelTugs = 3;
+	[Tooltip("Seconds from the duel starting to his first tug peak (he takes the rope).")]
+	public float duelFirstTug = 1.2f;
+	[Tooltip("Seconds between his tug peaks, ± duelTugJitter, so you read him instead of counting.")]
+	public float duelTugInterval = 1.0f;
+	public float duelTugJitter = 0.15f;
+	[Tooltip("His wind-up: the rope takes up slack this long before each peak. The read.")]
+	public float duelWindup = 0.25f;
+	[Tooltip("Braced (RT held) longer than this before a peak = she went rigid too soon: flinch.")]
+	public float braceEarly = 0.4f;
+	[Tooltip("Hold the brace this long past the peak, until the rope settles. Let go sooner = his full tug.")]
+	public float holdThrough = 0.3f;
+	[Tooltip("Bond progress per tug. Miss / no brace / released early / flinch:")]
+	public float tugMiss = -0.05f;
+	public float tugGood = -0.01f;
+	public float tugGreat = 0.01f;
+	public float tugPerfect = 0.03f;
+	[Tooltip("A flinch adds this many tugs (once per duel) and he says the line.")]
+	public int flinchExtraTugs = 1;
+	public string[] flinchLines = { "Relax.", "Quit squirming." };
+	[Tooltip("Rope creak ON each tug peak (confirm, never a pre-cue). Empty = silent.")]
+	public AudioClip tugClip;
+	[Range(0, 1)] public float tugVolume = 0.7f;
+	[Tooltip("Editor / Development: F6 starts a duel on the selected bond, no guard needed.")]
+	public bool duelDebugKey = true;
+
 	[Header("Struggle on demand (Day 211)")]
 	[Tooltip("She sits still until a pull starts a bout. The first press is beat 0 (no progress); " +
 		"the player keeps the tempo from there. Off = Day 202 always-on beat clock.")]
@@ -255,6 +283,36 @@ public class BondStruggle : MonoBehaviour
 	/// <summary>Day 211: fired at the end of every pull. bool = a tool was engaged (table edge,
 	/// held blade) — a missed saw is a lot more suspicious than a missed squirm.</summary>
 	public System.Action<PullKind, bool> OnPullResolved;
+
+	/// <summary>Day 238: how one of his tugs went.</summary>
+	public enum TugResult { Miss, Good, Great, Perfect, Flinch }
+	/// <summary>Day 238: fired when a tug resolves (at peak + holdThrough). int = tug index.</summary>
+	public System.Action<int, TugResult> OnDuelTug;
+	/// <summary>Day 238: a flinch. The guard says a flinchLine (or BondStruggle does, with no guard).</summary>
+	public System.Action OnDuelFlinch;
+	/// <summary>Day 238: duel over. float = net progress change on the bond.</summary>
+	public System.Action<float> OnDuelEnd;
+
+	public bool InDuel => duelBond >= 0;
+	public int DuelBond => duelBond;
+	/// <summary>RT held during a duel. CassieStruggleDriver poses the brace off this.</summary>
+	public bool Braced { get; private set; }
+	/// <summary>Time of the next tug peak (Time.time), or -1.</summary>
+	public float NextTugTime => InDuel && duelTugIndex < duelPeaks.Count ? duelPeaks[duelTugIndex] : -1f;
+	/// <summary>0..1 through his wind-up, 1 at the peak; 0 outside it. The driver yanks off this.</summary>
+	public float TugWindup01
+	{
+		get
+		{
+			float t = NextTugTime;
+			if (t < 0f) return 0f;
+			float lead = t - Time.time;
+			return lead > duelWindup || lead < 0f ? 0f : 1f - lead / Mathf.Max(0.001f, duelWindup);
+		}
+	}
+	/// <summary>Time of the last tug peak that has passed, or -99. The driver plays the yank off this.</summary>
+	public float LastTugPeak { get; private set; } = -99f;
+	public TugResult LastTug { get; private set; }
 	/// <summary>Day 208: every untie input on a reachable knot. (direction 0 up / 1 right /
 	/// 2 down / 3 left in screen space, correct). CassieHandsDriver works the knot on it.</summary>
 	public System.Action<int, bool> OnUntieInput;
@@ -317,6 +375,17 @@ public class BondStruggle : MonoBehaviour
 	float boutUntil;
 	int prevStickZone = -1;   // -1 neutral, 0 up, 1 right, 2 down, 3 left
 
+	// Day 238: cinch duel state.
+	int duelBond = -1;
+	int duelTugIndex;
+	int duelExtraLeft;
+	float duelNet;
+	readonly List<float> duelPeaks = new List<float>();
+	float braceStart = -99f;  // press edge of the current brace
+	float lastBracePress = -99f;
+	bool duelMashed;          // a press within spamGap of the last one, since the last tug
+	bool bracedAtPeak;        // sampled as the peak passes
+
 	[Header("Bond selection (Day 208)")]
 	[Tooltip("Cassie's Humanoid Animator, for bond anchors. Empty = found under the player, " +
 		"then via CassieRig.")]
@@ -361,6 +430,7 @@ public class BondStruggle : MonoBehaviour
 	{
 		Noise = Mathf.Max(0f, Noise - noiseDecay * Time.deltaTime);
 		SyncRopes();
+		if (InDuel) TickDuel();
 
 		if (hidingUntil > 0f && Time.time >= hidingUntil)
 		{
@@ -406,6 +476,23 @@ public class BondStruggle : MonoBehaviour
 			if (!MoveLayerHeld) SelectToward(dirInput.normalized);
 		}
 		else if (selectHeld && mag2 < 0.09f) selectHeld = false;
+
+		// --- Day 238: cinch duel. RT / Space is the brace, not a pull. ---
+		if (duelDebugKey && Debug.isDebugBuild && Input.GetKeyDown(KeyCode.F6) && !InDuel)
+			StartDuel(Selected);
+		if (InDuel)
+		{
+			bool pressed = (Input.GetKeyDown(KeyCode.Space) && !justDismissed) || pad.pull;
+			bool held = Input.GetKey(KeyCode.Space) || pad.pullHeld || pressed;
+			if (pressed)
+			{
+				if (Time.time - lastBracePress < spamGap) duelMashed = true;
+				lastBracePress = Time.time;
+				braceStart = Time.time;
+			}
+			Braced = held;
+			return;   // no select / untie / hide while he has the rope
+		}
 
 		// --- struggle ---
 		if ((Input.GetKeyDown(KeyCode.Space) && !justDismissed) || pad.pull) Pull();
@@ -595,6 +682,117 @@ public class BondStruggle : MonoBehaviour
 
 		if (best > 0f) return Mathf.Max(best, b.barehandGain);
 		return b.barehandGain;
+	}
+
+	// ---------------------------------------------------------------------------------
+	// Cinch duel (Day 238, slice B) — see Design/day238-cinch-duel.md
+	// ---------------------------------------------------------------------------------
+	// He re-ties bond i over duelTugs tugs at his own tempo. Per tug: brace (press) on the
+	// yank, scored like a pull; hold through the settle; let go before his next wind-up.
+	// Braced too early (incl. still braced from the last tug) or mashing = flinch.
+
+	/// <summary>Day 238: he takes the rope on bond i. Returns false if there's nothing to tie.</summary>
+	public bool StartDuel(int i)
+	{
+		if (InDuel || i < 0 || i >= bonds.Length || !bonds[i].Bound) return false;
+		duelBond = i;
+		duelTugIndex = 0;
+		duelExtraLeft = Mathf.Max(0, flinchExtraTugs);
+		duelNet = 0f;
+		duelMashed = false;
+		duelPeaks.Clear();
+		float t = Time.time + duelFirstTug;
+		for (int k = 0; k < Mathf.Max(1, duelTugs); k++)
+		{
+			duelPeaks.Add(t);
+			t += NextTugGap();
+		}
+		boutUntil = 0f;   // her bout stops: she's bracing, not struggling
+		LastResult = $"he's re-tying your {bonds[i].name.ToLower()}";
+		return true;
+	}
+
+	float NextTugGap() => duelTugInterval + Random.Range(-duelTugJitter, duelTugJitter);
+
+	void TickDuel()
+	{
+		float now = Time.time;
+		if (duelTugIndex >= duelPeaks.Count) { EndDuel(); return; }
+		float peak = duelPeaks[duelTugIndex];
+		if (now >= peak && LastTugPeak < peak)
+		{
+			LastTugPeak = peak;
+			bracedAtPeak = Braced;
+			PlaySfx(tugClip, tugVolume);
+		}
+		if (now < peak + holdThrough) return;
+
+		// Resolve this tug.
+		TugResult r = ResolveTug(peak);
+		float delta = r switch
+		{
+			TugResult.Perfect => tugPerfect,
+			TugResult.Great => tugGreat,
+			TugResult.Good => tugGood,
+			_ => tugMiss,
+		};
+		var b = bonds[duelBond];
+		float before = b.progress;
+		b.progress = Mathf.Clamp(b.progress + delta, 0f, 0.99f);   // he's tying: it can't come free here
+		duelNet += b.progress - before;
+		if (duelBond == WristsIndex) player.NotifyStruggleProgress();
+		LastTug = r;
+		LastResult = $"tug {duelTugIndex + 1}: {r}";
+		if (r == TugResult.Perfect && perfectClip != null) PlaySfx(perfectClip, perfectVolume, 1f, 0.5f);
+		if (r == TugResult.Flinch)
+		{
+			if (OnDuelFlinch != null) OnDuelFlinch();
+			else if (flinchLines != null && flinchLines.Length > 0)
+				LastResult = $"\"{flinchLines[Random.Range(0, flinchLines.Length)]}\"";
+			if (duelExtraLeft > 0)
+			{
+				duelExtraLeft--;
+				duelPeaks.Add(duelPeaks[duelPeaks.Count - 1] + NextTugGap());
+			}
+		}
+		OnDuelTug?.Invoke(duelTugIndex, r);
+		duelMashed = false;
+		duelTugIndex++;
+	}
+
+	TugResult ResolveTug(float peak)
+	{
+		bool pressedForThis = braceStart > peak - braceEarly - duelTugInterval * 0.5f;
+		// Rigid too soon: braced before the window and still held at the peak (this covers
+		// "still braced from the last tug" too), or mashing.
+		if (duelMashed) { LogDuel(peak, 0f, "FLINCH (mash)"); return TugResult.Flinch; }
+		if (bracedAtPeak && braceStart < peak - braceEarly) { LogDuel(peak, braceStart - peak, "FLINCH (early)"); return TugResult.Flinch; }
+		if (!pressedForThis || braceStart > peak + holdThrough) { LogDuel(peak, 0f, "MISS (no brace)"); return TugResult.Miss; }
+
+		float err = braceStart - peak;   // + = late
+		float accuracy = 1f - Mathf.Min(1f, 2f * Mathf.Abs(err - judgeOffset) / Mathf.Max(0.01f, beatInterval));
+		if (accuracy < goodWindow) { LogDuel(peak, err, "MISS (timing)"); return TugResult.Miss; }
+		if (!Braced) { LogDuel(peak, err, "MISS (let go early)"); return TugResult.Miss; }
+		TugResult r = accuracy >= perfectThreshold ? TugResult.Perfect
+			: accuracy >= greatThreshold ? TugResult.Great : TugResult.Good;
+		LogDuel(peak, err, r.ToString().ToUpper());
+		return r;
+	}
+
+	void EndDuel()
+	{
+		int i = duelBond;
+		duelBond = -1;
+		Braced = false;
+		LastResult = $"re-tied: {bonds[i].name.ToLower()} {(duelNet >= 0f ? "+" : "")}{duelNet:P0}";
+		SyncLimbs();
+		OnDuelEnd?.Invoke(duelNet);
+	}
+
+	void LogDuel(float peak, float err, string tag)
+	{
+		if (!logTiming) return;
+		Debug.Log($"[BondStruggle] DUEL tug {duelTugIndex + 1}  brace {err * 1000f:+0;-0;0} ms  {tag}");
 	}
 
 	// ---------------------------------------------------------------------------------

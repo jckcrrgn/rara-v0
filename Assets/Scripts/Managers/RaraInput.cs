@@ -42,6 +42,7 @@ public static class RaraInput
 		public bool connected;
 		public Vector2 stick;      // left stick, -1..1
 		public bool pull;          // RT pressed this frame
+		public bool pullHeld;      // Day 238: RT held (the cinch-duel brace)
 		public bool moveLayer;     // LT held
 		public int dpad;           // pressed this frame: -1 none, 0 up, 1 right, 2 down, 3 left
 		public bool hide;          // LB pressed this frame
@@ -119,6 +120,7 @@ public static class RaraInput
 		p.connected = true;
 		p.stick = gp.leftStick.ReadValue();
 		p.pull = gp.rightTrigger.wasPressedThisFrame;
+		p.pullHeld = gp.rightTrigger.ReadValue() > TriggerRelease;
 		p.moveLayer = gp.leftTrigger.ReadValue() > TriggerPress;
 		if (gp.dpad.up.wasPressedThisFrame) p.dpad = 0;
 		else if (gp.dpad.right.wasPressedThisFrame) p.dpad = 1;
@@ -159,6 +161,7 @@ public static class RaraInput
 			float rt = Input.GetAxisRaw("RightTrigger");
 			if (!rtHeld && rt > TriggerPress) { rtHeld = true; p.pull = true; }
 			else if (rtHeld && rt < TriggerRelease) rtHeld = false;
+			p.pullHeld = rtHeld;
 		}
 		if (hasLT) p.moveLayer = Input.GetAxisRaw("LeftTrigger") > TriggerPress;
 		if (hasDpad) p.dpad = ReadDpad();
