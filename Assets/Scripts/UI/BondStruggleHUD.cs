@@ -41,8 +41,14 @@ public class BondStruggleHUD : MonoBehaviour
 	[SerializeField] private BondStruggle struggle;
 	[Range(1, 4)] [SerializeField] private float uiScale = 2f;
 	[Tooltip("Show the controls card on start. Day 218: off. TutorialPrompts teaches the " +
-		"controls one at a time; the card is there on Back / Tab, and a corner tag says so.")]
+		"controls one at a time; the card is there on Back / Tab, and a corner tag says so. " +
+		"Day 239: tester feedback ('add a menu with the controls') missed the tag, so see " +
+		"showCardOnFirstLoad.")]
 	[SerializeField] private bool showControlsCard = false;
+	[Tooltip("Day 239: the card is up when the level first loads, until the player hides it " +
+		"(Back / Tab). Once hidden it stays hidden across restarts this session.")]
+	[SerializeField] private bool showCardOnFirstLoad = true;
+	static bool cardDismissedThisSession;
 	[Tooltip("Day 218: small tag in the corner while the card is hidden, naming the key that shows it.")]
 	[SerializeField] private bool showCardTag = true;
 	[Tooltip("Bond list in the corner: bonds, selected bond, hands, catches. Day 218: off. " +
@@ -138,6 +144,7 @@ public class BondStruggleHUD : MonoBehaviour
 		if (struggle == null) Debug.LogWarning("[BondStruggleHUD] No BondStruggle in scene.");
 		if (handsDriver == null) handsDriver = FindFirstObjectByType<CassieHandsDriver>();
 		if (!DebugAllowed) showDebug = false;
+		if (showCardOnFirstLoad && !cardDismissedThisSession) showControlsCard = true;
 		_bight = BuildBight();
 		_rope = BuildRope();
 		if (struggle != null) struggle.OnUntieInput += OnUntie;
@@ -166,7 +173,11 @@ public class BondStruggleHUD : MonoBehaviour
 #else
 		back = Input.GetKeyDown(KeyCode.JoystickButton6);
 #endif
-		if (Input.GetKeyDown(KeyCode.Tab) || back) showControlsCard = !showControlsCard;
+		if (Input.GetKeyDown(KeyCode.Tab) || back)
+		{
+			showControlsCard = !showControlsCard;
+			if (!showControlsCard) cardDismissedThisSession = true;
+		}
 		if (DebugAllowed && Input.GetKeyDown(KeyCode.F1)) showDebug = !showDebug;
 
 		if (_pullT < 1f) _pullT = Mathf.Min(1f, _pullT + Time.deltaTime / Mathf.Max(0.01f, knotPullTime));
@@ -637,31 +648,63 @@ public class BondStruggleHUD : MonoBehaviour
 		float sh = Screen.height / uiScale;
 		string key = RaraInput.Read().usingPad ? RaraInput.Label(RaraInput.Button.Select) : "Tab";
 		var prev = GUI.color;
-		GUI.color = new Color(1f, 1f, 1f, 0.55f);
-		var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight, wordWrap = false };
+		GUI.color = new Color(1f, 1f, 1f, 0.85f);   // Day 239: 0.55 was missed by a tester
+		var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight, wordWrap = false, fontStyle = FontStyle.Bold };
 		GUI.Label(new Rect(sw - 220f, sh - 36f, 200f, 22f), $"{key}: controls", st);
 		GUI.color = prev;
 	}
 
 	// Player-facing, not debug: stays in every build.
+	// Day 239: one card per device. Follows the last-touched device (RaraInput.usingPad),
+	// so it flips the moment the player switches. Pad buttons use the pad's own names
+	// (Cross / L1 on PlayStation, B/A swapped on Switch) via RaraInput.Label.
 	void DrawControlsCard(float sw)
 	{
-		const float cw = 340f, ch = 268f;
-		string card =
-			"Get every bond free — or get the bottle.\n" +
-			"Don't get caught.\n\n" +
-			"Choose bond      L-stick  /  WASD\n" +
-			"Struggle         RT  /  Space   (with her rhythm)\n" +
-			"Back up to the table edge: wrists go faster\n" +
-			"Untie            D-pad  /  IJKL   (follow the loop)\n" +
-			"Hide hands       LB  /  G\n" +
-			"Move chair       hold LT  /  Shift\n" +
-			"Pick up / set down  A  /  E\n" +
-			"Strike           X  /  H\n" +
-			"Restart          Start  /  R\n\n" +
-			"Back / Tab: hide this card";
-		GUI.Box(new Rect(sw - cw - 20, 20, cw, ch), "");
-		var cs = new GUIStyle(GUI.skin.label) { wordWrap = false };
-		GUI.Label(new Rect(sw - cw - 10, 28, cw - 20, ch - 16), card, cs);
+		bool pad = RaraInput.Read().usingPad;
+		string L(RaraInput.Button b) => RaraInput.Label(b);
+		string[,] rows = pad
+			? new string[,] {
+				{ "Choose bond", "Left stick" },
+				{ "Struggle", $"{L(RaraInput.Button.RT)}  (with her rhythm)" },
+				{ "Brace (he re-ties)", $"hold {L(RaraInput.Button.RT)} on his yank" },
+				{ "Untie", "D-pad  (follow the loop)" },
+				{ "Hide hands", L(RaraInput.Button.LB) },
+				{ "Move chair", $"hold {L(RaraInput.Button.LT)} + stick" },
+				{ "Pick up / set down", L(RaraInput.Button.A) },
+				{ "Strike", L(RaraInput.Button.X) },
+				{ "Restart", L(RaraInput.Button.Start) },
+			}
+			: new string[,] {
+				{ "Choose bond", "W A S D" },
+				{ "Struggle", "Space  (with her rhythm)" },
+				{ "Brace (he re-ties)", "hold Space on his yank" },
+				{ "Untie", "I J K L  (follow the loop)" },
+				{ "Hide hands", "G" },
+				{ "Move chair", "hold Shift + W A S D" },
+				{ "Pick up / set down", "E" },
+				{ "Strike", "H" },
+				{ "Restart", "R" },
+			};
+		string hideKey = pad ? L(RaraInput.Button.Select) : "Tab";
+
+		const float cw = 360f, lineH = 18f, labelW = 140f;
+		int n = rows.GetLength(0);
+		float ch = 16f + lineH * 3f + lineH * n + 8f + lineH * 2f + 12f;
+		float x = sw - cw - 20f, y = 20f;
+		GUI.Box(new Rect(x, y, cw, ch), "");
+		var st = new GUIStyle(GUI.skin.label) { wordWrap = false };
+		var head = new GUIStyle(st) { fontStyle = FontStyle.Bold };
+		float ty = y + 8f;
+		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), "Get every bond free, or get the bottle.", head); ty += lineH;
+		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), "Don't get caught.", st); ty += lineH * 2f;
+		for (int i = 0; i < n; i++)
+		{
+			GUI.Label(new Rect(x + 10f, ty, labelW, lineH), rows[i, 0], st);
+			GUI.Label(new Rect(x + 10f + labelW, ty, cw - labelW - 20f, lineH), rows[i, 1], head);
+			ty += lineH;
+		}
+		ty += 8f;
+		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), "Back up to the table edge: wrists go faster.", st); ty += lineH * 1.4f;
+		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), $"{hideKey}: hide this card", head);
 	}
 }
