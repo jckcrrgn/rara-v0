@@ -98,6 +98,7 @@ public static class RaraInput
 
 #if ENABLE_INPUT_SYSTEM
 	static bool usingPadInit, lastUsedPad;
+	static bool stickWasOut, ltWasHeld;   // Day 239: edges, so a resting / drifting stick can't lock it
 #else
 	static bool axesChecked, hasRT, hasLT, hasDpad;
 	static bool rtHeld, dpadHeld;
@@ -134,16 +135,30 @@ public static class RaraInput
 		p.secondary = gp.buttonNorth.wasPressedThisFrame;
 
 		// Day 215: who touched what last. Pad wins at start if one is plugged in.
-		bool padTouched = p.pull || p.moveLayer || p.dpad >= 0 || p.hide || p.interact || p.strike ||
-			p.restart || p.secondary || gp.buttonEast.wasPressedThisFrame ||
-			p.stick.sqrMagnitude > 0.25f || gp.rightStick.ReadValue().sqrMagnitude > 0.25f;
+		// Day 239: every pad signal is an EDGE (pressed this frame, or a stick / trigger
+		// crossing out of rest). Held states (a stick resting off-centre, a drifting axis, a
+		// second virtual pad) used to count every frame, so the pad won every tie and the
+		// prompts never flipped to keys. Keys also check the legacy anyKeyDown as a backstop.
+		float stickMag = Mathf.Max(p.stick.sqrMagnitude, gp.rightStick.ReadValue().sqrMagnitude);
+		bool stickOut = stickWasOut ? stickMag > 0.09f : stickMag > 0.36f;   // out past 0.6, back under 0.3
+		bool stickEdge = stickOut && !stickWasOut;
+		stickWasOut = stickOut;
+		bool ltEdge = p.moveLayer && !ltWasHeld;
+		ltWasHeld = p.moveLayer;
+		bool padTouched = p.pull || ltEdge || stickEdge || p.dpad >= 0 || p.hide || p.interact ||
+			p.strike || p.restart || p.secondary || gp.buttonEast.wasPressedThisFrame ||
+			gp.selectButton.wasPressedThisFrame || gp.rightShoulder.wasPressedThisFrame;
 		var kb = UnityEngine.InputSystem.Keyboard.current;
 		var mouse = UnityEngine.InputSystem.Mouse.current;
 		bool keysTouched = (kb != null && kb.anyKey.wasPressedThisFrame) ||
-			(mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame));
+			(mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) ||
+			LegacyKeyDown();
 		if (!usingPadInit) { usingPadInit = true; lastUsedPad = true; }
+		bool was = lastUsedPad;
 		if (padTouched) lastUsedPad = true;
 		else if (keysTouched) lastUsedPad = false;
+		if (was != lastUsedPad)
+			Debug.Log($"[RaraInput] prompts -> {(lastUsedPad ? "pad" : "keys")}");
 		p.usingPad = lastUsedPad;
 #else
 		if (!axesChecked)
@@ -176,6 +191,22 @@ public static class RaraInput
 #endif
 		return p;
 	}
+
+#if ENABLE_INPUT_SYSTEM
+	// Day 239: a keyboard key went down this frame (legacy, when Active Input Handling =
+	// Both). anyKeyDown also fires for joystick buttons, so those are ruled out.
+	static bool LegacyKeyDown()
+	{
+		try
+		{
+			if (!Input.anyKeyDown) return false;
+			for (int i = 0; i < 20; i++)
+				if (Input.GetKeyDown(KeyCode.JoystickButton0 + i)) return false;
+			return true;
+		}
+		catch (System.InvalidOperationException) { return false; }   // Input System only
+	}
+#endif
 
 	/// <summary>Empty when the pad is fully usable; otherwise what's missing. HUD shows it.</summary>
 	public static string Status()

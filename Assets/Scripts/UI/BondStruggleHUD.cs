@@ -687,12 +687,12 @@ public class BondStruggleHUD : MonoBehaviour
 			};
 		string hideKey = pad ? L(RaraInput.Button.Select) : "Tab";
 
-		const float cw = 360f, lineH = 18f, labelW = 140f;
+		const float cw = 360f, lineH = 22f, labelW = 140f;   // Day 239: 18 clipped g / y
 		int n = rows.GetLength(0);
 		float ch = 16f + lineH * 3f + lineH * n + 8f + lineH + 12f;
 		float x = sw - cw - 20f, y = 20f;
 		GUI.Box(new Rect(x, y, cw, ch), "");
-		var st = new GUIStyle(GUI.skin.label) { wordWrap = false };
+		var st = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow };
 		var head = new GUIStyle(st) { fontStyle = FontStyle.Bold };
 		float ty = y + 8f;
 		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), "Get every bond free, or get the bottle.", head); ty += lineH;
