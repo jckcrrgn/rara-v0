@@ -665,22 +665,22 @@ public class BondStruggleHUD : MonoBehaviour
 		string[,] rows = pad
 			? new string[,] {
 				{ "Choose bond", "Left stick" },
+				{ "Move chair", $"hold {L(RaraInput.Button.LT)} + stick" },
 				{ "Struggle", $"{L(RaraInput.Button.RT)}  (with her rhythm)" },
 				{ "Brace (he re-ties)", $"hold {L(RaraInput.Button.RT)} on his yank" },
 				{ "Untie", "D-pad  (follow the loop)" },
 				{ "Hide hands", L(RaraInput.Button.LB) },
-				{ "Move chair", $"hold {L(RaraInput.Button.LT)} + stick" },
 				{ "Pick up / set down", L(RaraInput.Button.A) },
 				{ "Strike", L(RaraInput.Button.X) },
 				{ "Restart", L(RaraInput.Button.Start) },
 			}
 			: new string[,] {
 				{ "Choose bond", "W A S D" },
+				{ "Move chair", "hold Shift + W A S D" },
 				{ "Struggle", "Space  (with her rhythm)" },
 				{ "Brace (he re-ties)", "hold Space on his yank" },
 				{ "Untie", "I J K L  (follow the loop)" },
 				{ "Hide hands", "G" },
-				{ "Move chair", "hold Shift + W A S D" },
 				{ "Pick up / set down", "E" },
 				{ "Strike", "H" },
 				{ "Restart", "R" },
@@ -690,7 +690,9 @@ public class BondStruggleHUD : MonoBehaviour
 		const float cw = 360f, lineH = 22f, labelW = 140f;   // Day 239: 18 clipped g / y
 		int n = rows.GetLength(0);
 		float ch = 16f + lineH * 3f + lineH * n + 8f + lineH + 12f;
-		float x = sw - cw - 20f, y = 20f;
+		// Day 239: left side, where the room is empty, so the card never sits on Cassie.
+		// Order builds from the stick: choose bond, then move chair; rare verbs at the bottom.
+		float x = 20f, y = 20f;
 		GUI.Box(new Rect(x, y, cw, ch), "");
 		var st = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow };
 		var head = new GUIStyle(st) { fontStyle = FontStyle.Bold };
