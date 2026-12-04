@@ -689,7 +689,7 @@ public class BondStruggleHUD : MonoBehaviour
 
 		const float cw = 360f, lineH = 18f, labelW = 140f;
 		int n = rows.GetLength(0);
-		float ch = 16f + lineH * 3f + lineH * n + 8f + lineH * 2f + 12f;
+		float ch = 16f + lineH * 3f + lineH * n + 8f + lineH + 12f;
 		float x = sw - cw - 20f, y = 20f;
 		GUI.Box(new Rect(x, y, cw, ch), "");
 		var st = new GUIStyle(GUI.skin.label) { wordWrap = false };
@@ -703,8 +703,8 @@ public class BondStruggleHUD : MonoBehaviour
 			GUI.Label(new Rect(x + 10f + labelW, ty, cw - labelW - 20f, lineH), rows[i, 1], head);
 			ty += lineH;
 		}
+		// Day 239: no table-edge tip. Testers find it (or don't) on their own.
 		ty += 8f;
-		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), "Back up to the table edge: wrists go faster.", st); ty += lineH * 1.4f;
-		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), $"{hideKey}: hide this card", head);
+		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), $"{hideKey}: hide this card (and bring it back)", head);
 	}
 }

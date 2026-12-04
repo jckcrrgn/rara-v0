@@ -15,7 +15,8 @@
 //   Pick up       struggle learned, something in reach        she's holding it
 //
 // Strike is not here: StrikeHintPrompt already pins it to the guard. Restart and the
-// table-edge tip stay on the controls card (BondStruggleHUD, Back / Tab).
+// table-edge tip stayed on the controls card until Day 239 (cut: testers find it themselves;
+// EdgeHintMutters still hints the room in her voice).
 //
 // RULES
 //   - One line on screen at a time. Most urgent first: Hide, Untie, Pick up, then the
