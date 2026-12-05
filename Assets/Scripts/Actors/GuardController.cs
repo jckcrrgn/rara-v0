@@ -483,6 +483,9 @@ public class GuardController : MonoBehaviour
 
 	[Header("Debug")]
 	[SerializeField] private bool verboseLogging = true;
+	[Tooltip("Day 240: Editor / Development builds: F7 sends him straight in to check her bonds " +
+		"(from the door if he's out). Tests the duel handoff without baiting him.")]
+	[SerializeField] private bool checkDebugKey = true;
 
 	// -------------------------------------------------------------------------
 	// Runtime State
@@ -641,6 +644,9 @@ public class GuardController : MonoBehaviour
 			attention = 0f;
 			return;
 		}
+
+		// Day 240: F7 = he checks now.
+		if (checkDebugKey && Debug.isDebugBuild && Input.GetKeyDown(KeyCode.F7)) DebugCheckNow();
 
 		attention = ComputeAttention();
 
@@ -870,6 +876,19 @@ public class GuardController : MonoBehaviour
 
 		yield return new WaitForSeconds(1f);
 		StartCoroutine(LeavingPhase());
+	}
+
+	private void DebugCheckNow()
+	{
+		if (CurrentState == GuardState.Checking || CurrentState == GuardState.Caught
+			|| CurrentState == GuardState.Downed || struggle == null) return;
+		Log("F7 — checking her bonds now (debug).");
+		listenStatus = "CHECKING YOUR BONDS";
+		StopAllCoroutines();
+		SetLean(false);
+		bool inside = CurrentState == GuardState.LeanIn;
+		if (!inside && guardBody != null && doorAnchor != null) guardBody.position = OnFloor(doorAnchor.position);
+		StartCoroutine(CheckBondsPhase(!inside));
 	}
 
 	// Day 240: the duel tells him things. A flinch is a tell, not a catch (suspicion is spent).

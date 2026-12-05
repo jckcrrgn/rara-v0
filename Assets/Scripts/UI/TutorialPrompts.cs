@@ -13,13 +13,15 @@
 //   Hide          hands out, and untie is learned or he's     she starts hiding them
 //                 on his way in
 //   Pick up       struggle learned, something in reach        she's holding it
+//   Brace         Day 240: he's re-tying (the cinch duel)     a Good-or-better brace;
+//                                                             leaves with the duel, may return
 //
 // Strike is not here: StrikeHintPrompt already pins it to the guard. Restart and the
 // table-edge tip stayed on the controls card until Day 239 (cut: testers find it themselves;
 // EdgeHintMutters still hints the room in her voice).
 //
 // RULES
-//   - One line on screen at a time. Most urgent first: Hide, Untie, Pick up, then the
+//   - One line on screen at a time. Most urgent first: Brace, Hide, Untie, Pick up, then the
 //     opening three in order.
 //   - Anything the player does before its line comes up is learned: that line never shows.
 //   - A line that isn't acted on leaves after giveUpAfter seconds and doesn't come back
@@ -46,11 +48,11 @@ using UnityEngine.UI;
 
 public class TutorialPrompts : MonoBehaviour
 {
-	enum Step { Struggle = 0, Choose = 1, Move = 2, Untie = 3, Hide = 4, PickUp = 5 }
-	const int StepCount = 6;
+	enum Step { Struggle = 0, Choose = 1, Move = 2, Untie = 3, Hide = 4, PickUp = 5, Brace = 6 }
+	const int StepCount = 7;
 
 	// Most urgent first.
-	static readonly Step[] Priority = { Step.Hide, Step.Untie, Step.PickUp, Step.Struggle, Step.Choose, Step.Move };
+	static readonly Step[] Priority = { Step.Brace, Step.Hide, Step.Untie, Step.PickUp, Step.Struggle, Step.Choose, Step.Move };
 
 	[Header("Lines — {0} = the key on the last-touched device. Empty = skip that line.")]
 	public string struggleLine = "{0}: struggle. Follow her rhythm.";
@@ -61,6 +63,8 @@ public class TutorialPrompts : MonoBehaviour
 	public string cutLine = "{0}: cut";
 	public string hideLine = "{0}: hide your hands";
 	public string pickUpLine = "{0}: pick up";
+	[Tooltip("Day 240: the cinch duel. He re-ties; she braces on each yank.")]
+	public string braceLine = "Hold {0} as he yanks. Let go after.";
 
 	[Header("Keyboard names (pad names come from the pad)")]
 	public string struggleKey = "Space";
@@ -69,6 +73,7 @@ public class TutorialPrompts : MonoBehaviour
 	public string untieKey = "IJKL";
 	public string hideKey = "G";
 	public string pickUpKey = "E";
+	public string braceKey = "Space";
 
 	[Header("Teaching")]
 	[Tooltip("On-beat pulls before the struggle line counts as learned.")]
@@ -155,6 +160,7 @@ public class TutorialPrompts : MonoBehaviour
 		}
 		struggle.OnPullResolved += OnPull;
 		struggle.OnUntieInput += OnUntie;
+		struggle.OnDuelTug += OnDuelTug;   // Day 240
 		lastSelected = struggle.Selected;
 		lastCatches = struggle.Catches;
 	}
@@ -165,6 +171,7 @@ public class TutorialPrompts : MonoBehaviour
 		{
 			struggle.OnPullResolved -= OnPull;
 			struggle.OnUntieInput -= OnUntie;
+			struggle.OnDuelTug -= OnDuelTug;
 		}
 		if (haloMat != null) Destroy(haloMat);
 	}
@@ -179,6 +186,13 @@ public class TutorialPrompts : MonoBehaviour
 			return;
 		}
 		if (kind == BondStruggle.PullKind.Hit && ++hits >= hitsToLearn) done[(int)Step.Struggle] = true;
+	}
+
+	// Day 240: one Good-or-better brace and she's got it.
+	void OnDuelTug(int tug, BondStruggle.TugResult r)
+	{
+		if (r == BondStruggle.TugResult.Good || r == BondStruggle.TugResult.Great || r == BondStruggle.TugResult.Perfect)
+			done[(int)Step.Brace] = true;
 	}
 
 	void OnUntie(int dir, bool correct)
@@ -267,6 +281,7 @@ public class TutorialPrompts : MonoBehaviour
 			// Hands out. Wait for the untie lesson unless he's on his way: then it can't wait.
 			case Step.Hide:     return struggle.HandsOut && !struggle.IsHidingHands && (Resolved(Step.Untie) || GuardComing());
 			case Step.PickUp:   return done[(int)Step.Struggle] && pickUpInReach && player.GetHeldItem() == null;
+			case Step.Brace:    return struggle.InDuel;
 			default:            return false;
 		}
 	}
@@ -342,7 +357,7 @@ public class TutorialPrompts : MonoBehaviour
 					retired[current] = true;
 					Leave(doneHold, gapBetween);
 				}
-				else if (current != (int)Step.Struggle && giveUpAfter > 0f && onScreen[current] >= giveUpAfter)
+				else if (current != (int)Step.Struggle && current != (int)Step.Brace && giveUpAfter > 0f && onScreen[current] >= giveUpAfter)
 				{
 					retired[current] = true;          // not acted on: the card still has it
 					Leave(0f, gapBetween);
@@ -422,6 +437,7 @@ public class TutorialPrompts : MonoBehaviour
 		Step.Untie => struggle.CanCut(struggle.Selected) ? cutLine : untieLine,
 		Step.Hide => hideLine,
 		Step.PickUp => pickUpLine,
+		Step.Brace => braceLine,
 		_ => "",
 	};
 
@@ -437,6 +453,7 @@ public class TutorialPrompts : MonoBehaviour
 				Step.Untie => untieKey,
 				Step.Hide => hideKey,
 				Step.PickUp => pickUpKey,
+				Step.Brace => braceKey,
 				_ => "",
 			};
 		}
@@ -448,6 +465,7 @@ public class TutorialPrompts : MonoBehaviour
 			Step.Untie => "D-pad",
 			Step.Hide => RaraInput.Label(RaraInput.Button.LB),
 			Step.PickUp => RaraInput.Label(RaraInput.Button.A),
+			Step.Brace => RaraInput.Label(RaraInput.Button.RT),
 			_ => "",
 		};
 	}
