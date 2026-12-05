@@ -428,6 +428,29 @@ public class GuardController : MonoBehaviour
 	[TextArea(2, 4)]
 	[SerializeField] private string caughtCheckGuardLine = "Thought so. Let's tighten these.";
 
+	[Header("Cinch duel — he re-ties (Day 240, slice B step 3)")]
+	[Tooltip("A clean check hands off to BondStruggle's duel (3 tugs she braces through) instead " +
+		"of the flat cinchSetback. Off = the old cinch.")]
+	[SerializeField] private bool cinchDuel = true;
+	[Tooltip("Said after the clean-check line, as he takes the rope.")]
+	[SerializeField] private string[] duelStartLines = { "...Let's make sure." };
+	[Tooltip("Seconds between the clean-check line and the duel line.")]
+	[SerializeField] private float duelLineGap = 0.8f;
+	[Tooltip("Said when the duel ends, before he leaves.")]
+	[SerializeField] private string[] duelEndLines = { "There.", "That'll hold." };
+	[Tooltip("Safety: if the duel hasn't ended after this many seconds, he leaves anyway.")]
+	[SerializeField] private float duelTimeout = 10f;
+
+	[Header("Wariness — farming the duel costs (Day 240)")]
+	[Tooltip("Each duel makes him warier, up to this many steps.")]
+	[SerializeField] private int warinessMax = 2;
+	[Tooltip("Per step: checkEvidence drops this much (0.5 → 0.4 → 0.3). He looks harder.")]
+	[SerializeField] private float warinessEvidenceStep = 0.1f;
+	[Tooltip("Per step: suspicion from a miss is multiplied by this (×1.25, ×1.56). Misses read faster.")]
+	[SerializeField] private float warinessSuspicionMult = 1.25f;
+	[Tooltip("Seconds he spends offstage (added up across visits) to drop one step.")]
+	[SerializeField] private float warinessDecay = 45f;
+
 	[Header("Watching — mashing amuses him (Day 211)")]
 	[SerializeField] private string[] tauntLines =
 		{ "Putting on a show? Nobody can hear you.", "Go on. Wear yourself out.", "Nobody's coming." };
@@ -507,6 +530,10 @@ public class GuardController : MonoBehaviour
 	private bool stoodDown;     // slipped-out stub: cycle stopped for good
 	private bool frozen;        // strike landed: StrikeableGuard owns the body now
 	private string listenStatus = "";
+	// Day 240: wariness from duels. 0 = fresh; decays with time spent offstage.
+	private int wariness;
+	private float warinessOffstage;
+	private bool duelOver;
 
 	// Where Cassie sat at Start — the caught respawn on BondStruggle levels.
 	private Vector3 playerStartPos;
@@ -520,6 +547,10 @@ public class GuardController : MonoBehaviour
 	public bool IsAlerted => Time.time < alertUntil;
 	/// <summary>Day 211: 0..1 this visit. 1 = he checks her bonds. HUD reads it.</summary>
 	public float Suspicion => suspicion;
+	/// <summary>Day 240: 0..warinessMax. Each duel adds one; time offstage takes them back.</summary>
+	public int Wariness => wariness;
+	/// <summary>Day 240: the evidence he catches on right now (checkEvidence minus wariness).</summary>
+	public float CheckEvidenceNow => Mathf.Max(0.05f, checkEvidence - warinessEvidenceStep * wariness);
 	/// <summary>Last thing he did in response to noise. HUD reads it.</summary>
 	public string ListenStatus => listenStatus;
 
@@ -547,7 +578,12 @@ public class GuardController : MonoBehaviour
 	void OnDestroy()
 	{
 		if (Instance == this) Instance = null;
-		if (struggle != null) struggle.OnPullResolved -= OnPullResolved;
+		if (struggle != null)
+		{
+			struggle.OnPullResolved -= OnPullResolved;
+			struggle.OnDuelFlinch -= OnDuelFlinch;
+			struggle.OnDuelEnd -= OnDuelEnd;
+		}
 	}
 
 	void Start()
@@ -578,7 +614,12 @@ public class GuardController : MonoBehaviour
 		if (player != null)
 		{
 			struggle = player.Struggle;
-			if (struggle != null) struggle.OnPullResolved += OnPullResolved;   // Day 211
+			if (struggle != null)
+			{
+				struggle.OnPullResolved += OnPullResolved;   // Day 211
+				struggle.OnDuelFlinch += OnDuelFlinch;       // Day 240
+				struggle.OnDuelEnd += OnDuelEnd;
+			}
 			playerStartPos = player.transform.position;
 			playerStartRot = player.transform.rotation;
 		}
@@ -666,8 +707,11 @@ public class GuardController : MonoBehaviour
 						break;
 					}
 				}
-				suspicion = Mathf.Min(1f, suspicion + (tool ? suspicionPerToolMiss : suspicionPerMiss));
-				Log($"Miss in his sight{(tool ? " (tool)" : "")} — suspicion {suspicion:F2}.");
+				float add = (tool ? suspicionPerToolMiss : suspicionPerMiss)
+					* Mathf.Pow(warinessSuspicionMult, wariness);   // Day 240: warier = misses read faster
+				suspicion = Mathf.Min(1f, suspicion + add);
+				Log($"Miss in his sight{(tool ? " (tool)" : "")} — suspicion {suspicion:F2}" +
+					$"{(wariness > 0 ? $" (wary {wariness})" : "")}.");
 				if (suspicion >= 1f) { BeginCheck(); break; }
 				if (!tellShown && suspicion >= suspicionTellAt)
 				{
@@ -785,21 +829,67 @@ public class GuardController : MonoBehaviour
 		if (player != null) player.ReturnStrayItemHome();
 
 		int i = struggle.MostLoosened(out float found);
-		if (i >= 0 && found >= checkEvidence)
+		float evidence = CheckEvidenceNow;
+		if (i >= 0 && found >= evidence)
 		{
-			Log($"Check: {struggle.bonds[i].name} at {found:P0} — caught.");
+			Log($"Check: {struggle.bonds[i].name} at {found:P0} (catches at {evidence:P0}) — caught.");
 			TriggerCaught(false, byCheck: true);
 			yield break;
 		}
 
-		if (i >= 0) struggle.Cinch(i, cinchSetback);
-		Log($"Check: nothing ({(i >= 0 ? $"{struggle.bonds[i].name} {found:P0}" : "clean")}). Cinched.");
 		listenStatus = "still tight";
 		SayGuard(checkClearLines);
 		suspicion = 0f;
 
+		// Day 240 (slice B step 3): he doesn't just cinch it, he re-ties it. She braces.
+		if (cinchDuel && i >= 0)
+		{
+			yield return new WaitForSeconds(duelLineGap);
+			SayGuard(duelStartLines);
+			duelOver = false;
+			if (struggle.StartDuel(i))
+			{
+				Log($"Check: nothing ({struggle.bonds[i].name} {found:P0}, catches at {evidence:P0}). Re-tying — duel.");
+				listenStatus = "re-tying";
+				float until = Time.time + duelTimeout;
+				while (!duelOver && Time.time < until) yield return null;
+				if (!duelOver) Log("Duel timed out — leaving anyway.");
+				SayGuard(duelEndLines);
+				wariness = Mathf.Min(warinessMax, wariness + 1);
+				warinessOffstage = 0f;
+				Log($"Wariness {wariness}: next check catches at {CheckEvidenceNow:P0}, misses ×{Mathf.Pow(warinessSuspicionMult, wariness):F2}.");
+				yield return new WaitForSeconds(0.6f);
+				StartCoroutine(LeavingPhase());
+				yield break;
+			}
+		}
+
+		// Old path (cinchDuel off, or the duel couldn't start).
+		if (i >= 0) struggle.Cinch(i, cinchSetback);
+		Log($"Check: nothing ({(i >= 0 ? $"{struggle.bonds[i].name} {found:P0}" : "clean")}). Cinched.");
+
 		yield return new WaitForSeconds(1f);
 		StartCoroutine(LeavingPhase());
+	}
+
+	// Day 240: the duel tells him things. A flinch is a tell, not a catch (suspicion is spent).
+	private void OnDuelFlinch()
+	{
+		if (struggle == null) return;
+		SayGuard(struggle.flinchLines);
+	}
+
+	// He stopped tying (caught, downed, stood down): the duel stops with him, no result.
+	private void CancelDuel()
+	{
+		if (struggle != null && struggle.InDuel) struggle.CancelDuel();
+		duelOver = true;
+	}
+
+	private void OnDuelEnd(float net)
+	{
+		duelOver = true;
+		Log($"Duel over: {(net >= 0f ? "+" : "")}{net:P0} on the bond.");
 	}
 
 	// Noise while he's NOT looking draws him in. While he IS looking, misses and
@@ -837,6 +927,7 @@ public class GuardController : MonoBehaviour
 	private void TriggerCaught(bool seen, bool byCheck = false)
 	{
 		if (caughtSequenceRunning) return;
+		CancelDuel();
 
 		pendingSeen = seen;
 		pendingCheck = byCheck && !seen;
@@ -858,6 +949,7 @@ public class GuardController : MonoBehaviour
 	public void StandDown()
 	{
 		stoodDown = true;
+		CancelDuel();
 		attention = 0f;
 		StopAllCoroutines();
 		SetLean(false);
@@ -911,6 +1003,7 @@ public class GuardController : MonoBehaviour
 	public void OnGuardDowned()
 	{
 		StopAllCoroutines();
+		CancelDuel();
 		SetState(GuardState.Downed);
 		Log("Guard DOWNED. Cycle stopped.");
 	}
@@ -926,6 +1019,7 @@ public class GuardController : MonoBehaviour
 	public void FreezeMovement()
 	{
 		frozen = true;
+		CancelDuel();
 		StopAllCoroutines();
 		Log("Guard movement frozen (strike landed).");
 	}
@@ -964,6 +1058,18 @@ public class GuardController : MonoBehaviour
 			player.CancelFeign();
 
 		yield return new WaitForSeconds(wait);
+
+		// Day 240: time offstage cools him off, one wariness step per warinessDecay seconds.
+		if (wariness > 0)
+		{
+			warinessOffstage += wait;
+			while (wariness > 0 && warinessOffstage >= warinessDecay)
+			{
+				warinessOffstage -= warinessDecay;
+				wariness--;
+				Log($"Wariness cooled to {wariness}.");
+			}
+		}
 		StartCoroutine(ApproachPhase());
 	}
 

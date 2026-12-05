@@ -789,6 +789,16 @@ public class BondStruggle : MonoBehaviour
 		OnDuelEnd?.Invoke(duelNet);
 	}
 
+	/// <summary>Day 240: the guard stopped tying (caught, downed). Ends the duel where it
+	/// stands, no OnDuelEnd. Progress already banked or lost stays.</summary>
+	public void CancelDuel()
+	{
+		if (!InDuel) return;
+		duelBond = -1;
+		Braced = false;
+		SyncLimbs();
+	}
+
 	void LogDuel(float peak, float err, string tag)
 	{
 		if (!logTiming) return;
