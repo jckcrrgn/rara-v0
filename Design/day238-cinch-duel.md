@@ -96,3 +96,14 @@ watched her work" needs tracking for little gain.
 - [x] The duel is its own thing; it doesn't feed A's streak. A Perfect brace still gets A's heave
       and grunt as feedback.
 - [ ] Numbers: feel pass.
+
+## Dec 5 (Day 240): first play of the handoff
+
+- Baiting rarely reached the duel: three misses in his sight take long enough that a bond is
+  past 50% (console: wrists 81%), so he catches instead. F7 (debug) sends him in to check now.
+- Nothing told the player THAT to brace or WHEN. Fixes, in order:
+  1. A Brace prompt (TutorialPrompts) while the duel runs, gone after a Good brace.
+  2. [x] **Sound may cue here (Jack, Dec 5):** his effort breath on the wind-up,
+     ~0.25 s before each yank (`windupBreathClip`). His body's tell, like a pitcher's windup.
+     The creak stays on the peak as the confirm.
+  3. Next: a bigger, slower wind-up lean on her body (`tugLead`), after a play with 1 + 2.

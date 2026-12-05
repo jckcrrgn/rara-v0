@@ -157,6 +157,13 @@ public class BondStruggle : MonoBehaviour
 	[Tooltip("Rope creak ON each tug peak (confirm, never a pre-cue). Empty = silent.")]
 	public AudioClip tugClip;
 	[Range(0, 1)] public float tugVolume = 0.7f;
+	[Tooltip("Day 240: his effort breath on the wind-up, windupBreathLead seconds before each " +
+		"peak. The one sound that cues (Jack, Dec 5): it's his body's tell, like a pitcher's " +
+		"windup. Empty = silent.")]
+	public AudioClip windupBreathClip;
+	[Range(0, 1)] public float windupBreathVolume = 0.6f;
+	[Tooltip("Seconds before the peak the breath starts. Match it to where the clip's effort lands.")]
+	public float windupBreathLead = 0.25f;
 	[Tooltip("Editor / Development: F6 starts a duel on the selected bond, no guard needed.")]
 	public bool duelDebugKey = true;
 
@@ -383,6 +390,7 @@ public class BondStruggle : MonoBehaviour
 	readonly List<float> duelPeaks = new List<float>();
 	float braceStart = -99f;  // press edge of the current brace
 	float lastBracePress = -99f;
+	float breathPeak = -99f;  // Day 240: the peak whose wind-up breath has played
 	bool duelMashed;          // a press within spamGap of the last one, since the last tug
 	bool bracedAtPeak;        // sampled as the peak passes
 
@@ -719,6 +727,12 @@ public class BondStruggle : MonoBehaviour
 		float now = Time.time;
 		if (duelTugIndex >= duelPeaks.Count) { EndDuel(); return; }
 		float peak = duelPeaks[duelTugIndex];
+		// Day 240: his breath on the wind-up, once per tug.
+		if (now >= peak - windupBreathLead && breathPeak < peak)
+		{
+			breathPeak = peak;
+			PlaySfx(windupBreathClip, windupBreathVolume, 1f, 0.5f);
+		}
 		if (now >= peak && LastTugPeak < peak)
 		{
 			LastTugPeak = peak;
