@@ -162,13 +162,24 @@ public class CassieStruggleDriver : CassieRigLayer
 	[SerializeField] private float beatSurge = 0.25f;
 
 	[Header("Cinch duel body (Day 238, slice B)")]
-	[Tooltip("How far ahead of his tug peak the rope starts drawing her back (s). The read: a " +
-		"slow take-up that accelerates into the yank, fastest at the peak (the YankOnBeat lesson).")]
-	[SerializeField] private float tugLead = 0.6f;
-	[Tooltip("Shape of the take-up. Higher = stiller early, sharper into the peak.")]
+	[Tooltip("Day 240: when he starts taking up the slack, seconds before the yank. The wind-up " +
+		"is THE read: she's drawn back and held there, then the yank. (Day 238 had one curve " +
+		"from 0.6 s that stayed near zero until the last instant: unreadable from behind her.)")]
+	[SerializeField] private float tugLead = 0.8f;
+	[Tooltip("Day 240: seconds before the yank the take-up is fully set. From here to the peak " +
+		"is the yank itself. Matches BondStruggle.duelWindup and the breath (0.25).")]
+	[SerializeField] private float tugSetAt = 0.25f;
+	[Tooltip("Day 240: how far the take-up draws her back and holds (deg, spine). Big enough " +
+		"to read from the camera behind her.")]
+	[SerializeField] private float windupPitch = 6f;
+	[Tooltip("Day 240: her shoulders rise against the rope on the take-up (deg, chest, − = back).")]
+	[SerializeField] private float windupChest = 4f;
+	[Tooltip("Day 240: her head comes up as the rope draws (deg, − = up).")]
+	[SerializeField] private float windupHead = 4f;
+	[Tooltip("Shape of the yank from the set point to the peak. Higher = sharper into the peak.")]
 	[Range(1f, 4f)]
-	[SerializeField] private float tugShape = 3f;
-	[Tooltip("Yank at the peak, degrees: torso pulled back (− pitch) toward his hands.")]
+	[SerializeField] private float tugShape = 2f;
+	[Tooltip("Yank at the peak, degrees on top of the wind-up: torso pulled back (− pitch).")]
 	[SerializeField] private float tugPitch = 9f;
 	[Tooltip("Head whip with the yank, degrees (− = up/back).")]
 	[SerializeField] private float tugHead = 6f;
@@ -325,14 +336,19 @@ public class CassieStruggleDriver : CassieRigLayer
 		if (_wasBraced && !braced) _sagT = 0f;
 		_wasBraced = braced;
 
-		// The tug: slow take-up accelerating into the peak, then a recoil.
+		// Day 240: two stages. The take-up draws her back and HOLDS (the read), then the yank.
 		float tug = 0f;
+		float wind = 0f;
 		float next = struggle.NextTugTime;
 		if (next > 0f)
 		{
 			float lead = next - now;
 			if (lead >= 0f && lead < tugLead)
-				tug = Mathf.Pow(1f - lead / Mathf.Max(0.001f, tugLead), tugShape);
+			{
+				float set = Mathf.Clamp(tugSetAt, 0.01f, tugLead - 0.01f);
+				wind = lead > set ? Mathf.SmoothStep(0f, 1f, (tugLead - lead) / (tugLead - set)) : 1f;
+				if (lead <= set) tug = Mathf.Pow(1f - lead / set, tugShape);
+			}
 		}
 		float last = struggle.LastTugPeak;
 		if (last > _lastSeenPeak)
@@ -342,7 +358,11 @@ public class CassieStruggleDriver : CassieRigLayer
 		}
 		float since = now - last;
 		if (since >= 0f && since < tugRecoil)
-			tug = Mathf.Max(tug, _bracedPeakScale * Mathf.SmoothStep(1f, 0f, since / Mathf.Max(0.001f, tugRecoil)));
+		{
+			float r = Mathf.SmoothStep(1f, 0f, since / Mathf.Max(0.001f, tugRecoil));
+			tug = Mathf.Max(tug, _bracedPeakScale * r);
+			wind = Mathf.Max(wind, r);   // the take-up lets go with the recoil
+		}
 		// Before the peak, bracing also softens the take-up a little: she's set against it.
 		if (since < 0f || since >= tugRecoil) tug *= Mathf.Lerp(1f, 0.8f, _brace);
 
@@ -356,9 +376,9 @@ public class CassieStruggleDriver : CassieRigLayer
 		}
 
 		float tremor = braceTremor * _brace * Mathf.Sin(now * braceTremorHz * Mathf.PI * 2f);
-		float spine = -tugPitch * tug + sag;
-		float chest = -tugPitch * 0.5f * tug - braceChest * _brace + tremor + sag * 0.5f;
-		float head = -tugHead * tug - braceHead * _brace;
+		float spine = -windupPitch * wind - tugPitch * tug + sag;
+		float chest = -windupChest * wind - tugPitch * 0.5f * tug - braceChest * _brace + tremor + sag * 0.5f;
+		float head = -windupHead * wind - tugHead * tug - braceHead * _brace;
 		AddLocalEuler(HumanBodyBones.Spine, spine, 0f, 0f);
 		AddLocalEuler(HumanBodyBones.Chest, chest, 0f, 0f);
 		AddLocalEuler(HumanBodyBones.Head, head, 0f, 0f);
