@@ -484,7 +484,8 @@ public class GuardController : MonoBehaviour
 	[Header("Debug")]
 	[SerializeField] private bool verboseLogging = true;
 	[Tooltip("Day 240: Editor / Development builds: F7 sends him straight in to check her bonds " +
-		"(from the door if he's out). Tests the duel handoff without baiting him.")]
+		"(from the door if he's out) and he always finds nothing: the duel, never the catch. " +
+		"Tests the handoff without baiting him.")]
 	[SerializeField] private bool checkDebugKey = true;
 
 	// -------------------------------------------------------------------------
@@ -812,7 +813,7 @@ public class GuardController : MonoBehaviour
 	/// </summary>
 	/// <param name="fromDoor">Route in through the lean-in waypoints. From inside the room
 	/// (lean-in, the start of leaving) he goes straight to her.</param>
-	private IEnumerator CheckBondsPhase(bool fromDoor)
+	private IEnumerator CheckBondsPhase(bool fromDoor, bool debugClean = false)
 	{
 		checkPending = false;
 		SetState(GuardState.Checking);
@@ -836,9 +837,9 @@ public class GuardController : MonoBehaviour
 
 		int i = struggle.MostLoosened(out float found);
 		float evidence = CheckEvidenceNow;
-		if (i >= 0 && found >= evidence)
+		if (i >= 0 && found >= evidence && !debugClean)
 		{
-			Log($"Check: {struggle.bonds[i].name} at {found:P0} (catches at {evidence:P0}) — caught.");
+			Log($"Check: {struggle.bonds[i].name} {found:P0} loose (catches at {evidence:P0} loose) — caught.");
 			TriggerCaught(false, byCheck: true);
 			yield break;
 		}
@@ -855,7 +856,8 @@ public class GuardController : MonoBehaviour
 			duelOver = false;
 			if (struggle.StartDuel(i))
 			{
-				Log($"Check: nothing ({struggle.bonds[i].name} {found:P0}, catches at {evidence:P0}). Re-tying — duel.");
+				Log($"Check: nothing{(debugClean ? " (F7: evidence ignored)" : "")} ({struggle.bonds[i].name} {found:P0} loose, " +
+					$"catches at {evidence:P0} loose). Re-tying — duel.");
 				listenStatus = "re-tying";
 				float until = Time.time + duelTimeout;
 				while (!duelOver && Time.time < until) yield return null;
@@ -872,7 +874,7 @@ public class GuardController : MonoBehaviour
 
 		// Old path (cinchDuel off, or the duel couldn't start).
 		if (i >= 0) struggle.Cinch(i, cinchSetback);
-		Log($"Check: nothing ({(i >= 0 ? $"{struggle.bonds[i].name} {found:P0}" : "clean")}). Cinched.");
+		Log($"Check: nothing ({(i >= 0 ? $"{struggle.bonds[i].name} {found:P0} loose" : "clean")}). Cinched.");
 
 		yield return new WaitForSeconds(1f);
 		StartCoroutine(LeavingPhase());
@@ -882,13 +884,13 @@ public class GuardController : MonoBehaviour
 	{
 		if (CurrentState == GuardState.Checking || CurrentState == GuardState.Caught
 			|| CurrentState == GuardState.Downed || struggle == null) return;
-		Log("F7 — checking her bonds now (debug).");
+		Log("F7 — checking her bonds now (debug). Evidence ignored: always the duel.");
 		listenStatus = "CHECKING YOUR BONDS";
 		StopAllCoroutines();
 		SetLean(false);
 		bool inside = CurrentState == GuardState.LeanIn;
 		if (!inside && guardBody != null && doorAnchor != null) guardBody.position = OnFloor(doorAnchor.position);
-		StartCoroutine(CheckBondsPhase(!inside));
+		StartCoroutine(CheckBondsPhase(!inside, debugClean: true));
 	}
 
 	// Day 240: the duel tells him things. A flinch is a tell, not a catch (suspicion is spent).
