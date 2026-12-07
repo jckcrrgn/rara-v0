@@ -272,6 +272,14 @@ public class BondStruggle : MonoBehaviour
 	[Tooltip("± random pitch, so repeated pulls don't machine-gun.")]
 	[Range(0, 0.2f)] public float pitchJitter = 0.05f;
 
+	[Header("Her voice (Day 241) — one mouth")]
+	[Tooltip("Day 241: other Perfect grunts mixed in with perfectClip, picked at random, never the " +
+		"same one twice in a row. The streak ladder still pitches whichever plays. Empty = perfectClip every time.")]
+	public AudioClip[] perfectVariants;
+	[Tooltip("Day 241: her grunts (Perfect and miss) share one voice. A new one cuts the last " +
+		"with a fade this long (s), so a miss right after a Perfect never stacks two of her at once.")]
+	[Range(0.01f, 0.2f)] public float voiceCutFade = 0.05f;
+
 	// ---------------------------------------------------------------------------------
 
 	public System.Action<StruggleBond> OnBondFreed;
@@ -408,6 +416,7 @@ public class BondStruggle : MonoBehaviour
 	void Awake()
 	{
 		player = GetComponent<PlayerController>();
+		BuildVoice();
 		for (int i = 0; i < bonds.Length; i++)
 			if (bonds[i].limb == BoundLimbs.Wrists) { WristsIndex = i; break; }
 		if (WristsIndex < 0)
@@ -438,6 +447,7 @@ public class BondStruggle : MonoBehaviour
 	{
 		Noise = Mathf.Max(0f, Noise - noiseDecay * Time.deltaTime);
 		SyncRopes();
+		TickVoiceFade();
 		if (InDuel) TickDuel();
 
 		if (hidingUntil > 0f && Time.time >= hidingUntil)
@@ -583,7 +593,8 @@ public class BondStruggle : MonoBehaviour
 		if (spam)
 		{
 			AddNoise(noisePerSpam);
-			PlaySfx(spamClip != null ? spamClip : PickMiss(), missVolume);
+			if (spamClip != null) PlaySfx(spamClip, missVolume);
+			else PlayVoice(PickMiss(), missVolume);
 			LastResult = "SPAM";
 			OnPullResolved?.Invoke(PullKind.Spam, ToolEngaged(Selected));
 			return;
@@ -592,7 +603,7 @@ public class BondStruggle : MonoBehaviour
 		if (accuracy < goodWindow)
 		{
 			AddNoise(noisePerMiss);
-			PlaySfx(PickMiss(), missVolume);
+			PlayVoice(PickMiss(), missVolume);
 			LastResult = $"off-beat {accuracy:P0}";
 			OnPullResolved?.Invoke(PullKind.Miss, ToolEngaged(Selected));
 			return;
@@ -614,12 +625,12 @@ public class BondStruggle : MonoBehaviour
 		// On the beat = hit, even when the bond won't give (cuffs). The sound grades the
 		// timing; "needs a tool" is the mutter's job. Day 220: the edge has its own hit.
 		// Day 237: a Perfect has its own sound, edge or not.
-		if (LastTier == PullTier.Perfect && perfectClip != null)
+		if (LastTier == PullTier.Perfect && HasPerfect)
 		{
 			// Day 237: the streak climbs in her voice. Half the usual jitter, so the ladder reads.
 			int steps = Mathf.Min(PerfectStreak - 1, perfectPitchMaxSteps);
 			float pitch = Mathf.Pow(2f, steps * perfectPitchStep / 12f);
-			PlaySfx(perfectClip, perfectVolume, pitch, 0.5f);
+			PlayVoice(PickPerfect(), perfectVolume, pitch, 0.5f);
 		}
 		else if (envToolWon && edgeHitClip != null) PlaySfx(edgeHitClip, edgeHitVolume);
 		else PlaySfx(hitClip, hitVolume);
@@ -757,7 +768,7 @@ public class BondStruggle : MonoBehaviour
 		if (duelBond == WristsIndex) player.NotifyStruggleProgress();
 		LastTug = r;
 		LastResult = $"tug {duelTugIndex + 1}: {r}";
-		if (r == TugResult.Perfect && perfectClip != null) PlaySfx(perfectClip, perfectVolume, 1f, 0.5f);
+		if (r == TugResult.Perfect && HasPerfect) PlayVoice(PickPerfect(), perfectVolume, 1f, 0.5f);
 		if (r == TugResult.Flinch)
 		{
 			if (OnDuelFlinch != null) OnDuelFlinch();
@@ -894,6 +905,79 @@ public class BondStruggle : MonoBehaviour
 		}
 		if (pick == lastMiss && missClip != null && pick != missClip) pick = missClip;
 		lastMiss = pick;
+		return pick;
+	}
+
+	// ---------------------------------------------------------------------------------
+	// Her voice (Day 241): one mouth. Perfect and miss grunts used to go through the shared
+	// SFX pool and could overlap (a Perfect still ringing under the next miss). Two sources
+	// here, alternating: the new grunt starts on one while the other fades out fast.
+	// ---------------------------------------------------------------------------------
+
+	AudioSource[] voice;
+	int voiceNext;
+	float[] voiceFadeFrom = new float[2];
+	float[] voiceFadeT = { -1f, -1f };
+	AudioClip lastPerfect;
+
+	bool HasPerfect => perfectClip != null || (perfectVariants != null && perfectVariants.Length > 0);
+
+	void BuildVoice()
+	{
+		voice = new AudioSource[2];
+		for (int i = 0; i < 2; i++)
+		{
+			var go = new GameObject($"CassieVoice_{i}");
+			go.transform.SetParent(transform, false);
+			var src = go.AddComponent<AudioSource>();
+			src.playOnAwake = false;
+			src.spatialBlend = 0f;   // 2D, same as the SFX pool
+			voice[i] = src;
+		}
+	}
+
+	void PlayVoice(AudioClip clip, float volume, float pitch = 1f, float jitterScale = 1f)
+	{
+		if (clip == null || voice == null) return;
+		int prev = 1 - voiceNext;
+		if (voice[prev].isPlaying) { voiceFadeFrom[prev] = voice[prev].volume; voiceFadeT[prev] = 0f; }
+		var src = voice[voiceNext];
+		voiceFadeT[voiceNext] = -1f;
+		float j = pitchJitter * jitterScale;
+		src.clip = clip;
+		src.volume = volume;
+		src.pitch = pitch * (1f + Random.Range(-j, j));
+		src.Play();
+		voiceNext = prev;
+	}
+
+	void TickVoiceFade()
+	{
+		if (voice == null) return;
+		for (int i = 0; i < 2; i++)
+		{
+			if (voiceFadeT[i] < 0f) continue;
+			voiceFadeT[i] += Time.unscaledDeltaTime;
+			float u = voiceFadeT[i] / Mathf.Max(0.001f, voiceCutFade);
+			if (u >= 1f) { voice[i].Stop(); voiceFadeT[i] = -1f; }
+			else voice[i].volume = voiceFadeFrom[i] * (1f - u);
+		}
+	}
+
+	/// <summary>Day 241: perfectClip or a variant, at random, no repeats in a row.</summary>
+	AudioClip PickPerfect()
+	{
+		int n = perfectVariants != null ? perfectVariants.Length : 0;
+		int pool = n + (perfectClip != null ? 1 : 0);
+		AudioClip pick = perfectClip;
+		for (int tries = 0; tries < 4 && pool > 0; tries++)
+		{
+			int k = Random.Range(0, pool);
+			pick = k < n ? perfectVariants[k] : perfectClip;
+			if (pick != null && (pick != lastPerfect || pool == 1)) break;
+		}
+		if (pick == null) pick = perfectClip;
+		lastPerfect = pick;
 		return pick;
 	}
 
