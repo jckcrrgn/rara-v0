@@ -441,6 +441,17 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Safety: if the duel hasn't ended after this many seconds, he leaves anyway.")]
 	[SerializeField] private float duelTimeout = 10f;
 
+	[Header("The con lands (Day 242)")]
+	[Tooltip("Once he's turned away (attention 0), she exhales and, if it went her way, says so. " +
+		"Seconds after he stops looking, so it lands behind his back.")]
+	[SerializeField] private float payoffDelay = 0.4f;
+	[Tooltip("Duel net at or above this = she conned him (her line). 3 Greats = +0.03.")]
+	[SerializeField] private float payoffGoodNet = 0.01f;
+	[SerializeField] private string[] payoffGoodLines = { "Thanks for the slack.", "Amateur." };
+	[Tooltip("Duel net at or below this = he got her (her line). 3 misses = −0.15.")]
+	[SerializeField] private float payoffBadNet = -0.1f;
+	[SerializeField] private string[] payoffBadLines = { "...Tight.", "Damn it." };
+
 	[Header("Wariness — farming the duel costs (Day 240)")]
 	[Tooltip("Each duel makes him warier, up to this many steps.")]
 	[SerializeField] private int warinessMax = 2;
@@ -863,6 +874,7 @@ public class GuardController : MonoBehaviour
 				while (!duelOver && Time.time < until) yield return null;
 				if (!duelOver) Log("Duel timed out — leaving anyway.");
 				SayGuard(duelEndLines);
+				StartCoroutine(ConPayoff(lastDuelNet));
 				wariness = Mathf.Min(warinessMax, wariness + 1);
 				warinessOffstage = 0f;
 				Log($"Wariness {wariness}: next check catches at {CheckEvidenceNow:P0}, misses ×{Mathf.Pow(warinessSuspicionMult, wariness):F2}.");
@@ -907,9 +919,27 @@ public class GuardController : MonoBehaviour
 		duelOver = true;
 	}
 
+	// Day 242: behind his back, the con lands. Waits until he's stopped looking (or gone).
+	// Killed with everything else if he's caught / downed (StopAllCoroutines): no payoff then.
+	private IEnumerator ConPayoff(float net)
+	{
+		float until = Time.time + 6f;
+		while (attention > 0f && Time.time < until) yield return null;
+		yield return new WaitForSeconds(payoffDelay);
+		if (struggle == null || caughtSequenceRunning) yield break;
+		struggle.NotifyConPayoff(net);
+		string[] lines = net >= payoffGoodNet ? payoffGoodLines : net <= payoffBadNet ? payoffBadLines : null;
+		if (lines != null && lines.Length > 0 && MutterSystem.Instance != null)
+			MutterSystem.Instance.PlayAmbient(lines[Random.Range(0, lines.Length)], MutterSystem.Speaker.Cassie);
+		Log($"Con payoff: net {(net >= 0f ? "+" : "")}{net:P0} — {(lines == payoffGoodLines ? "conned him" : lines == payoffBadLines ? "he got her" : "even")}.");
+	}
+
+	private float lastDuelNet;
+
 	private void OnDuelEnd(float net)
 	{
 		duelOver = true;
+		lastDuelNet = net;
 		Log($"Duel over: {(net >= 0f ? "+" : "")}{net:P0} on the bond.");
 	}
 

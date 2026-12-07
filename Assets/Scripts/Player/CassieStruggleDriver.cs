@@ -201,6 +201,19 @@ public class CassieStruggleDriver : CassieRigLayer
 	[SerializeField] private float releaseSag = 3f;
 	[SerializeField] private float releaseSagTime = 0.35f;
 
+	[Header("The con lands — her exhale (Day 242, slice B)")]
+	[Tooltip("He's turned away after the duel: she lets the held set go. Torso settles forward (deg).")]
+	[SerializeField] private float exhaleLean = 4f;
+	[Tooltip("Shoulders drop with it (deg, chest).")]
+	[SerializeField] private float exhaleChest = 3f;
+	[Tooltip("Head dips (deg, + = down).")]
+	[SerializeField] private float exhaleHead = 3f;
+	[Tooltip("Seconds in / out. Slow: it's relief, not a flinch.")]
+	[SerializeField] private float exhaleIn = 0.35f;
+	[SerializeField] private float exhaleOut = 0.9f;
+	[Tooltip("Scale when the duel went against her: a smaller, deflated breath.")]
+	[Range(0f, 1f)] [SerializeField] private float exhaleBadScale = 0.6f;
+
 	[Header("Perfect heave + streak posture (Day 237, slice A)")]
 	[Tooltip("Extra forward lean (deg) on a Perfect: she puts her back into it. Rides the slow " +
 		"torso, not the twist, so it reads as effort, not a twitch. (Day 237 first pass " +
@@ -307,14 +320,37 @@ public class CassieStruggleDriver : CassieRigLayer
 	{
 		base.OnEnable();
 		if (player != null) player.OnStruggleAttempt += OnStruggle;
-		if (struggle != null) struggle.OnPerfectPull += OnPerfect;
+		if (struggle != null) { struggle.OnPerfectPull += OnPerfect; struggle.OnConPayoff += OnConPayoff; }
 	}
 
 	protected override void OnDisable()
 	{
 		base.OnDisable();
 		if (player != null) player.OnStruggleAttempt -= OnStruggle;
-		if (struggle != null) struggle.OnPerfectPull -= OnPerfect;
+		if (struggle != null) { struggle.OnPerfectPull -= OnPerfect; struggle.OnConPayoff -= OnConPayoff; }
+	}
+
+	// Day 242: the exhale envelope. _exhaleT < 0 = idle.
+	private float _exhaleT = -1f;
+	private float _exhaleScale = 1f;
+	private void OnConPayoff(float net) { _exhaleT = 0f; _exhaleScale = net >= 0f ? 1f : exhaleBadScale; }
+
+	private void ApplyExhale(float dt)
+	{
+		if (_exhaleT < 0f) return;
+		_exhaleT += dt;
+		float e;
+		if (_exhaleT < exhaleIn) e = Mathf.SmoothStep(0f, 1f, _exhaleT / Mathf.Max(0.01f, exhaleIn));
+		else
+		{
+			float u = (_exhaleT - exhaleIn) / Mathf.Max(0.01f, exhaleOut);
+			if (u >= 1f) { _exhaleT = -1f; return; }
+			e = Mathf.SmoothStep(1f, 0f, u);
+		}
+		e *= _exhaleScale;
+		AddLocalEuler(HumanBodyBones.Spine, exhaleLean * e, 0f, 0f);
+		AddLocalEuler(HumanBodyBones.Chest, exhaleChest * e, 0f, 0f);
+		AddLocalEuler(HumanBodyBones.Head, exhaleHead * e, 0f, 0f);
 	}
 
 	// Day 238: duel body state.
@@ -426,6 +462,8 @@ public class CassieStruggleDriver : CassieRigLayer
 		// boutMode) — she's still until the player starts her, and settles when they stop.
 		if (struggle != null)
 		{
+			ApplyExhale(dt);   // Day 242: the con lands, layered on whatever else she's doing
+
 			// Day 238: while he has the rope, her body is his tug and her brace. Her own
 			// struggle settles out (her bout is stopped) and the duel pose runs instead.
 			if (struggle.InDuel || _brace > 0f || _sagT >= 0f)

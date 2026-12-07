@@ -107,3 +107,15 @@ watched her work" needs tracking for little gain.
      ~0.25 s before each yank (`windupBreathClip`). His body's tell, like a pitcher's windup.
      The creak stays on the peak as the confirm.
   3. Next: a bigger, slower wind-up lean on her body (`tugLead`), after a play with 1 + 2.
+
+## Dec 7 (Day 242): feel pass 1 — timing works, fiction doesn't
+
+Jack (clean day): could call the yank; braces −119 / +3 / 0 ms. "Floaty and vague... still feels like
+guessing, and it doesn't feel like the fiction." Diagnosis: (1) he stands at her face in a static
+lean while the yank pulls her back: nothing links him to the rope; (2) her brace reads as resisting,
+not a covert trick; (3) the con never pays off. Order decided: A payoff → B him on the rope →
+C covert brace pose. Also: his breath slot held one of HER grunts (female-grunts0): needs a male clip.
+
+A (this branch): per-tug result sound at the peak (`tugCinchClip` unbraced, `tugHeldClip` braced);
+after he turns away, her exhale (CassieStruggleDriver) and a line by net (≥ +1%: "Thanks for the
+slack." / "Amateur."; ≤ −10%: "...Tight." / "Damn it."; between: silent).

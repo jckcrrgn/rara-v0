@@ -157,6 +157,12 @@ public class BondStruggle : MonoBehaviour
 	[Tooltip("Rope creak ON each tug peak (confirm, never a pre-cue). Empty = silent.")]
 	public AudioClip tugClip;
 	[Range(0, 1)] public float tugVolume = 0.7f;
+	[Tooltip("Day 242: plays at the peak instead of tugClip when she ISN'T braced: he cinches it " +
+		"in full (a sharp zip / rope drawing tight). Empty = tugClip.")]
+	public AudioClip tugCinchClip;
+	[Tooltip("Day 242: plays at the peak instead of tugClip when she IS braced: the rope closes on " +
+		"set muscle and holds (a dull, muffled creak). Empty = tugClip.")]
+	public AudioClip tugHeldClip;
 	[Tooltip("Day 240: his effort breath on the wind-up, windupBreathLead seconds before each " +
 		"peak. The one sound that cues (Jack, Dec 5): it's his body's tell, like a pitcher's " +
 		"windup. Empty = silent.")]
@@ -308,6 +314,10 @@ public class BondStruggle : MonoBehaviour
 	public System.Action OnDuelFlinch;
 	/// <summary>Day 238: duel over. float = net progress change on the bond.</summary>
 	public System.Action<float> OnDuelEnd;
+	/// <summary>Day 242: he's turned away after a duel. float = the duel's net on the bond.
+	/// The con lands here: her exhale (CassieStruggleDriver), her line (GuardController).</summary>
+	public System.Action<float> OnConPayoff;
+	public void NotifyConPayoff(float net) => OnConPayoff?.Invoke(net);
 
 	public bool InDuel => duelBond >= 0;
 	public int DuelBond => duelBond;
@@ -749,7 +759,10 @@ public class BondStruggle : MonoBehaviour
 		{
 			LastTugPeak = peak;
 			bracedAtPeak = Braced;
-			PlaySfx(tugClip, tugVolume);
+			// Day 242: the rope tells you how this one went, on the peak (confirm, never a cue).
+			AudioClip c = Braced ? (tugHeldClip != null ? tugHeldClip : tugClip)
+				: (tugCinchClip != null ? tugCinchClip : tugClip);
+			PlaySfx(c, tugVolume);
 		}
 		if (now < peak + holdThrough) return;
 
