@@ -20,7 +20,7 @@ A low-poly noir escape game where a captured detective uses Struggle, Move, Pick
 | **Tone** | Dry humor, noir-to-thriller escalation |
 | **Target Playtime** | 30–60 minutes *(v0 figure; 12 levels is not a 30-minute game)* |
 | **Dev Timeline** | ~~60 days at 1 hr/day~~ → see `game-dev-plan.md` |
-| **Target Release** | itch page (donations) live since Sep 19 2026. Free demo live on itch since **Sat Nov 21 2026**. Patreon deferred. See `game-dev-plan.md` |
+| **Target Release** | itch page (donations) live since Sep 19 2026. Free demo live on itch since **Sat Nov 21 2026**. Patreon opens with the slice 2 build, **Sat Jan 30 2027** (Day 235). See `game-dev-plan.md` |
 
 ---
 

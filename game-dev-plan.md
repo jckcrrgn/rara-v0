@@ -1,9 +1,12 @@
 # Rara — Plan
-**Status Rara Day 235 / 2026-11-30:** free demo live on itch since Sat Nov 21 (donations).
+**Status Rara Day 241 / 2026-12-06:** free demo live on itch since Sat Nov 21 (donations).
+**Progress:** A mostly done (Day 237: tiers + streak, heave, pitched Perfect grunt; open:
+Perfect vs miss grunt separation, grunt variants). B steps 1–2 merged (Day 238: duel core,
+her body); step 3, the guard handoff, is next.
 **Active milestone: the next slice, A + B in L7** (the demo room; L6 call, Day 233).
 **First public build Sat Jan 30 2027** (confirmed at the weekly review, Day 235).
 Patreon opens with that build.
-*Refreshed Day 235. The Day 205 demo plan is collapsed to a record below.*
+*Refreshed Day 235, progress Day 241. The Day 205 demo plan is collapsed to a record below.*
 
 ---
 
@@ -55,8 +58,8 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
 
 | When | What |
 |------|------|
-| by Sat Dec 5 | Beat offset re-measured on the bout cue (clean day only). Gates A's ±25 ms perfect window |
-| by Sat Dec 5 | 1–2 trusted async testers named |
+| ✓ Dec 2 | Beat offset re-measured on the bout cue (beatShape 3; judgeOffset −35 ms now centres the perfect window) |
+| by Sat Dec 5 | 1–2 trusted async testers named. ½: Discord player asked Dec 4, no reply. Ask the second Discord member + Socks |
 | ~Sat Dec 19 | A done |
 | Sat Jan 9 | Lamp gate check |
 | ~Sat Jan 16 | B done |
@@ -74,9 +77,7 @@ A ~1–2 wk, B ~2–3 wk, tester + fixes ~1 wk = 4–6 wk of work.
   ~Jan 16, launch post Jan 30.
 - **Testers:** 1–2 named by Sat Dec 5.
 
-**Still open:**
-1. Public name: Jack's own name or a separate studio/pen name. Decide before Jan 30.
-   A pen name can be dropped later; a real name can't be taken back.
+- **Public name (Dec 6): Jack's own name.** The repo stays public (portfolio).
 
 ## Platform
 
