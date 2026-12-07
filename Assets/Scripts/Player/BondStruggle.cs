@@ -249,12 +249,13 @@ public class BondStruggle : MonoBehaviour
 		"Empty = hitClip.")]
 	public AudioClip edgeHitClip;
 	[Range(0, 1)] public float edgeHitVolume = 0.8f;
-	[Tooltip("Day 237: plays instead of the hit on a Perfect (rope creak / snap). Must read as " +
-		"its own event. Empty = the normal hit, so nothing changes until a clip is assigned.")]
+	[Tooltip("Day 237: plays instead of the hit on a Perfect. Must read as its own event. " +
+		"Day 241 (Jack): the ROPE gives here (a sharp creak, a snap, a knot slipping), not her " +
+		"voice. Her voice is for misses: the noise he hears. Empty = the normal hit.")]
 	public AudioClip perfectClip;
 	[Range(0, 1)] public float perfectVolume = 0.9f;
 	[Tooltip("Day 237: each Perfect in a row after the first pitches perfectClip up this many " +
-		"semitones — exertion building. Keep it small for a voice clip (chipmunk past ~+3).")]
+		"semitones. Day 241: on the rope it reads as tension rising as she works it loose.")]
 	[Range(0, 2)] public float perfectPitchStep = 0.5f;
 	[Tooltip("Steps before the ladder stops climbing. 4 × 0.5 = +2 semitones, at the streak cap.")]
 	public int perfectPitchMaxSteps = 4;
@@ -272,12 +273,12 @@ public class BondStruggle : MonoBehaviour
 	[Tooltip("± random pitch, so repeated pulls don't machine-gun.")]
 	[Range(0, 0.2f)] public float pitchJitter = 0.05f;
 
-	[Header("Her voice (Day 241) — one mouth")]
-	[Tooltip("Day 241: other Perfect grunts mixed in with perfectClip, picked at random, never the " +
-		"same one twice in a row. The streak ladder still pitches whichever plays. Empty = perfectClip every time.")]
+	[Header("Her voice (Day 241) — one mouth, misses only")]
+	[Tooltip("Day 241: other Perfect rope sounds mixed in with perfectClip, picked at random, never " +
+		"the same one twice in a row. The streak ladder still pitches whichever plays. Empty = perfectClip every time.")]
 	public AudioClip[] perfectVariants;
-	[Tooltip("Day 241: her grunts (Perfect and miss) share one voice. A new one cuts the last " +
-		"with a fade this long (s), so a miss right after a Perfect never stacks two of her at once.")]
+	[Tooltip("Day 241: her miss grunts share one voice. A new one cuts the last with a fade this " +
+		"long (s), so a quick run of misses never stacks two of her at once.")]
 	[Range(0.01f, 0.2f)] public float voiceCutFade = 0.05f;
 
 	// ---------------------------------------------------------------------------------
@@ -630,7 +631,7 @@ public class BondStruggle : MonoBehaviour
 			// Day 237: the streak climbs in her voice. Half the usual jitter, so the ladder reads.
 			int steps = Mathf.Min(PerfectStreak - 1, perfectPitchMaxSteps);
 			float pitch = Mathf.Pow(2f, steps * perfectPitchStep / 12f);
-			PlayVoice(PickPerfect(), perfectVolume, pitch, 0.5f);
+			PlaySfx(PickPerfect(), perfectVolume, pitch, 0.5f);   // Day 241: the rope, not her voice
 		}
 		else if (envToolWon && edgeHitClip != null) PlaySfx(edgeHitClip, edgeHitVolume);
 		else PlaySfx(hitClip, hitVolume);
@@ -768,7 +769,7 @@ public class BondStruggle : MonoBehaviour
 		if (duelBond == WristsIndex) player.NotifyStruggleProgress();
 		LastTug = r;
 		LastResult = $"tug {duelTugIndex + 1}: {r}";
-		if (r == TugResult.Perfect && HasPerfect) PlayVoice(PickPerfect(), perfectVolume, 1f, 0.5f);
+		if (r == TugResult.Perfect && HasPerfect) PlaySfx(PickPerfect(), perfectVolume, 1f, 0.5f);
 		if (r == TugResult.Flinch)
 		{
 			if (OnDuelFlinch != null) OnDuelFlinch();
@@ -909,9 +910,10 @@ public class BondStruggle : MonoBehaviour
 	}
 
 	// ---------------------------------------------------------------------------------
-	// Her voice (Day 241): one mouth. Perfect and miss grunts used to go through the shared
-	// SFX pool and could overlap (a Perfect still ringing under the next miss). Two sources
-	// here, alternating: the new grunt starts on one while the other fades out fast.
+	// Her voice (Day 241): one mouth, and it's for misses. A grunt on a Perfect AND on a miss
+	// read as the same event (Jack, Dec 6), so the Perfect went back to the rope. Misses are
+	// the noise he hears, so her voice is the stealth tell. Two sources here, alternating:
+	// the new grunt starts on one while the other fades out fast.
 	// ---------------------------------------------------------------------------------
 
 	AudioSource[] voice;
