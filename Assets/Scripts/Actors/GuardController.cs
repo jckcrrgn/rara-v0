@@ -465,6 +465,22 @@ public class GuardController : MonoBehaviour
 	[Range(0f, 1f)]
 	[SerializeField] private float ropeBracedStop = 0.35f;
 
+	[Header("The rope you can see (Day 244c)")]
+	[Tooltip("Draw the rope from his hands to the knot during the duel: it hangs slack, draws " +
+		"straight over his take-up, and is dead straight just before the yank. That's the read.")]
+	[SerializeField] private bool ropeLine = true;
+	[Tooltip("Rope material. Empty = a plain unlit tan one made at runtime.")]
+	[SerializeField] private Material ropeMaterial;
+	[SerializeField] private Color ropeColor = new Color(0.72f, 0.6f, 0.42f);
+	[SerializeField] private float ropeWidth = 0.014f;
+	[Tooltip("How far the slack rope hangs at its middle (m).")]
+	[SerializeField] private float ropeSlackSag = 0.22f;
+	[Tooltip("His hands: height above his feet (m) and reach toward the knot (m).")]
+	[SerializeField] private float ropeHandHeight = 0.95f;
+	[SerializeField] private float ropeHandReach = 0.35f;
+	[Tooltip("Points along the rope. More = smoother sag.")]
+	[SerializeField] private int ropeSegments = 14;
+
 	[Header("The con lands (Day 242)")]
 	[Tooltip("Once he's turned away (attention 0), she exhales and, if it went her way, says so. " +
 		"Seconds after he stops looking, so it lands behind his back.")]
@@ -1639,6 +1655,8 @@ public class GuardController : MonoBehaviour
 	private Vector3 ropeBasePos;
 	private Quaternion ropeBaseRot;
 	private Vector3 ropeAway;   // flat, from the bond toward him: the way he leans
+	private int ropeBond = -1;
+	private LineRenderer ropeRenderer;
 
 	/// <summary>Where he stands to tie bond i: beside the bond, on the side he's nearer.</summary>
 	private Vector3 ComputeRopePoint(int i)
@@ -1685,6 +1703,7 @@ public class GuardController : MonoBehaviour
 		ropeAway = Flat(guardBody.position - bond);
 		ropeAway = ropeAway.sqrMagnitude > 0.0001f ? ropeAway.normalized : -Flat(guardBody.forward).normalized;
 		onRope = true;
+		ropeBond = i;
 		struggle.RopeFrom = ropeBasePos;   // she's pulled toward where he hauls from
 	}
 
@@ -1693,6 +1712,7 @@ public class GuardController : MonoBehaviour
 		if (!onRope) return;
 		onRope = false;
 		if (struggle != null) struggle.RopeFrom = null;
+		if (ropeRenderer != null) ropeRenderer.enabled = false;
 		if (guardBody != null)
 		{
 			guardBody.position = ropeBasePos;
@@ -1733,8 +1753,56 @@ public class GuardController : MonoBehaviour
 
 		float lean = ropeWindupLean * wind + ropeYankLean * tug;
 		Vector3 axis = Vector3.Cross(Vector3.up, ropeAway);   // tips his top toward ropeAway
-		guardBody.rotation = Quaternion.AngleAxis(lean, axis) * ropeBaseRot;
+		Quaternion tilt = Quaternion.AngleAxis(lean, axis);
+		guardBody.rotation = tilt * ropeBaseRot;
 		guardBody.position = ropeBasePos + ropeAway * (ropeYankStep * tug);
+
+		// Day 244c: the rope. Slack → straight over the take-up; straight through the yank;
+		// braced, it stays straight while she holds. Slack again once it's over.
+		if (ropeLine) DrawRope(tilt, Mathf.Max(wind, struggle.Braced && since >= 0f && since < ropeRecoil ? 1f : 0f));
+	}
+
+	private void DrawRope(Quaternion tilt, float taut)
+	{
+		if (ropeRenderer == null)
+		{
+			var go = new GameObject("DuelRope");
+			go.transform.SetParent(transform, false);
+			ropeRenderer = go.AddComponent<LineRenderer>();
+			ropeRenderer.useWorldSpace = true;
+			ropeRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			ropeRenderer.receiveShadows = false;
+			Material m = ropeMaterial;
+			if (m == null)
+			{
+				Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
+				if (sh == null) sh = Shader.Find("Sprites/Default");
+				m = new Material(sh);
+				if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", ropeColor);
+				m.color = ropeColor;
+			}
+			ropeRenderer.material = m;
+			ropeRenderer.startColor = ropeRenderer.endColor = ropeColor;
+		}
+		ropeRenderer.widthMultiplier = ropeWidth;
+
+		Vector3 knot;
+		if (!struggle.TryKnotPoint(ropeBond, out knot) && !struggle.TryAnchorWorld(ropeBond, out knot))
+		{
+			ropeRenderer.enabled = false;
+			return;
+		}
+		Vector3 hands = guardBody.position + tilt * (Vector3.up * ropeHandHeight - ropeAway * ropeHandReach);
+
+		int n = Mathf.Max(2, ropeSegments);
+		ropeRenderer.positionCount = n;
+		float sag = ropeSlackSag * (1f - Mathf.Clamp01(taut));
+		for (int k = 0; k < n; k++)
+		{
+			float t = k / (float)(n - 1);
+			ropeRenderer.SetPosition(k, Vector3.Lerp(hands, knot, t) + Vector3.down * (sag * 4f * t * (1f - t)));
+		}
+		ropeRenderer.enabled = true;
 	}
 
 	/// <summary>
