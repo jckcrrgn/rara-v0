@@ -441,6 +441,26 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Safety: if the duel hasn't ended after this many seconds, he leaves anyway.")]
 	[SerializeField] private float duelTimeout = 10f;
 
+	[Header("On the rope — his body in the duel (Day 244, slice B)")]
+	[Tooltip("Day 244: before the duel he steps from her face to the bond's side, this far out " +
+		"sideways from the bond (m), on whichever side he's nearer. 0 = he stays at her face.")]
+	[SerializeField] private float ropeSideOffset = 0.8f;
+	[Tooltip("Never closer than this to her (m, flat), so he doesn't step into the chair.")]
+	[SerializeField] private float ropeMinFromHer = 0.6f;
+	[Tooltip("He takes up the slack: leans back this far (deg) over the wind-up and holds. " +
+		"Same clock as her take-up (CassieStruggleDriver tugLead / tugSetAt).")]
+	[SerializeField] private float ropeWindupLean = 5f;
+	[Tooltip("The yank: extra lean back at the peak (deg), on top of the wind-up.")]
+	[SerializeField] private float ropeYankLean = 9f;
+	[Tooltip("The yank: his body rocks back this far (m) at the peak.")]
+	[SerializeField] private float ropeYankStep = 0.1f;
+	[Tooltip("Seconds before the peak he starts taking up slack. Match her tugLead (0.8).")]
+	[SerializeField] private float ropeLead = 0.8f;
+	[Tooltip("Seconds before the peak the take-up is set and the yank starts. Match her tugSetAt (0.25).")]
+	[SerializeField] private float ropeSetAt = 0.25f;
+	[Tooltip("Seconds to settle back after the peak. Match her tugRecoil (0.3).")]
+	[SerializeField] private float ropeRecoil = 0.3f;
+
 	[Header("The con lands (Day 242)")]
 	[Tooltip("Once he's turned away (attention 0), she exhales and, if it went her way, says so. " +
 		"Seconds after he stops looking, so it lands behind his back.")]
@@ -865,8 +885,11 @@ public class GuardController : MonoBehaviour
 			yield return new WaitForSeconds(duelLineGap);
 			SayGuard(duelStartLines);
 			duelOver = false;
+			// Day 244: he takes the rope where it is, not at her face.
+			yield return StepToRope(i);
 			if (struggle.StartDuel(i))
 			{
+				BeginRope(i);
 				Log($"Check: nothing{(debugClean ? " (F7: evidence ignored)" : "")} ({struggle.bonds[i].name} {found:P0} loose, " +
 					$"catches at {evidence:P0} loose). Re-tying — duel.");
 				listenStatus = "re-tying";
@@ -917,6 +940,7 @@ public class GuardController : MonoBehaviour
 	{
 		if (struggle != null && struggle.InDuel) struggle.CancelDuel();
 		duelOver = true;
+		EndRope();
 	}
 
 	// Day 242: behind his back, the con lands. Waits until he's stopped looking (or gone).
@@ -940,6 +964,7 @@ public class GuardController : MonoBehaviour
 	{
 		duelOver = true;
 		lastDuelNet = net;
+		EndRope();
 		Log($"Duel over: {(net >= 0f ? "+" : "")}{net:P0} on the bond.");
 	}
 
@@ -1600,6 +1625,107 @@ public class GuardController : MonoBehaviour
 			yield return null;
 		}
 		guardBody.rotation = target;
+	}
+
+	// -------------------------------------------------------------------------
+	// Day 244 — On the rope: he stands at the bond and his body does the yank
+	// -------------------------------------------------------------------------
+
+	private bool onRope;
+	private Vector3 ropeBasePos;
+	private Quaternion ropeBaseRot;
+	private Vector3 ropeAway;   // flat, from the bond toward him: the way he leans
+
+	/// <summary>Where he stands to tie bond i: beside the bond, on the side he's nearer.</summary>
+	private Vector3 ComputeRopePoint(int i)
+	{
+		if (guardBody == null || player == null) return guardBody != null ? guardBody.position : Vector3.zero;
+		Vector3 her = player.transform.position;
+		Vector3 bond = struggle != null && struggle.TryAnchorWorld(i, out Vector3 a) ? a : her;
+		Vector3 side = player.transform.right;
+		side.y = 0f;
+		if (side.sqrMagnitude < 0.0001f) side = Vector3.right;
+		side.Normalize();
+		Vector3 p1 = bond + side * ropeSideOffset;
+		Vector3 p2 = bond - side * ropeSideOffset;
+		Vector3 me = guardBody.position;
+		Vector3 p = (Flat(p1 - me).sqrMagnitude <= Flat(p2 - me).sqrMagnitude) ? p1 : p2;
+		Vector3 fromHer = Flat(p - her);
+		if (fromHer.sqrMagnitude < ropeMinFromHer * ropeMinFromHer)
+			p = her + (fromHer.sqrMagnitude > 0.0001f ? fromHer.normalized : side) * ropeMinFromHer;
+		p.y = me.y;
+		return p;
+	}
+
+	private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
+
+	/// <summary>Straighten, step to the bond's side, face the bond, bend to it.</summary>
+	private IEnumerator StepToRope(int i)
+	{
+		if (guardBody == null || ropeSideOffset <= 0f) yield break;
+		SetLean(false);
+		yield return MoveBodyAtSpeed(ComputeRopePoint(i), guardMoveSpeed);
+		Vector3 bond = struggle.TryAnchorWorld(i, out Vector3 a) ? a
+			: player != null ? player.transform.position : guardBody.position;
+		yield return TurnToFace(bond);
+		SetLean(true);
+	}
+
+	private void BeginRope(int i)
+	{
+		if (guardBody == null) return;
+		ropeBasePos = guardBody.position;
+		ropeBaseRot = guardBody.rotation;
+		Vector3 bond = struggle.TryAnchorWorld(i, out Vector3 a) ? a
+			: player != null ? player.transform.position : guardBody.position + guardBody.forward;
+		ropeAway = Flat(guardBody.position - bond);
+		ropeAway = ropeAway.sqrMagnitude > 0.0001f ? ropeAway.normalized : -Flat(guardBody.forward).normalized;
+		onRope = true;
+	}
+
+	private void EndRope()
+	{
+		if (!onRope) return;
+		onRope = false;
+		if (guardBody != null)
+		{
+			guardBody.position = ropeBasePos;
+			guardBody.rotation = ropeBaseRot;
+		}
+	}
+
+	// After the coroutines move him: the take-up and the yank, on her clock (NextTugTime /
+	// LastTugPeak), so his lean back and her jolt are the same event.
+	void LateUpdate()
+	{
+		if (!onRope || guardBody == null || struggle == null) return;
+		if (!struggle.InDuel) { EndRope(); return; }
+
+		float now = Time.time;
+		float wind = 0f, tug = 0f;
+		float next = struggle.NextTugTime;
+		if (next > 0f)
+		{
+			float lead = next - now;
+			if (lead >= 0f && lead < ropeLead)
+			{
+				float set = Mathf.Clamp(ropeSetAt, 0.01f, ropeLead - 0.01f);
+				wind = lead > set ? Mathf.SmoothStep(0f, 1f, (ropeLead - lead) / (ropeLead - set)) : 1f;
+				if (lead <= set) tug = Mathf.Pow(1f - lead / set, 2f);
+			}
+		}
+		float since = now - struggle.LastTugPeak;
+		if (since >= 0f && since < ropeRecoil)
+		{
+			float r = Mathf.SmoothStep(1f, 0f, since / Mathf.Max(0.001f, ropeRecoil));
+			tug = Mathf.Max(tug, r);
+			wind = Mathf.Max(wind, r);
+		}
+
+		float lean = ropeWindupLean * wind + ropeYankLean * tug;
+		Vector3 axis = Vector3.Cross(Vector3.up, ropeAway);   // tips his top toward ropeAway
+		guardBody.rotation = Quaternion.AngleAxis(lean, axis) * ropeBaseRot;
+		guardBody.position = ropeBasePos + ropeAway * (ropeYankStep * tug);
 	}
 
 	/// <summary>

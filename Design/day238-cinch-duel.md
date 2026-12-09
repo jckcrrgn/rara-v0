@@ -119,3 +119,6 @@ C covert brace pose. Also: his breath slot held one of HER grunts (female-grunts
 A (this branch): per-tug result sound at the peak (`tugCinchClip` unbraced, `tugHeldClip` braced);
 after he turns away, her exhale (CassieStruggleDriver) and a line by net (≥ +1%: "Thanks for the
 slack." / "Amateur."; ≤ −10%: "...Tight." / "Damn it."; between: silent).
+
+## Dec 9 (Day 244): B, him on the rope
+Feel pass 1 said the duel was floaty: he stood at her face while the yank pulled her back, so nothing linked him to the rope. Now, after "...Let's make sure.", he straightens, steps to the side of the bond being tied (`ropeSideOffset` 0.8 m sideways from the bond, nearer side, never closer than 0.6 m to her), faces the bond and bends to it. During the duel his body runs on her clock: he leans back over the take-up (`ropeWindupLean` 5°) and rocks back on the yank (`ropeYankLean` 9°, `ropeYankStep` 0.1 m), settling over 0.3 s, so his pull and her jolt are one event. Static models, so it's the whole body tipping from the feet: greybox. Feel pass next.
