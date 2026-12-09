@@ -317,6 +317,9 @@ public class BondStruggle : MonoBehaviour
 	/// <summary>Day 242: he's turned away after a duel. float = the duel's net on the bond.
 	/// The con lands here: her exhale (CassieStruggleDriver), her line (GuardController).</summary>
 	public System.Action<float> OnConPayoff;
+	/// <summary>Day 244: where he's hauling from during the duel (his feet), or null (F6: no guard).
+	/// CassieStruggleDriver pulls her toward it, opposite his lean.</summary>
+	public Vector3? RopeFrom { get; set; }
 	public void NotifyConPayoff(float net) => OnConPayoff?.Invoke(net);
 
 	public bool InDuel => duelBond >= 0;

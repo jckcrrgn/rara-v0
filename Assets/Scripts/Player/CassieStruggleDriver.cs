@@ -188,6 +188,12 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Tooltip("Braced at the peak, the yank lands this much smaller: she's resisting him. Your read that it held.")]
 	[Range(0f, 1f)]
 	[SerializeField] private float tugBracedScale = 0.5f;
+	[Tooltip("Day 244b: when he's on the rope beside her, braced at the peak the yank is this " +
+		"small: she holds and doesn't come. (tugBracedScale is for F6, no guard.)")]
+	[Range(0f, 1f)]
+	[SerializeField] private float ropeBracedScale = 0.15f;
+	[Tooltip("Day 244b: side-bend direction toward him. Flip to −1 if she leans AWAY from him on the yank.")]
+	[SerializeField] private float ropeRollSign = 1f;
 	[Tooltip("Brace: chest lifts (− pitch, deg) and head comes up, arms lock. Held while RT is.")]
 	[SerializeField] private float braceChest = 4f;
 	[SerializeField] private float braceHead = 3f;
@@ -390,7 +396,7 @@ public class CassieStruggleDriver : CassieRigLayer
 		if (last > _lastSeenPeak)
 		{
 			_lastSeenPeak = last;
-			_bracedPeakScale = braced ? tugBracedScale : 1f;   // braced at the peak = it lands small
+			_bracedPeakScale = braced ? (struggle.RopeFrom.HasValue ? ropeBracedScale : tugBracedScale) : 1f;   // braced at the peak = it lands small
 		}
 		float since = now - last;
 		if (since >= 0f && since < tugRecoil)
@@ -412,11 +418,29 @@ public class CassieStruggleDriver : CassieRigLayer
 		}
 
 		float tremor = braceTremor * _brace * Mathf.Sin(now * braceTremorHz * Mathf.PI * 2f);
-		float spine = -windupPitch * wind - tugPitch * tug + sag;
-		float chest = -windupChest * wind - tugPitch * 0.5f * tug - braceChest * _brace + tremor + sag * 0.5f;
+		// Day 244b: the rope pulls her TOWARD him (opposite his lean back). fz = how much of that
+		// pull is forward (+) / back (−) on her body, sx = sideways. No guard (F6) = straight back, as before.
+		float fz = -1f, sx = 0f;
+		if (struggle.RopeFrom.HasValue && player != null)
+		{
+			Transform root = player.transform;
+			Vector3 d = struggle.RopeFrom.Value - root.position;
+			d.y = 0f;
+			if (d.sqrMagnitude > 0.0001f)
+			{
+				d.Normalize();
+				fz = Vector3.Dot(d, root.forward);
+				sx = Vector3.Dot(d, root.right);
+			}
+		}
+		float pullSpine = windupPitch * wind + tugPitch * tug;
+		float pullChest = windupChest * wind + tugPitch * 0.5f * tug;
+		float roll = -ropeRollSign * sx;
+		float spine = pullSpine * fz + sag;
+		float chest = pullChest * fz - braceChest * _brace + tremor + sag * 0.5f;
 		float head = -windupHead * wind - tugHead * tug - braceHead * _brace;
-		AddLocalEuler(HumanBodyBones.Spine, spine, 0f, 0f);
-		AddLocalEuler(HumanBodyBones.Chest, chest, 0f, 0f);
+		AddLocalEuler(HumanBodyBones.Spine, spine, 0f, pullSpine * roll);
+		AddLocalEuler(HumanBodyBones.Chest, chest, 0f, pullChest * roll);
 		AddLocalEuler(HumanBodyBones.Head, head, 0f, 0f);
 	}
 

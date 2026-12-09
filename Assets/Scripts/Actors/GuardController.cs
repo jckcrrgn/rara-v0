@@ -460,6 +460,10 @@ public class GuardController : MonoBehaviour
 	[SerializeField] private float ropeSetAt = 0.25f;
 	[Tooltip("Seconds to settle back after the peak. Match her tugRecoil (0.3).")]
 	[SerializeField] private float ropeRecoil = 0.3f;
+	[Tooltip("Day 244b: she's braced, so his haul hits a wall: the yank stops at this fraction " +
+		"(0..1) and holds there. 1 = no stop.")]
+	[Range(0f, 1f)]
+	[SerializeField] private float ropeBracedStop = 0.35f;
 
 	[Header("The con lands (Day 242)")]
 	[Tooltip("Once he's turned away (attention 0), she exhales and, if it went her way, says so. " +
@@ -1681,12 +1685,14 @@ public class GuardController : MonoBehaviour
 		ropeAway = Flat(guardBody.position - bond);
 		ropeAway = ropeAway.sqrMagnitude > 0.0001f ? ropeAway.normalized : -Flat(guardBody.forward).normalized;
 		onRope = true;
+		struggle.RopeFrom = ropeBasePos;   // she's pulled toward where he hauls from
 	}
 
 	private void EndRope()
 	{
 		if (!onRope) return;
 		onRope = false;
+		if (struggle != null) struggle.RopeFrom = null;
 		if (guardBody != null)
 		{
 			guardBody.position = ropeBasePos;
@@ -1721,6 +1727,9 @@ public class GuardController : MonoBehaviour
 			tug = Mathf.Max(tug, r);
 			wind = Mathf.Max(wind, r);
 		}
+
+		// Day 244b: braced, she doesn't come, so his haul stops dead short.
+		if (struggle.Braced) tug = Mathf.Min(tug, ropeBracedStop);
 
 		float lean = ropeWindupLean * wind + ropeYankLean * tug;
 		Vector3 axis = Vector3.Cross(Vector3.up, ropeAway);   // tips his top toward ropeAway
