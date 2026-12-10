@@ -407,6 +407,9 @@ public class CassieStruggleDriver : CassieRigLayer
 				float set = Mathf.Clamp(tugSetAt, 0.01f, tugLead - 0.01f);
 				wind = lead > set ? Mathf.SmoothStep(0f, 1f, (tugLead - lead) / (tugLead - set)) : 1f;
 				if (lead <= set) tug = Mathf.Pow(1f - lead / set, tugShape);
+				// Day 245: this tug's size (his haul varies; she takes what he gives).
+				wind *= struggle.NextTugScale;
+				tug *= struggle.NextTugScale;
 			}
 		}
 		float last = struggle.LastTugPeak;
@@ -419,7 +422,7 @@ public class CassieStruggleDriver : CassieRigLayer
 		if (since >= 0f && since < tugRecoil)
 		{
 			float r = Mathf.SmoothStep(1f, 0f, since / Mathf.Max(0.001f, tugRecoil));
-			tug = Mathf.Max(tug, _bracedPeakScale * r);
+			tug = Mathf.Max(tug, _bracedPeakScale * r * struggle.LastTugScale);
 			wind = Mathf.Max(wind, r);   // the take-up lets go with the recoil
 		}
 		// Before the peak, bracing also softens the take-up a little: she's set against it.

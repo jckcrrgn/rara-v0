@@ -140,6 +140,9 @@ public class BondStruggle : MonoBehaviour
 	[Tooltip("Seconds between his tug peaks, ± duelTugJitter, so you read him instead of counting.")]
 	public float duelTugInterval = 1.0f;
 	public float duelTugJitter = 0.15f;
+	[Tooltip("Day 245: each tug's size varies ± this (0.2 = 80–120%), on his body AND hers, so a " +
+		"bigger haul jerks her harder. No two tugs alike. Scoring doesn't change.")]
+	[Range(0f, 0.5f)] public float duelTugVariation = 0.2f;
 	[Tooltip("His wind-up: the rope takes up slack this long before each peak. The read.")]
 	public float duelWindup = 0.25f;
 	[Tooltip("Braced (RT held) longer than this before a peak = she went rigid too soon: flinch.")]
@@ -328,6 +331,9 @@ public class BondStruggle : MonoBehaviour
 	public bool Braced { get; private set; }
 	/// <summary>Time of the next tug peak (Time.time), or -1.</summary>
 	public float NextTugTime => InDuel && duelTugIndex < duelPeaks.Count ? duelPeaks[duelTugIndex] : -1f;
+	/// <summary>Day 245: size of the next tug (1 = normal), and of the last one that peaked.</summary>
+	public float NextTugScale => InDuel && duelTugIndex < duelScales.Count ? duelScales[duelTugIndex] : 1f;
+	public float LastTugScale { get; private set; } = 1f;
 	/// <summary>0..1 through his wind-up, 1 at the peak; 0 outside it. The driver yanks off this.</summary>
 	public float TugWindup01
 	{
@@ -410,6 +416,8 @@ public class BondStruggle : MonoBehaviour
 	int duelExtraLeft;
 	float duelNet;
 	readonly List<float> duelPeaks = new List<float>();
+	readonly List<float> duelScales = new List<float>();
+	float RollTugScale() => 1f + Random.Range(-duelTugVariation, duelTugVariation);
 	float braceStart = -99f;  // press edge of the current brace
 	float lastBracePress = -99f;
 	float breathPeak = -99f;  // Day 240: the peak whose wind-up breath has played
@@ -734,10 +742,12 @@ public class BondStruggle : MonoBehaviour
 		duelNet = 0f;
 		duelMashed = false;
 		duelPeaks.Clear();
+		duelScales.Clear();
 		float t = Time.time + duelFirstTug;
 		for (int k = 0; k < Mathf.Max(1, duelTugs); k++)
 		{
 			duelPeaks.Add(t);
+			duelScales.Add(RollTugScale());
 			t += NextTugGap();
 		}
 		boutUntil = 0f;   // her bout stops: she's bracing, not struggling
@@ -761,6 +771,7 @@ public class BondStruggle : MonoBehaviour
 		if (now >= peak && LastTugPeak < peak)
 		{
 			LastTugPeak = peak;
+			LastTugScale = duelTugIndex < duelScales.Count ? duelScales[duelTugIndex] : 1f;
 			bracedAtPeak = Braced;
 			// Day 242: the rope tells you how this one went, on the peak (confirm, never a cue).
 			AudioClip c = Braced ? (tugHeldClip != null ? tugHeldClip : tugClip)
@@ -795,6 +806,7 @@ public class BondStruggle : MonoBehaviour
 			{
 				duelExtraLeft--;
 				duelPeaks.Add(duelPeaks[duelPeaks.Count - 1] + NextTugGap());
+				duelScales.Add(RollTugScale());
 			}
 		}
 		OnDuelTug?.Invoke(duelTugIndex, r);

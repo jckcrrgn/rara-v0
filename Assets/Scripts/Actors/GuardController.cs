@@ -464,6 +464,11 @@ public class GuardController : MonoBehaviour
 		"(0..1) and holds there. 1 = no stop.")]
 	[Range(0f, 1f)]
 	[SerializeField] private float ropeBracedStop = 0.35f;
+	[Tooltip("Day 245: he LEADS. His haul runs this many seconds ahead of her jolt (cause, then " +
+		"effect). Her jolt stays on the peak, so brace timing doesn't move. 0 = in lockstep (scissors).")]
+	[SerializeField] private float ropeLeadTime = 0.1f;
+	[Tooltip("Day 245: his follow-through. He settles this much longer than she does (s), a heave with weight.")]
+	[SerializeField] private float ropeFollowThrough = 0.2f;
 
 	[Header("The con lands (Day 242)")]
 	[Tooltip("Once he's turned away (attention 0), she exhales and, if it went her way, says so. " +
@@ -1707,9 +1712,15 @@ public class GuardController : MonoBehaviour
 		if (!onRope || guardBody == null || struggle == null) return;
 		if (!struggle.InDuel) { EndRope(); return; }
 
-		float now = Time.time;
+		// Day 245: his clock runs ropeLeadTime ahead of hers. If he's already past the coming
+		// peak, that peak is his "last" (her body hasn't been jerked yet).
+		float now = Time.time + ropeLeadTime;
 		float wind = 0f, tug = 0f;
 		float next = struggle.NextTugTime;
+		float nextScale = struggle.NextTugScale;
+		float last = struggle.LastTugPeak;
+		float lastScale = struggle.LastTugScale;
+		if (next > 0f && now >= next) { last = next; lastScale = nextScale; next = -1f; }
 		if (next > 0f)
 		{
 			float lead = next - now;
@@ -1718,12 +1729,15 @@ public class GuardController : MonoBehaviour
 				float set = Mathf.Clamp(ropeSetAt, 0.01f, ropeLead - 0.01f);
 				wind = lead > set ? Mathf.SmoothStep(0f, 1f, (ropeLead - lead) / (ropeLead - set)) : 1f;
 				if (lead <= set) tug = Mathf.Pow(1f - lead / set, 2f);
+				wind *= nextScale;
+				tug *= nextScale;
 			}
 		}
-		float since = now - struggle.LastTugPeak;
-		if (since >= 0f && since < ropeRecoil)
+		float since = now - last;
+		float settle = ropeRecoil + Mathf.Max(0f, ropeFollowThrough);
+		if (since >= 0f && since < settle)
 		{
-			float r = Mathf.SmoothStep(1f, 0f, since / Mathf.Max(0.001f, ropeRecoil));
+			float r = Mathf.SmoothStep(1f, 0f, since / Mathf.Max(0.001f, settle)) * lastScale;
 			tug = Mathf.Max(tug, r);
 			wind = Mathf.Max(wind, r);
 		}
