@@ -203,6 +203,23 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Tooltip("Seconds into / out of the brace pose.")]
 	[SerializeField] private float braceIn = 0.06f;
 	[SerializeField] private float braceOut = 0.12f;
+	[Header("Covert brace (Day 245, slice C)")]
+	[Tooltip("Day 245: the brace is a con, not a fight. On = small and square (these values); " +
+		"off = the Day 238 brace above (chest heave, head up, tremor). Toggle to compare.")]
+	[SerializeField] private bool covertBrace = true;
+	[Tooltip("Shoulders set: chest draws back this little (deg). The old brace was 4.")]
+	[SerializeField] private float covertChest = 1.5f;
+	[Tooltip("Head: still. 0 = face stays where it was (the old brace lifted it 3).")]
+	[SerializeField] private float covertHead = 0f;
+	[Tooltip("Tremor: barely there (deg). The old brace was 0.6: it read as straining.")]
+	[SerializeField] private float covertTremor = 0.15f;
+	[Tooltip("Wrists pushed apart against the rope (deg per forearm, opposite ways): the slack " +
+		"trick. Hands bound only. Keep it small: ~20 deg walked a wrist out of the lashing (Day 156).")]
+	[SerializeField] private float covertWristSpread = 4f;
+	[Tooltip("Forearm axis for the spread: a TRANSVERSE axis (not the long one). On Cassie_D136 " +
+		"local Z is transverse (Day 156). If the wrists move together instead of apart, negate covertWristSpread.")]
+	[SerializeField] private Vector3 covertSpreadAxis = new Vector3(0f, 0f, 1f);
+
 	[Tooltip("Letting go: a small forward sag (deg) over this long (s).")]
 	[SerializeField] private float releaseSag = 3f;
 	[SerializeField] private float releaseSagTime = 0.35f;
@@ -417,7 +434,11 @@ public class CassieStruggleDriver : CassieRigLayer
 			else sag = releaseSag * Mathf.Sin(u * Mathf.PI);
 		}
 
-		float tremor = braceTremor * _brace * Mathf.Sin(now * braceTremorHz * Mathf.PI * 2f);
+		// Day 245: covert brace = small and square; the old brace heaved and shook.
+		float bChest = covertBrace ? covertChest : braceChest;
+		float bHead = covertBrace ? covertHead : braceHead;
+		float bTremor = covertBrace ? covertTremor : braceTremor;
+		float tremor = bTremor * _brace * Mathf.Sin(now * braceTremorHz * Mathf.PI * 2f);
 		// Day 244b: the rope pulls her TOWARD him (opposite his lean back). fz = how much of that
 		// pull is forward (+) / back (−) on her body, sx = sideways. No guard (F6) = straight back, as before.
 		float fz = -1f, sx = 0f;
@@ -437,11 +458,20 @@ public class CassieStruggleDriver : CassieRigLayer
 		float pullChest = windupChest * wind + tugPitch * 0.5f * tug;
 		float roll = -ropeRollSign * sx;
 		float spine = pullSpine * fz + sag;
-		float chest = pullChest * fz - braceChest * _brace + tremor + sag * 0.5f;
-		float head = -windupHead * wind - tugHead * tug - braceHead * _brace;
+		float chest = pullChest * fz - bChest * _brace + tremor + sag * 0.5f;
+		float head = -windupHead * wind - tugHead * tug - bHead * _brace;
 		AddLocalEuler(HumanBodyBones.Spine, spine, 0f, pullSpine * roll);
 		AddLocalEuler(HumanBodyBones.Chest, chest, 0f, pullChest * roll);
 		AddLocalEuler(HumanBodyBones.Head, head, 0f, 0f);
+
+		// Day 245: the trick itself. Wrists pushed apart while braced, so the rope sets with slack.
+		if (covertBrace && !struggle.HandsFree && _brace > 0f && Mathf.Abs(covertWristSpread) > 0.0001f)
+		{
+			Vector3 ax = covertSpreadAxis.sqrMagnitude > 0.0001f ? covertSpreadAxis.normalized : Vector3.forward;
+			float a = covertWristSpread * _brace;
+			AddOffset(HumanBodyBones.LeftLowerArm,  Quaternion.AngleAxis( a, ax));
+			AddOffset(HumanBodyBones.RightLowerArm, Quaternion.AngleAxis(-a, ax));
+		}
 	}
 
 	// Day 237: a Perfect restarts the heave envelope. _heaveT < 0 = idle.
