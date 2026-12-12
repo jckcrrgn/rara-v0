@@ -300,9 +300,11 @@ lines are the VS ones. A seen catch has its own guard line. The 3rd catch = take
 guard line over black, then the end card (`EndCard`, Day 215; the scene no longer
 reloads).
 
-**Pad map:** left stick bond · RT pull · D-pad untie · LB hide · LT move · A pick
-up / set down / dismiss mutter · X strike · Start restart (Day 214). Keyboard: WASD ·
-Space · IJKL · G · Shift · E · H · R.
+**Pad map:** left stick bond · RT pull (brace in the cinch duel, Day 238) · D-pad untie ·
+LB hide · LT move · A pick up / set down · X strike · Start restart (Day 214). Mutters are
+self-dismissing bubbles (Day 210), so A no longer dismisses them in the demo; the old
+dismiss path only runs with `bubbleMode` off. Keyboard: WASD · Space · IJKL · G · Shift ·
+E · H · R.
 
 **Open (Day 202):**
 - [x] ~~First play in VS_Demo. Start `offstageRange` at 8–16 s.~~ Played. Now 6–12 s
