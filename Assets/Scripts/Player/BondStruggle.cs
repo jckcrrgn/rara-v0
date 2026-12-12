@@ -149,6 +149,14 @@ public class BondStruggle : MonoBehaviour
 	public float braceEarly = 0.4f;
 	[Tooltip("Hold the brace this long past the peak, until the rope settles. Let go sooner = his full tug.")]
 	public float holdThrough = 0.3f;
+	[Tooltip("Day 246: a brace isn't a beat hit. It works if she's rigid when the rope bites (the peak) " +
+		"and stays rigid till it settles; the skill is how SHORT she's rigid, so he doesn't feel it. " +
+		"Tier by how long before the peak she tensed: within this = Perfect.")]
+	public float bracePerfectLead = 0.12f;
+	[Tooltip("Tensed within this before the peak = Great. Earlier (up to braceEarly) = Good; past braceEarly = flinch.")]
+	public float braceGreatLead = 0.25f;
+	[Tooltip("Tensed this late after the peak still catches the bite: Good. Later = miss.")]
+	public float braceLateGrace = 0.06f;
 	[Tooltip("Bond progress per tug. Miss / no brace / released early / flinch:")]
 	public float tugMiss = -0.05f;
 	public float tugGood = -0.01f;
@@ -823,12 +831,15 @@ public class BondStruggle : MonoBehaviour
 		if (bracedAtPeak && braceStart < peak - braceEarly) { LogDuel(peak, braceStart - peak, "FLINCH (early)"); return TugResult.Flinch; }
 		if (!pressedForThis || braceStart > peak + holdThrough) { LogDuel(peak, 0f, "MISS (no brace)"); return TugResult.Miss; }
 
+		// Day 246: scored on covering the bite, not on hitting an instant. Early is a sliding
+		// cost (rigid longer = less covert), not a miss; braceEarly is still the flinch edge.
 		float err = braceStart - peak;   // + = late
-		float accuracy = 1f - Mathf.Min(1f, 2f * Mathf.Abs(err - judgeOffset) / Mathf.Max(0.01f, beatInterval));
-		if (accuracy < goodWindow) { LogDuel(peak, err, "MISS (timing)"); return TugResult.Miss; }
+		if (err > braceLateGrace) { LogDuel(peak, err, "MISS (late)"); return TugResult.Miss; }
 		if (!Braced) { LogDuel(peak, err, "MISS (let go early)"); return TugResult.Miss; }
-		TugResult r = accuracy >= perfectThreshold ? TugResult.Perfect
-			: accuracy >= greatThreshold ? TugResult.Great : TugResult.Good;
+		float lead = -err;
+		TugResult r = lead < 0f ? TugResult.Good
+			: lead <= bracePerfectLead ? TugResult.Perfect
+			: lead <= braceGreatLead ? TugResult.Great : TugResult.Good;
 		LogDuel(peak, err, r.ToString().ToUpper());
 		return r;
 	}
