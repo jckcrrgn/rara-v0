@@ -162,6 +162,10 @@ public class BondStruggle : MonoBehaviour
 	public float tugGood = -0.01f;
 	public float tugGreat = 0.01f;
 	public float tugPerfect = 0.03f;
+	[Tooltip("Day 247: an unbraced tug takes back 1/duelTugs of the progress she had when he took the " +
+		"rope (never less than tugMiss), so ignoring all of his tugs ties the bond fully tight again. " +
+		"Off = the flat tugMiss per tug (the old −15% for three).")]
+	public bool missRetiesFully = true;
 	[Tooltip("A flinch adds this many tugs (once per duel) and he says the line.")]
 	public int flinchExtraTugs = 1;
 	public string[] flinchLines = { "Relax.", "Quit squirming." };
@@ -423,6 +427,7 @@ public class BondStruggle : MonoBehaviour
 	int duelTugIndex;
 	int duelExtraLeft;
 	float duelNet;
+	float duelStartProgress;   // Day 247: what she had when he took the rope
 	readonly List<float> duelPeaks = new List<float>();
 	readonly List<float> duelScales = new List<float>();
 	float RollTugScale() => 1f + Random.Range(-duelTugVariation, duelTugVariation);
@@ -748,6 +753,7 @@ public class BondStruggle : MonoBehaviour
 		duelTugIndex = 0;
 		duelExtraLeft = Mathf.Max(0, flinchExtraTugs);
 		duelNet = 0f;
+		duelStartProgress = bonds[i].progress;
 		duelMashed = false;
 		duelPeaks.Clear();
 		duelScales.Clear();
@@ -795,7 +801,9 @@ public class BondStruggle : MonoBehaviour
 			TugResult.Perfect => tugPerfect,
 			TugResult.Great => tugGreat,
 			TugResult.Good => tugGood,
-			_ => tugMiss,
+			_ => missRetiesFully
+				? -Mathf.Max(-tugMiss, duelStartProgress / Mathf.Max(1, duelTugs))
+				: tugMiss,
 		};
 		var b = bonds[duelBond];
 		float before = b.progress;
