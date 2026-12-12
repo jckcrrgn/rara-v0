@@ -1,12 +1,13 @@
 # Rara — Plan
-**Status Rara Day 241 / 2026-12-06:** free demo live on itch since Sat Nov 21 (donations).
-**Progress:** A mostly done (Day 237: tiers + streak, heave, pitched Perfect grunt; open:
-Perfect vs miss grunt separation, grunt variants). B steps 1–2 merged (Day 238: duel core,
-her body); step 3, the guard handoff, is next.
+**Status Rara Day 247 / 2026-12-12:** free demo live on itch since Sat Nov 21 (donations).
+**Progress:** A done in code (tiers, streak, heave, rope-give Perfect, her voice on
+misses); the perfect-pull GIF is left. B steps 1–3 merged plus feel passes (him on the
+rope, covert brace, he leads, brace covers the peak). **B is capped (Day 247):** the
+guard's breath cue + one numbers pass, then a cold tester judges "is the guard the fun".
 **Active milestone: the next slice, A + B in L7** (the demo room; L6 call, Day 233).
 **First public build Sat Jan 30 2027** (confirmed at the weekly review, Day 235).
 Patreon opens with that build.
-*Refreshed Day 235, progress Day 241. The Day 205 demo plan is collapsed to a record below.*
+*Refreshed Day 235, progress Day 247. The Day 205 demo plan is collapsed to a record below.*
 
 ---
 
@@ -59,7 +60,7 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
 | When | What |
 |------|------|
 | ✓ Dec 2 | Beat offset re-measured on the bout cue (beatShape 3; judgeOffset −35 ms now centres the perfect window) |
-| by Sat Dec 5 | 1–2 trusted async testers named. ½: Discord player asked Dec 4, no reply. Ask the second Discord member + Socks |
+| ~Sat Jan 9 | 1–2 async testers named for the Jan 18 cold test (Dec 5 target missed; ask parked, Jack's call when) |
 | ~Sat Dec 19 | A done |
 | Sat Jan 9 | Lamp gate check |
 | ~Sat Jan 16 | B done |
@@ -91,15 +92,16 @@ list: "Non-consensual content (real or implied)") and SubscribeStar (soft-banned
 Degrees of Lewdity Sep 2025; noncon/SM bans Mar 2026) both bend to payment
 processors. The hedge is the content line plus owned channels.
 
-**Content line (Jack, Day 235): no sex in Rara, ever.** The platform bans target
-sexual content. The remaining risk is framing, judged from how the game presents
-itself: *would one screenshot or tag, out of context, read as fetish?*
-- Tags and page copy: escape, stealth, puzzle, noir, heist. Never "bondage" or "BDSM".
-- Camera and stills: bonds are a lock she's picking, not a display. Promo shows her
-  working, not helpless.
+**Content line (Jack, Day 235; revised Day 247): not explicit. No nudity, no sex, ever.**
+Being tied up is the seed of the project and stays front and centre. Rara is a
+damsel-in-distress (DID) game, and itch analytics show "tied up" is how most players
+find it. Denying that splits the project in its marrow.
+- Tags and page copy: tied up, damsel in distress, escape, stealth, puzzle, noir.
+- Risk accepted (Day 247): itch's "non-consensual (real or implied)" line and
+  processor pressure could get it delisted. A game that owns its DID theme builds the
+  following that survives that. Owned channels (Patreon, Discord, devlog) are the hedge.
 - Gags, if used, have a job (muffled lines, a composure tell).
-- The pitch is her competence: she's conning him. (The Day 117 rule, lead with
-  competence, not peril, still holds.)
+- The pitch is still her competence: she's conning him.
 
 - [x] SubscribeStar handle claimed (not the platform; Patreon chosen Day 235).
 - [ ] Patreon page: tiers + itch gate, live with the Jan 30 build.
