@@ -182,9 +182,13 @@ public class BondStruggle : MonoBehaviour
 		"peak. The one sound that cues (Jack, Dec 5): it's his body's tell, like a pitcher's " +
 		"windup. Empty = silent.")]
 	public AudioClip windupBreathClip;
+	[Tooltip("Day 248: Jack's own takes (guard-effort-01..08), picked at random, never the same one " +
+		"twice in a row. Each is cut so his push starts 0.45 s in (intake before it). Empty = windupBreathClip.")]
+	public AudioClip[] windupBreathVariants;
 	[Range(0, 1)] public float windupBreathVolume = 0.6f;
-	[Tooltip("Seconds before the peak the breath starts. Match it to where the clip's effort lands.")]
-	public float windupBreathLead = 0.25f;
+	[Tooltip("Seconds before the peak the breath starts. Day 248 takes: push at 0.45 s into the clip, so " +
+		"0.65 puts his push ~0.2 s before the peak, on his haul (he leads by ropeLeadTime).")]
+	public float windupBreathLead = 0.65f;
 	[Tooltip("Editor / Development: F6 starts a duel on the selected bond, no guard needed.")]
 	public bool duelDebugKey = true;
 
@@ -780,7 +784,7 @@ public class BondStruggle : MonoBehaviour
 		if (now >= peak - windupBreathLead && breathPeak < peak)
 		{
 			breathPeak = peak;
-			PlaySfx(windupBreathClip, windupBreathVolume, 1f, 0.5f);
+			PlaySfx(PickBreath(), windupBreathVolume, 1f, 0.5f);
 		}
 		if (now >= peak && LastTugPeak < peak)
 		{
@@ -1012,6 +1016,24 @@ public class BondStruggle : MonoBehaviour
 			else voice[i].volume = voiceFadeFrom[i] * (1f - u);
 		}
 	}
+
+	/// <summary>Day 248: windupBreathClip or a variant, at random, no repeats in a row.</summary>
+	AudioClip PickBreath()
+	{
+		int n = windupBreathVariants != null ? windupBreathVariants.Length : 0;
+		int pool = n + (windupBreathClip != null ? 1 : 0);
+		AudioClip pick = windupBreathClip;
+		for (int tries = 0; tries < 4 && pool > 0; tries++)
+		{
+			int k = Random.Range(0, pool);
+			pick = k < n ? windupBreathVariants[k] : windupBreathClip;
+			if (pick != null && (pick != lastBreath || pool == 1)) break;
+		}
+		if (pick == null) pick = windupBreathClip;
+		lastBreath = pick;
+		return pick;
+	}
+	AudioClip lastBreath;
 
 	/// <summary>Day 241: perfectClip or a variant, at random, no repeats in a row.</summary>
 	AudioClip PickPerfect()
