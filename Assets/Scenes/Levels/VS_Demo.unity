@@ -2417,6 +2417,7 @@ MonoBehaviour:
   struggle: {fileID: 0}
   uiScale: 2
   showControlsCard: 0
+  showCardOnFirstLoad: 1
   showCardTag: 1
   showPlayerReadout: 0
   showDebug: 0
@@ -3488,9 +3489,46 @@ MonoBehaviour:
   beatSharpness: 0.6
   beatShape: 3
   beatSurge: 0.6
-  perfectJolt: 0.5
-  perfectJoltAttack: 0.03
-  perfectJoltRelease: 0.3
+  tugLead: 0.8
+  tugSetAt: 0.25
+  windupPitch: 6
+  windupChest: 4
+  windupHead: 4
+  tugShape: 2
+  tugPitch: 9
+  tugHead: 6
+  tugRecoil: 0.3
+  tugBracedScale: 0.5
+  ropeBracedScale: 0.15
+  ropeRollSign: -1
+  braceChest: 4
+  braceHead: 3
+  braceTremor: 0.6
+  braceTremorHz: 9
+  braceIn: 0.06
+  braceOut: 0.12
+  covertBrace: 1
+  covertChest: 1.5
+  covertHead: 0
+  covertTremor: 0.15
+  covertWristSpread: 4
+  covertSpreadAxis: {x: 0, y: 0, z: 1}
+  releaseSag: 3
+  releaseSagTime: 0.35
+  exhaleLean: 4
+  exhaleChest: 3
+  exhaleHead: 3
+  exhaleIn: 0.35
+  exhaleOut: 0.9
+  exhaleBadScale: 0.6
+  heaveLean: 6
+  heaveHeadDip: 5
+  heaveIn: 0.1
+  heaveOut: 0.4
+  streakLeanPerPerfect: 2.5
+  streakLeanMax: 10
+  streakLeanRise: 0.25
+  streakLeanFall: 0.6
   bondLook: 1
   lookWrists:
     head: {x: 15, y: 35, z: 0}
@@ -4456,9 +4494,46 @@ MonoBehaviour:
   beatSharpness: 0.6
   beatShape: 2
   beatSurge: 0.25
-  perfectJolt: 0.5
-  perfectJoltAttack: 0.03
-  perfectJoltRelease: 0.3
+  tugLead: 0.6
+  tugSetAt: 0.25
+  windupPitch: 6
+  windupChest: 4
+  windupHead: 4
+  tugShape: 3
+  tugPitch: 9
+  tugHead: 6
+  tugRecoil: 0.3
+  tugBracedScale: 0.5
+  ropeBracedScale: 0.15
+  ropeRollSign: 1
+  braceChest: 4
+  braceHead: 3
+  braceTremor: 0.6
+  braceTremorHz: 9
+  braceIn: 0.06
+  braceOut: 0.12
+  covertBrace: 1
+  covertChest: 1.5
+  covertHead: 0
+  covertTremor: 0.15
+  covertWristSpread: 4
+  covertSpreadAxis: {x: 0, y: 0, z: 1}
+  releaseSag: 3
+  releaseSagTime: 0.35
+  exhaleLean: 4
+  exhaleChest: 3
+  exhaleHead: 3
+  exhaleIn: 0.35
+  exhaleOut: 0.9
+  exhaleBadScale: 0.6
+  heaveLean: 6
+  heaveHeadDip: 5
+  heaveIn: 0.1
+  heaveOut: 0.4
+  streakLeanPerPerfect: 2.5
+  streakLeanMax: 10
+  streakLeanRise: 0.25
+  streakLeanFall: 0.6
   bondLook: 1
   lookWrists:
     head: {x: 15, y: 35, z: 0}
@@ -5103,12 +5178,14 @@ MonoBehaviour:
   cutLine: '{0}: cut'
   hideLine: '{0}: hide your hands'
   pickUpLine: '{0}: pick up'
+  braceLine: Hold {0} as he yanks. Let go after.
   struggleKey: Space
   chooseKey: WASD
   moveKey: Shift + WASD
   untieKey: IJKL
   hideKey: G
   pickUpKey: E
+  braceKey: Space
   hitsToLearn: 3
   giveUpAfter: 12
   startDelay: 1
@@ -5578,8 +5655,8 @@ MonoBehaviour:
   - Ooo, a tough guy.
   - Grrrr.
   - Oh please.
-  caughtGuardLine: "I knew it. Let's try that again \u2014 tighter this time."
-  caughtCassieReaction: Pretty sharp for a henchman. Ow, this is even tighter.
+  caughtGuardLine: I knew it. Let's try that again. Tighter this time.
+  caughtCassieReaction: Pretty sharp for a henchman. Ow, this IS tight...
   fadeOverlay: {fileID: 655064292}
   caughtFadeDuration: 0.5
   caughtRebindSfx: []
@@ -5623,13 +5700,45 @@ MonoBehaviour:
   strayNoticeLines:
   - How'd that bottle get there?
   - Did you put that there?
-  checkEvidence: 0.5
+  checkEvidence: 0.7
   checkDuration: 1.2
   cinchSetback: 0.15
   checkClearLines:
   - Still tight.
   - Not going anywhere.
   caughtCheckGuardLine: I knew it. Let's just tighten these.
+  cinchDuel: 1
+  duelStartLines:
+  - ...Let's make sure.
+  duelLineGap: 0.8
+  duelEndLines:
+  - There.
+  - That'll hold.
+  duelTimeout: 10
+  ropeSideOffset: 0.8
+  ropeMinFromHer: 0.6
+  ropeWindupLean: 5
+  ropeYankLean: 9
+  ropeYankStep: 0.1
+  ropeLead: 0.8
+  ropeSetAt: 0.25
+  ropeRecoil: 0.3
+  ropeBracedStop: 0.35
+  ropeLeadTime: 0.15
+  ropeFollowThrough: 0.2
+  payoffDelay: 0.4
+  payoffGoodNet: 0.01
+  payoffGoodLines:
+  - Thanks for the slack.
+  - Amateur.
+  payoffBadNet: -0.1
+  payoffBadLines:
+  - ...Tight.
+  - Damn it.
+  warinessMax: 2
+  warinessEvidenceStep: 0.1
+  warinessSuspicionMult: 1.25
+  warinessDecay: 45
   tauntLines:
   - Putting on a show, eh?
   - Go ahead. Wear yourself out.
@@ -5643,6 +5752,7 @@ MonoBehaviour:
   takenGuardLine: That's it. You're coming with me.
   takenHoldTime: 1.5
   verboseLogging: 1
+  checkDebugKey: 1
 --- !u!4 &1343825749
 Transform:
   m_ObjectHideFlags: 0
@@ -7127,6 +7237,43 @@ MonoBehaviour:
   perfectGain: 1.2
   streakStep: 0.25
   streakCap: 2
+  duelTugs: 3
+  duelFirstTug: 1.2
+  duelTugInterval: 1
+  duelTugJitter: 0.05
+  duelTugVariation: 0.2
+  duelWindup: 0.25
+  braceEarly: 0.4
+  holdThrough: 0.3
+  bracePerfectLead: 0.12
+  braceGreatLead: 0.25
+  braceLateGrace: 0.06
+  tugMiss: -0.05
+  tugGood: -0.01
+  tugGreat: 0.01
+  tugPerfect: 0.03
+  missRetiesFully: 1
+  flinchExtraTugs: 1
+  flinchLines:
+  - Relax.
+  - Quit squirming.
+  tugClip: {fileID: 8300000, guid: a0aefa6ef75a6de4d944e5850b8d260f, type: 3}
+  tugVolume: 0.7
+  tugCinchClip: {fileID: 8300000, guid: fe68287232ab1fa46842994677ebb499, type: 3}
+  tugHeldClip: {fileID: 8300000, guid: a0aefa6ef75a6de4d944e5850b8d260f, type: 3}
+  windupBreathClip: {fileID: 0}
+  windupBreathVariants:
+  - {fileID: 8300000, guid: 9b1a0987ddb24530963566a4f8879667, type: 3}
+  - {fileID: 8300000, guid: da7ad3927917492fbc877bf71dd987c0, type: 3}
+  - {fileID: 8300000, guid: a0b5929e3f7a42ac83a888edecfbd5a1, type: 3}
+  - {fileID: 8300000, guid: c12dfa49b872477ea5cb7f252ad8a5d4, type: 3}
+  - {fileID: 8300000, guid: 7dd803bf45d04e92ac15f4aa2216ab1b, type: 3}
+  - {fileID: 8300000, guid: 9c03fc9cdfc34d269dc903c139c3a7dc, type: 3}
+  - {fileID: 8300000, guid: 2d7e78e89e264b5ba12741fe2c6eeb29, type: 3}
+  - {fileID: 8300000, guid: cdb23b5cc59b4f8fb081951fb0fddc6e, type: 3}
+  windupBreathVolume: 0.35
+  windupBreathLead: 0.5
+  duelDebugKey: 1
   boutMode: 1
   boutTimeoutBeats: 2
   noisePerPull: 0.05
@@ -7155,12 +7302,14 @@ MonoBehaviour:
   freeHandsExtraTighten: 0.3
   maxCatches: 3
   slippedOutLine: Pathetic ropework. Not exactly a Boy Scout, is he?
-  logTiming: 0
+  logTiming: 1
   hitClip: {fileID: 8300000, guid: d7e95b08ddc82b8469204d874282cce1, type: 3}
   edgeHitClip: {fileID: 8300000, guid: 8301f7d4fc036eb4f86b3321d0e27c48, type: 3}
   edgeHitVolume: 0.8
-  perfectClip: {fileID: 8300000, guid: 19d6ea88539ef004a91e7ae0eb11a6ae, type: 3}
+  perfectClip: {fileID: 8300000, guid: fe68287232ab1fa46842994677ebb499, type: 3}
   perfectVolume: 0.9
+  perfectPitchStep: 0.5
+  perfectPitchMaxSteps: 4
   missClip: {fileID: 8300000, guid: ea76216119c12154686919a900143d4c, type: 3}
   missVariants:
   - {fileID: 8300000, guid: a008ad123a3466b48b9224ff2ab6fcf7, type: 3}
@@ -7176,6 +7325,11 @@ MonoBehaviour:
   hitVolume: 0.8
   missVolume: 0.7
   pitchJitter: 0.05
+  perfectVariants:
+  - {fileID: 8300000, guid: afb855212b6219c41808a1d571395989, type: 3}
+  - {fileID: 8300000, guid: 373ec8debb159104f9ed5803dfe91ca1, type: 3}
+  - {fileID: 8300000, guid: c04640444551ba24ca173869e99b0115, type: 3}
+  voiceCutFade: 0.05
   anchorRig: {fileID: 0}
   selectCone: 45
 --- !u!114 &1652804371
