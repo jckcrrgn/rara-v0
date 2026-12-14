@@ -51,6 +51,7 @@ public static class RaraInput
 		public bool strike;        // X pressed this frame
 		public bool restart;       // Start pressed this frame
 		public bool secondary;     // Y pressed this frame (Day 215: end card channel link)
+		public int rock;           // Day 249: right stick flicked this frame: -1 left, +1 right, 0 none
 		public bool usingPad;      // Day 215: last input came from the pad (prompts follow this)
 	}
 
@@ -99,6 +100,7 @@ public static class RaraInput
 #if ENABLE_INPUT_SYSTEM
 	static bool usingPadInit, lastUsedPad;
 	static bool stickWasOut, ltWasHeld;   // Day 239: edges, so a resting / drifting stick can't lock it
+	static bool rockWasOut;               // Day 249: right-stick flick edge (the chair rock)
 #else
 	static bool axesChecked, hasRT, hasLT, hasDpad;
 	static bool rtHeld, dpadHeld;
@@ -133,6 +135,12 @@ public static class RaraInput
 		p.strike = gp.buttonWest.wasPressedThisFrame;
 		p.restart = gp.startButton.wasPressedThisFrame;
 		p.secondary = gp.buttonNorth.wasPressedThisFrame;
+
+		// Day 249: a right-stick flick left / right rocks the chair. Same hysteresis as the
+		// left stick: fires past 0.6, re-arms back under 0.3, so holding it doesn't repeat.
+		float rx = gp.rightStick.ReadValue().x;
+		if (!rockWasOut && Mathf.Abs(rx) > 0.6f) { rockWasOut = true; p.rock = rx > 0f ? 1 : -1; }
+		else if (rockWasOut && Mathf.Abs(rx) < 0.3f) rockWasOut = false;
 
 		// Day 215: who touched what last. Pad wins at start if one is plugged in.
 		// Day 239: every pad signal is an EDGE (pressed this frame, or a stick / trigger

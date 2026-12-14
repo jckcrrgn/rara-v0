@@ -212,6 +212,28 @@ public class ChairRestraint : RestraintBase
 		"Optional but recommended — this is a big narrative beat.")]
 	[SerializeField] private AudioClip chairBreakClip;
 
+	[Header("Tip Without Breaking (Day 249, L7)")]
+	[Tooltip("True = the L6 tip: the chair breaks, shards spawn, her ankles come free of " +
+		"it and she crawls (FloorRestraint). False = the L7 tip: the chair stays whole and " +
+		"she lands on her side still tied to it. She can't move or right herself (only " +
+		"the guard can, via Upright), but her hands reach tools on the floor beside her. " +
+		"Where she tips is the skill. VS_Demo sets this false.")]
+	[SerializeField] private bool breakOnTip = true;
+
+	[Tooltip("Noise added on each rock (0..1). Creaking chair legs. 0.06 matches a scoot.")]
+	[SerializeField] private float rockNoise = 0.06f;
+
+	[Tooltip("Noise added when the chair goes over (0..1). 1 = he hears it from anywhere " +
+		"and comes, hurried.")]
+	[SerializeField] private float tipNoise = 1f;
+
+	[Tooltip("Plays once when the chair goes over without breaking: the crash of a chair " +
+		"and a body hitting the floor. Optional. Not chairBreakClip, which is wood snapping.")]
+	[SerializeField] private AudioClip tipClip;
+
+	[Tooltip("Volume for tipClip.")]
+	[SerializeField] private float tipVolume = 1f;
+
 	[Tooltip("Prefab spawned when the chair breaks. Should be a GameObject " +
 		"with a ChairShard component (PointTool subclass), a collider, and " +
 		"a Rigidbody. Spawned into the active scene at the chair's world " +
@@ -304,9 +326,23 @@ public class ChairRestraint : RestraintBase
 	// chair can land on a marker on either side; we only want to break once).
 	private bool isBroken = false;
 
+	// Day 249: on her side, still tied to the chair (breakOnTip false). No movement until
+	// the guard rights her. uprightY / constraintsBeforeTip are what Upright restores.
+	private bool isTipped = false;
+	private float uprightY = float.NaN;
+	private RigidbodyConstraints constraintsBeforeTip;
+
+	/// <summary>Day 249: down on her side, still tied to the chair.</summary>
+	public bool IsTipped => isTipped;
+
 	public override void HandleMovementInput(PlayerController player)
 	{
-		if (isBroken) return;
+		if (isBroken || isTipped) return;
+
+		// Remember the seated height while she's sitting level, so Upright can put the
+		// chair back on its feet wherever she went over.
+		if (player.IsGrounded && Vector3.Dot(player.transform.up, Vector3.up) > 0.995f)
+			uprightY = player.transform.position.y;
 
 		// Day 202: with BondStruggle, the stick / WASD select bonds. The chair only
 		// moves while the move layer is held (LT on pad, Shift on keyboard). Rocking
@@ -379,6 +415,14 @@ public class ChairRestraint : RestraintBase
 	/// </summary>
 	private void HandleLayeredMovement(PlayerController player, BondStruggle bs)
 	{
+		// Day 249: rocking is its own gesture (right stick / arrows), not on the move layer.
+		if (rockingEnabled && bs.RockTap != 0 && player.IsGrounded && !bs.InDuel)
+		{
+			ApplyRock(player, bs.RockTap);
+			bs.AddNoise(rockNoise);
+			return;
+		}
+
 		if (!bs.MoveLayerHeld || !player.IsGrounded) return;
 
 		if (bs.MoveLeftTap) { ApplyTurnHop(player, -1f); bs.AddNoise(bs.noisePerHop); }
@@ -508,6 +552,13 @@ public class ChairRestraint : RestraintBase
 				"rockingEnabled is false. Ignoring. If this fires, the scene " +
 				"likely has floorRestraintOnBreak wired on a level that " +
 				"shouldn't tip — clear that override or flip rockingEnabled.");
+			return;
+		}
+
+		// Day 249: the L7 tip. The chair stays whole; she's down on her side.
+		if (!breakOnTip)
+		{
+			Tip(player);
 			return;
 		}
 
@@ -982,6 +1033,62 @@ public class ChairRestraint : RestraintBase
 	/// other restraints default false.
 	/// </summary>
 	public override bool CanFeign() => true;
+
+	// Day 249: on her side, her bound hands are down at the floor, and the tabletop is out
+	// of reach.
+	public override bool CanReachFloorTools() => isTipped;
+	public override bool CanReachUprightTools() => !isTipped;
+
+	/// <summary>
+	/// Day 249: the chair went over and stayed whole. Hold it where it landed (all
+	/// constraints on, so it can't slide or roll), make the crash noise, and stop movement.
+	/// Struggle, pick up and hide still work. Only Upright (the guard) ends this.
+	/// </summary>
+	private void Tip(PlayerController player)
+	{
+		if (isTipped) return;
+		isTipped = true;
+
+		player.Rb.linearVelocity = Vector3.zero;
+		player.Rb.angularVelocity = Vector3.zero;
+		constraintsBeforeTip = player.Rb.constraints;
+		player.Rb.constraints = RigidbodyConstraints.FreezeAll;
+
+		if (player.Struggle != null) player.Struggle.AddNoise(tipNoise);
+		if (AudioManager.Instance != null && tipClip != null)
+			AudioManager.Instance.PlaySFX(tipClip, tipVolume, 1f);
+
+		Debug.Log($"[ChairRestraint] Tipped over (chair whole). On her side at " +
+			$"{player.transform.position}. Floor tools in reach; only Upright gets her up.");
+	}
+
+	/// <summary>
+	/// Day 249: set the chair back on its feet where she lies, facing the way she was
+	/// facing. For the guard (step 2: he hauls her up). Safe to call when not tipped.
+	/// </summary>
+	public void Upright(PlayerController player)
+	{
+		if (!isTipped || player == null) return;
+
+		Transform t = player.transform;
+		float yaw = t.eulerAngles.y;
+		Vector3 pos = t.position;
+		if (!float.IsNaN(uprightY)) pos.y = uprightY;
+		t.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+
+		player.Rb.constraints = constraintsBeforeTip;
+		player.Rb.linearVelocity = Vector3.zero;
+		player.Rb.angularVelocity = Vector3.zero;
+		isTipped = false;
+
+		Debug.Log($"[ChairRestraint] Righted at {pos}, facing {yaw:F0}°.");
+	}
+
+	[ContextMenu("Debug: Upright")]
+	private void DebugUpright()
+	{
+		Upright(GetComponentInParent<PlayerController>());
+	}
 
 	[ContextMenu("Debug: Add Elbow Bond")]
 	private void DebugAddElbowBond()

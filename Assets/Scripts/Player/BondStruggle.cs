@@ -380,6 +380,9 @@ public class BondStruggle : MonoBehaviour
 	public bool MoveLeftTap { get; private set; }
 	public bool MoveRightTap { get; private set; }
 	public bool MoveBackHeld { get; private set; }
+	/// <summary>Day 249: rock the chair this frame. -1 left, +1 right, 0 none. Right stick flick
+	/// on the pad, ← / → on keys. Not on the move layer: rocking is its own gesture.</summary>
+	public int RockTap { get; private set; }
 
 	public int WristsIndex { get; private set; } = -1;
 	public bool HandsFree => WristsIndex >= 0 && !bonds[WristsIndex].Bound;
@@ -519,6 +522,9 @@ public class BondStruggle : MonoBehaviour
 		// --- move layer (LT / Shift): the stick drives the chair, selection freezes ---
 		MoveLayerHeld = pad.moveLayer || shift;
 		SampleMoveTaps(dirInput, shift);
+		RockTap = pad.rock;
+		if (Input.GetKeyDown(KeyCode.LeftArrow)) RockTap = -1;
+		else if (Input.GetKeyDown(KeyCode.RightArrow)) RockTap = 1;
 		if (SlippedOut) return;
 
 		// --- select (Day 208: relative, screen space) ---
