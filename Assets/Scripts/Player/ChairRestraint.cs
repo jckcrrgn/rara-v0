@@ -234,6 +234,11 @@ public class ChairRestraint : RestraintBase
 	[Tooltip("Volume for tipClip.")]
 	[SerializeField] private float tipVolume = 1f;
 
+	[Tooltip("On her side, how far behind the chair her tied hands are, in metres. The " +
+		"hand anchor sits on the chair's centre line, which stays ~0.5 m up however the " +
+		"chair lands, so a tipped grab measures along the floor from this point instead.")]
+	[SerializeField] private float tippedHandsBehind = 0.45f;
+
 	[Tooltip("Prefab spawned when the chair breaks. Should be a GameObject " +
 		"with a ChairShard component (PointTool subclass), a collider, and " +
 		"a Rigidbody. Spawned into the active scene at the chair's world " +
@@ -334,6 +339,11 @@ public class ChairRestraint : RestraintBase
 
 	/// <summary>Day 249: down on her side, still tied to the chair.</summary>
 	public bool IsTipped => isTipped;
+
+	/// <summary>Day 249: where her tied hands meet the floor while she's on her side: behind
+	/// the chair back, at floor level (Y is ignored by the reach check).</summary>
+	public Vector3 TippedHandsPoint(PlayerController player) =>
+		player.transform.position - player.transform.forward * tippedHandsBehind;
 
 	public override void HandleMovementInput(PlayerController player)
 	{

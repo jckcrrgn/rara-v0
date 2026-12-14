@@ -218,6 +218,19 @@ public class PlayerController : MonoBehaviour
 	/// </summary>
 	public bool AreHandsOver(Vector3 worldPos, float radius)
 	{
+		// Day 249: on her side in a whole chair, the anchor rides the chair's centre line,
+		// ~0.5 m up whichever way it fell. Her hands are behind the chair back, down at the
+		// floor, so measure flat along the floor from there.
+		if (currentRestraint is ChairRestraint chair && chair.IsTipped)
+		{
+			Vector3 d = chair.TippedHandsPoint(this) - worldPos;
+			d.y = 0f;
+			bool over = d.magnitude <= radius;
+			Debug.Log($"[PlayerController] Tipped reach: shard {d.magnitude:F2} m from her hands " +
+				$"(reach {radius:F2}) — {(over ? "in reach" : "too far")}.");
+			return over;
+		}
+
 		if (handAnchor == null)
 		{
 			Debug.LogWarning("[PlayerController] AreHandsOver called but no handAnchor " +
