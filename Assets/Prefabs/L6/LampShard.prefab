@@ -67,7 +67,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 4550c3ec7c2c7ba4683a0ee6b3e457b4, type: 2}
+  - {fileID: 2100000, guid: 819c098953420c649bd7d201cfe437c6, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -153,3 +153,7 @@ MonoBehaviour:
   itemName: Lamp Shard
   requiresFloorAccess: 1
   grabRadius: 0.35
+  requiresUprightReach: 0
+  heldVisual: {fileID: 0}
+  returnedOnDisarm: 0
+  isWeapon: 0
