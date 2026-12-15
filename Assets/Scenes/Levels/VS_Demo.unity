@@ -7271,7 +7271,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 9c03fc9cdfc34d269dc903c139c3a7dc, type: 3}
   - {fileID: 8300000, guid: 2d7e78e89e264b5ba12741fe2c6eeb29, type: 3}
   - {fileID: 8300000, guid: cdb23b5cc59b4f8fb081951fb0fddc6e, type: 3}
-  windupBreathVolume: 0.35
+  windupBreathVolume: 0.25
   windupBreathLead: 0.5
   duelDebugKey: 1
   boutMode: 1
@@ -8989,7 +8989,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &2139195422
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9309,12 +9309,16 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
+      propertyPath: breakOnTip
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       propertyPath: chairBreakClip
       value: 
       objectReference: {fileID: 8300000, guid: fddabc2407dcd894581edd3721615984, type: 3}
     - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       propertyPath: rockingEnabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       propertyPath: chairShardPrefab
@@ -9338,7 +9342,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       propertyPath: rockAngularImpulse
-      value: 0.5
+      value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       propertyPath: shardScatterRadius
