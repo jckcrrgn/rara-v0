@@ -424,6 +424,12 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Nothing found: he tugs the most loosened bond back by this much.")]
 	[SerializeField] private float cinchSetback = 0.15f;
 	[SerializeField] private string[] checkClearLines = { "Still tight.", "Not going anywhere." };
+
+	[Header("Found her down (Day 249)")]
+	[Tooltip("He sees her chair on its side. Said once per visit, the moment he sees it.")]
+	[SerializeField] private string[] foundDownLines = { "Going somewhere?", "Where do you think you're going?" };
+	[Tooltip("Fade to black and back while he hauls the chair upright, in seconds each way.")]
+	[SerializeField] private float haulFadeDuration = 0.35f;
 	[Tooltip("Guard line when the check finds evidence. Plays over black.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string caughtCheckGuardLine = "Thought so. Let's tighten these.";
@@ -567,6 +573,7 @@ public class GuardController : MonoBehaviour
 	private bool tellShown;
 	private bool strayRolled;  // Day 214: this visit's notice roll is spent
 	private bool checkPending;
+	private bool foundDown;   // Day 249: saw her chair on its side this visit
 	private float lastTauntAt = -99f;
 	private float lingerAdded;
 	private float watchExtendUntil;
@@ -693,6 +700,9 @@ public class GuardController : MonoBehaviour
 
 		// Day 214: a bottle left out gets one roll per visit, once he's close to it.
 		if (!strayRolled && attention >= seenAttention) CheckStray();
+
+		// Day 249: her chair on its side. He comes in, hauls her up and checks her bonds.
+		if (!foundDown && attention >= seenAttention && HerChairDown()) FoundHerDown();
 
 		// Mid-swing, her hands are out by definition. The strike resolves the beat.
 		if (player != null && player.IsStriking) return;
@@ -829,6 +839,37 @@ public class GuardController : MonoBehaviour
 		while (Time.time < watchExtendUntil) yield return null;
 	}
 
+	// Day 249: tied to a chair that's gone over (ChairRestraint, breakOnTip off).
+	private bool HerChairDown() =>
+		player != null && player.CurrentRestraint is ChairRestraint chair && chair.IsTipped;
+
+	private void FoundHerDown()
+	{
+		foundDown = true;
+		Log("Saw her chair on its side — coming in to haul her up and check.");
+		SayGuard(foundDownLines);
+		if (CurrentState == GuardState.Checking) return;   // already on his way to her
+		BeginCheck();
+	}
+
+	/// <summary>
+	/// Day 249: he's beside her and her chair is down. Under a short fade he sets it back on
+	/// its feet where she lies (ChairRestraint.Upright), then the check carries on as usual.
+	/// Input is locked for the fade so she can't rock or pull mid-haul.
+	/// </summary>
+	private IEnumerator HaulUp()
+	{
+		if (!(player.CurrentRestraint is ChairRestraint chair)) yield break;
+		Log("Hauling her chair upright.");
+		player.enabled = false;
+		yield return FadeOverlay(0f, 1f, haulFadeDuration);
+		chair.Upright(player);
+		yield return new WaitForSeconds(0.15f);
+		yield return FadeOverlay(1f, 0f, haulFadeDuration);
+		player.enabled = true;
+		yield return TurnToFace(player.transform.position);
+	}
+
 	private void BeginCheck()
 	{
 		listenStatus = "CHECKING YOUR BONDS";
@@ -868,6 +909,9 @@ public class GuardController : MonoBehaviour
 		}
 		yield return MoveBodyAtSpeed(ComputeLeanInPoint(), guardMoveSpeed);
 		if (player != null) yield return TurnToFace(player.transform.position);
+
+		// Day 249: she's down (tipped before he came, or on his way over). Up first.
+		if (HerChairDown()) yield return HaulUp();
 		SetLean(true);
 
 		yield return new WaitForSeconds(checkDuration);
@@ -1168,6 +1212,7 @@ public class GuardController : MonoBehaviour
 
 		// Day 211: a new visit. Watch state starts clean.
 		suspicion = 0f;
+		foundDown = false;
 		tellShown = false;
 		strayRolled = false;
 		checkPending = false;
@@ -1447,6 +1492,10 @@ public class GuardController : MonoBehaviour
 	private void MutateCaughtState()
 	{
 		if (player == null) return;
+
+		// Day 249: caught while her chair was down. Right it before the reset moves her.
+		if (player.CurrentRestraint is ChairRestraint downChair && downChair.IsTipped)
+			downChair.Upright(player);
 
 		if (struggle != null)
 		{
