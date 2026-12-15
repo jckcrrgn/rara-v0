@@ -234,6 +234,14 @@ public class ChairRestraint : RestraintBase
 	[Tooltip("Volume for tipClip.")]
 	[SerializeField] private float tipVolume = 1f;
 
+	[Tooltip("Day 249: leaned past this many degrees and stuck there (e.g. against a wall), " +
+		"she counts as down after leanStuckSeconds. Stops the half-tipped limbo where she " +
+		"can neither rock back nor reach the floor.")]
+	[SerializeField] private float leanStuckAngle = 40f;
+
+	[Tooltip("Day 249: seconds held past leanStuckAngle before she counts as down.")]
+	[SerializeField] private float leanStuckSeconds = 0.75f;
+
 	[Tooltip("On her side, how far behind the chair her tied hands are, in metres. The " +
 		"hand anchor sits on the chair's centre line, which stays ~0.5 m up however the " +
 		"chair lands, so a tipped grab measures along the floor from this point instead.")]
@@ -336,6 +344,7 @@ public class ChairRestraint : RestraintBase
 	private bool isTipped = false;
 	private float uprightY = float.NaN;
 	private RigidbodyConstraints constraintsBeforeTip;
+	private float leanStuckSince = -1f;
 
 	/// <summary>Day 249: down on her side, still tied to the chair.</summary>
 	public bool IsTipped => isTipped;
@@ -353,6 +362,25 @@ public class ChairRestraint : RestraintBase
 		// chair back on its feet wherever she went over.
 		if (player.IsGrounded && Vector3.Dot(player.transform.up, Vector3.up) > 0.995f)
 			uprightY = player.transform.position.y;
+
+		// Day 249: propped against a wall, part-way over. Past the angle for long enough,
+		// she's down: no limbo where she can't rock back and can't reach the floor.
+		if (rockingEnabled && !breakOnTip)
+		{
+			float tilt = Vector3.Angle(player.transform.up, Vector3.up);
+			if (tilt > leanStuckAngle)
+			{
+				if (leanStuckSince < 0f) leanStuckSince = Time.time;
+				else if (Time.time - leanStuckSince >= leanStuckSeconds)
+				{
+					leanStuckSince = -1f;
+					Debug.Log($"[ChairRestraint] Stuck leaning {tilt:F0}° — counts as down.");
+					Tip(player);
+					return;
+				}
+			}
+			else leanStuckSince = -1f;
+		}
 
 		// Day 202: with BondStruggle, the stick / WASD select bonds. The chair only
 		// moves while the move layer is held (LT on pad, Shift on keyboard). Rocking

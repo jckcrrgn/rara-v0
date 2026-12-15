@@ -124,6 +124,15 @@ public class LampSmashTrigger : MonoBehaviour
 		"when the lamp smashed low — they'd land on the wrong side and fall away.")]
 	[SerializeField] private float shardSpawnClearance = 0.05f;
 
+	[Tooltip("Day 249: a shard only lands where nothing but floor is within this radius " +
+		"(walls, the table, the chair). Up to shardPlacementTries directions are tried, " +
+		"widening the scatter each time; the open floor wins.")]
+	[SerializeField] private float shardOpenRadius = 0.15f;
+
+	[Tooltip("Day 249: how many scatter directions to try per shard before settling for " +
+		"the last one.")]
+	[SerializeField] private int shardPlacementTries = 12;
+
 	[Header("SFX (optional)")]
 	[Tooltip("Glass-break sound, played once on smash. Routed through " +
 		"AudioManager.PlaySFX (2D, non-diegetic) — the diegetic guard " +
@@ -232,8 +241,17 @@ public class LampSmashTrigger : MonoBehaviour
 			// point, not somewhere between 0 and shardScatterRadius. Mirrors
 			// ChairRestraint's choice — keeps shards from spawning stacked
 			// inside one another at the exact impact point.
-			Vector2 offset2D = Random.insideUnitCircle.normalized * shardScatterRadius;
-			Vector3 scatterXZ = originWorldPos + new Vector3(offset2D.x, 0f, offset2D.y);
+			// Day 249: try directions until the shard lands on open floor, widening the
+			// scatter each try. Near a wall or inside the table's footprint, the old single
+			// roll lost shards into furniture or wedged them against the wall.
+			Vector3 scatterXZ = originWorldPos;
+			for (int t = 0; t < Mathf.Max(1, shardPlacementTries); t++)
+			{
+				float r = shardScatterRadius * (1f + 0.25f * t);
+				Vector2 offset2D = Random.insideUnitCircle.normalized * r;
+				scatterXZ = originWorldPos + new Vector3(offset2D.x, 0f, offset2D.y);
+				if (IsOpenFloor(scatterXZ)) break;
+			}
 
 			// Seat the shard on the floor instead of blindly offsetting down from
 			// the smash height. The smash can occur low (lamp hits floor, not
@@ -296,6 +314,30 @@ public class LampSmashTrigger : MonoBehaviour
 		Debug.Log($"[LampSmashTrigger] Spawned {shardCount} lamp shards near " +
 			$"{originWorldPos} (scatter {shardScatterRadius}, impulse {shardSpawnImpulse}, " +
 			$"seated on groundLayer).");
+	}
+
+	// Day 249: floor under the point, and nothing but floor (or this lamp) around it.
+	private bool IsOpenFloor(Vector3 xz)
+	{
+		Vector3 rayStart = xz + Vector3.up * shardRaycastHeight;
+		if (!Physics.Raycast(rayStart, Vector3.down, out RaycastHit floorHit,
+			    shardRaycastHeight * 2f, groundLayer, QueryTriggerInteraction.Ignore))
+			return false;
+		// Anything standing above the floor here (a wall, the table, a chair leg) blocks it.
+		Vector3 c = floorHit.point + Vector3.up * (shardOpenRadius + 0.05f);
+		foreach (Collider col in Physics.OverlapSphere(c, shardOpenRadius, ~groundLayer,
+			         QueryTriggerInteraction.Ignore))
+		{
+			if (col.transform.IsChildOf(transform)) continue;
+			return false;
+		}
+		// The floor under a tabletop is still floor: check the column above too, so shards
+		// don't land under the table where she can't get to them.
+		if (Physics.Raycast(floorHit.point + Vector3.up * 0.05f, Vector3.up, out RaycastHit above,
+			    1.5f, ~groundLayer, QueryTriggerInteraction.Ignore)
+			&& !above.collider.transform.IsChildOf(transform))
+			return false;
+		return true;
 	}
 
 	[ContextMenu("Debug: Force Smash")]
