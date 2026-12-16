@@ -237,10 +237,15 @@ public class ChairRestraint : RestraintBase
 	[Tooltip("Day 249: leaned past this many degrees and stuck there (e.g. against a wall), " +
 		"she counts as down after leanStuckSeconds. Stops the half-tipped limbo where she " +
 		"can neither rock back nor reach the floor.")]
-	[SerializeField] private float leanStuckAngle = 40f;
+	[SerializeField] private float leanStuckAngle = 15f;
 
 	[Tooltip("Day 249: seconds held past leanStuckAngle before she counts as down.")]
 	[SerializeField] private float leanStuckSeconds = 0.75f;
+
+	[Tooltip("Day 251: she only counts as stuck while she's this still (rad/s). Propped on " +
+		"the table or a wall she can stop at a shallow angle; mid-rock she's always moving, " +
+		"so the lower angle can't fire on an ordinary rock.")]
+	[SerializeField] private float leanStuckStill = 0.3f;
 
 	[Tooltip("On her side, how far behind the chair her tied hands are, in metres. The " +
 		"hand anchor sits on the chair's centre line, which stays ~0.5 m up however the " +
@@ -368,7 +373,7 @@ public class ChairRestraint : RestraintBase
 		if (rockingEnabled && !breakOnTip)
 		{
 			float tilt = Vector3.Angle(player.transform.up, Vector3.up);
-			if (tilt > leanStuckAngle)
+			if (tilt > leanStuckAngle && player.Rb.angularVelocity.magnitude < leanStuckStill)
 			{
 				if (leanStuckSince < 0f) leanStuckSince = Time.time;
 				else if (Time.time - leanStuckSince >= leanStuckSeconds)
