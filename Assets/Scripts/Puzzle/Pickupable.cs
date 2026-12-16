@@ -99,6 +99,10 @@ public class Pickupable : InteractableBase
 
 	PlayerController passThroughFor;
 
+	/// <summary>Day 251: her chair rolls over this item instead of resting on it. For lamp
+	/// shards: a 5 cm sliver under one edge propped the chair part-way over.</summary>
+	public void LetPlayerPass(PlayerController player) => SetPassThrough(player, true);
+
 	/// <summary>Day 216: turn collisions between this item and the player (her and the chair)
 	/// off or on. Only those pairs: it still shows up for pick-up and for everything else.
 	/// Called after SetActive(true), since both sides must be active for the call to take.</summary>

@@ -375,6 +375,7 @@ public class ChairRestraint : RestraintBase
 				{
 					leanStuckSince = -1f;
 					Debug.Log($"[ChairRestraint] Stuck leaning {tilt:F0}° — counts as down.");
+					LayDown(player);
 					Tip(player);
 					return;
 				}
@@ -1098,6 +1099,52 @@ public class ChairRestraint : RestraintBase
 
 		Debug.Log($"[ChairRestraint] Tipped over (chair whole). On her side at " +
 			$"{player.transform.position}. Floor tools in reach; only Upright gets her up.");
+	}
+
+	/// <summary>
+	/// Day 251: stuck part-way over (propped on a wall). Finish the fall: put her on her
+	/// side, the way she was leaning, at floor height, then slide her out of whatever she
+	/// was propped on. Tip() freezes her where this leaves her.
+	/// </summary>
+	private void LayDown(PlayerController player)
+	{
+		Transform t = player.transform;
+		Vector3 side = Vector3.ProjectOnPlane(t.up, Vector3.up);
+		if (side.sqrMagnitude < 1e-4f) return;
+		side.Normalize();
+
+		Quaternion rot = Quaternion.FromToRotation(t.up, side) * t.rotation;
+		Vector3 pos = t.position;
+		if (!float.IsNaN(uprightY)) pos.y = uprightY;
+
+		Collider body = player.GetComponent<Collider>();
+		if (body != null)
+		{
+			Collider[] hers = player.GetComponentsInChildren<Collider>();
+			for (int pass = 0; pass < 4; pass++)
+			{
+				bool moved = false;
+				Collider[] near = Physics.OverlapBox(pos, Vector3.one * 0.48f, rot,
+					~0, QueryTriggerInteraction.Ignore);
+				foreach (Collider other in near)
+				{
+					if (System.Array.IndexOf(hers, other) >= 0) continue;
+					if (other.GetComponentInParent<Pickupable>() != null) continue;   // glass, props: lie on them
+					if (!Physics.ComputePenetration(body, pos, rot,
+						other, other.transform.position, other.transform.rotation,
+						out Vector3 dir, out float dist)) continue;
+					Vector3 push = Vector3.ProjectOnPlane(dir * dist, Vector3.up);
+					if (push.sqrMagnitude < 1e-6f) continue;   // the floor: height is set already
+					pos += push * 1.02f;
+					moved = true;
+				}
+				if (!moved) break;
+			}
+		}
+
+		t.SetPositionAndRotation(pos, rot);
+		Physics.SyncTransforms();
+		Debug.Log($"[ChairRestraint] Laid down on her side at {pos}.");
 	}
 
 	/// <summary>

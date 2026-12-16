@@ -234,6 +234,7 @@ public class LampSmashTrigger : MonoBehaviour
 	/// </summary>
 	private void SpawnLampShards(Vector3 originWorldPos)
 	{
+		PlayerController her = FindAnyObjectByType<PlayerController>();
 		for (int i = 0; i < shardCount; i++)
 		{
 			// Radial-outward placement on the unit circle (not insideUnitCircle):
@@ -293,6 +294,11 @@ public class LampSmashTrigger : MonoBehaviour
 			shard.transform.localScale = Vector3.Scale(
 				shard.transform.localScale,
 				new Vector3(scaleX, scaleY, scaleZ));
+
+			// Day 251: her chair passes over the glass. A shard under one edge held her
+			// part-way over, stuck, in the middle of the room.
+			Pickupable shardItem = shard.GetComponent<Pickupable>();
+			if (shardItem != null) shardItem.LetPlayerPass(her);
 
 			// Brief upward impulse for tumble + collider-overlap resolution.
 			// Mostly vertical with a tiny horizontal component so they spread

@@ -932,6 +932,16 @@ public class GuardController : MonoBehaviour
 		SayGuard(checkClearLines);
 		suspicion = 0f;
 
+		// Day 251: nothing loosened at all (she went over before working a knot). He
+		// re-ties anyway: wrists first, else the first rope still on her.
+		if (i < 0 && struggle != null)
+		{
+			int w = struggle.WristsIndex;
+			if (w >= 0 && struggle.bonds[w].Bound) i = w;
+			else for (int k = 0; k < struggle.bonds.Length && i < 0; k++)
+				if (struggle.bonds[k].Bound) i = k;
+		}
+
 		// Day 240 (slice B step 3): he doesn't just cinch it, he re-ties it. She braces.
 		if (cinchDuel && i >= 0)
 		{
