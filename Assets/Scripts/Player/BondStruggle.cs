@@ -532,11 +532,15 @@ public class BondStruggle : MonoBehaviour
 		// way on screen: down from wrists is ankles, up is elbows. One flick, one step —
 		// holding doesn't repeat. Hysteresis: fires past 0.5, re-arms below 0.3. Flicks made
 		// while the move layer is held don't select, and still have to return to neutral.
-		float mag2 = dirInput.sqrMagnitude;
+		// Day 251: on the pad the RIGHT stick chooses (she looks at the bond); the left stick
+		// is the chair's. On keys WASD still chooses, and Shift + WASD still moves.
+		Vector2 kbSelect = shift ? Vector2.zero : kb;
+		Vector2 selectInput = pad.look.sqrMagnitude > kbSelect.sqrMagnitude ? pad.look : kbSelect;
+		float mag2 = selectInput.sqrMagnitude;
 		if (!selectHeld && mag2 > 0.25f)
 		{
 			selectHeld = true;
-			if (!MoveLayerHeld) SelectToward(dirInput.normalized);
+			SelectToward(selectInput.normalized);
 		}
 		else if (selectHeld && mag2 < 0.09f) selectHeld = false;
 

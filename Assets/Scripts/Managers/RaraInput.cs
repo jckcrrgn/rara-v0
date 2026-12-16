@@ -40,7 +40,8 @@ public static class RaraInput
 	public struct Pad
 	{
 		public bool connected;
-		public Vector2 stick;      // left stick, -1..1
+		public Vector2 stick;      // left stick, -1..1 (Day 251: LT + stick moves the chair)
+		public Vector2 look;       // Day 251: right stick, -1..1. Chooses the bond: she looks at it
 		public bool pull;          // RT pressed this frame
 		public bool pullHeld;      // Day 238: RT held (the cinch-duel brace)
 		public bool moveLayer;     // LT held
@@ -51,7 +52,7 @@ public static class RaraInput
 		public bool strike;        // X pressed this frame
 		public bool restart;       // Start pressed this frame
 		public bool secondary;     // Y pressed this frame (Day 215: end card channel link)
-		public int rock;           // Day 249: right stick flicked this frame: -1 left, +1 right, 0 none
+		public int rock;           // Day 251: left stick flicked left / right this frame, LT not held: -1, +1, 0
 		public bool usingPad;      // Day 215: last input came from the pad (prompts follow this)
 	}
 
@@ -136,11 +137,19 @@ public static class RaraInput
 		p.restart = gp.startButton.wasPressedThisFrame;
 		p.secondary = gp.buttonNorth.wasPressedThisFrame;
 
-		// Day 249: a right-stick flick left / right rocks the chair. Same hysteresis as the
-		// left stick: fires past 0.6, re-arms back under 0.3, so holding it doesn't repeat.
-		float rx = gp.rightStick.ReadValue().x;
-		if (!rockWasOut && Mathf.Abs(rx) > 0.6f) { rockWasOut = true; p.rock = rx > 0f ? 1 : -1; }
-		else if (rockWasOut && Mathf.Abs(rx) < 0.3f) rockWasOut = false;
+		// Day 251 (Jack's scheme): the left stick is her body. Flicked left / right it rocks
+		// the chair; with LT held (her hands gripping the seat) it hops and moves it. The
+		// right stick is her eyes: it chooses the bond. Rock hysteresis: fires past 0.6,
+		// mostly sideways, re-arms back under 0.3, so holding it doesn't repeat. A flick
+		// that started under LT still has to come back to centre before it can rock.
+		p.look = gp.rightStick.ReadValue();
+		float lx = p.stick.x;
+		if (!rockWasOut && Mathf.Abs(lx) > 0.6f && Mathf.Abs(lx) > Mathf.Abs(p.stick.y))
+		{
+			rockWasOut = true;
+			if (!p.moveLayer) p.rock = lx > 0f ? 1 : -1;
+		}
+		else if (rockWasOut && Mathf.Abs(lx) < 0.3f) rockWasOut = false;
 
 		// Day 215: who touched what last. Pad wins at start if one is plugged in.
 		// Day 239: every pad signal is an EDGE (pressed this frame, or a stick / trigger
