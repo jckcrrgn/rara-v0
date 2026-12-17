@@ -460,7 +460,7 @@ public class TutorialPrompts : MonoBehaviour
 		return s switch
 		{
 			Step.Struggle => RaraInput.Label(RaraInput.Button.RT),
-			Step.Choose => "L-stick",
+			Step.Choose => "R-stick",
 			Step.Move => RaraInput.Label(RaraInput.Button.LT) + " + L-stick",
 			Step.Untie => "D-pad",
 			Step.Hide => RaraInput.Label(RaraInput.Button.LB),
