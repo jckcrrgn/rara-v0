@@ -143,6 +143,10 @@ public class LampSmashTrigger : MonoBehaviour
 	[Tooltip("Volume for the smash clip. Default 1.0.")]
 	[SerializeField] private float smashVolume = 1.0f;
 
+	[Tooltip("Day 252: noise the crash makes (BondStruggle scale; his inspect threshold is " +
+		"0.6). 1 = he comes straight in, whatever he was doing offstage.")]
+	[SerializeField] private float smashNoise = 1f;
+
 	private bool hasSmashed;
 
 	void Awake()
@@ -207,6 +211,10 @@ public class LampSmashTrigger : MonoBehaviour
 		{
 			AudioManager.Instance.PlaySFX(smashClip, smashVolume, 1f);
 		}
+
+		// Day 252: the crash is her bait. Heard like any noise she makes, so it brings him in.
+		BondStruggle her = FindAnyObjectByType<BondStruggle>();
+		if (her != null && smashNoise > 0f) her.AddNoise(smashNoise);
 
 		// Disappear the lamp. SetActive(false) prevents further collision
 		// events, hides the visual, and stops the Rigidbody from interacting
