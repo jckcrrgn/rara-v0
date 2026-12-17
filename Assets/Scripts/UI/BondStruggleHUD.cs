@@ -664,8 +664,9 @@ public class BondStruggleHUD : MonoBehaviour
 		string L(RaraInput.Button b) => RaraInput.Label(b);
 		string[,] rows = pad
 			? new string[,] {
-				{ "Choose bond", "Left stick" },
-				{ "Move chair", $"hold {L(RaraInput.Button.LT)} + stick" },
+				{ "Choose bond", "Right stick" },
+				{ "Rock chair", "Left stick, flick left / right" },
+				{ "Move chair", $"hold {L(RaraInput.Button.LT)} + left stick" },
 				{ "Struggle", $"{L(RaraInput.Button.RT)}  (with her rhythm)" },
 				{ "Brace (he re-ties)", $"hold {L(RaraInput.Button.RT)} on his yank" },
 				{ "Untie", "D-pad  (follow the loop)" },
@@ -676,6 +677,7 @@ public class BondStruggleHUD : MonoBehaviour
 			}
 			: new string[,] {
 				{ "Choose bond", "W A S D" },
+				{ "Rock chair", "Left / Right arrows" },
 				{ "Move chair", "hold Shift + W A S D" },
 				{ "Struggle", "Space  (with her rhythm)" },
 				{ "Brace (he re-ties)", "hold Space on his yank" },

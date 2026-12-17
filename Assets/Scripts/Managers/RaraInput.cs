@@ -40,7 +40,8 @@ public static class RaraInput
 	public struct Pad
 	{
 		public bool connected;
-		public Vector2 stick;      // left stick, -1..1
+		public Vector2 stick;      // left stick, -1..1 (Day 251: LT + stick moves the chair)
+		public Vector2 look;       // Day 251: right stick, -1..1. Chooses the bond: she looks at it
 		public bool pull;          // RT pressed this frame
 		public bool pullHeld;      // Day 238: RT held (the cinch-duel brace)
 		public bool moveLayer;     // LT held
@@ -51,7 +52,7 @@ public static class RaraInput
 		public bool strike;        // X pressed this frame
 		public bool restart;       // Start pressed this frame
 		public bool secondary;     // Y pressed this frame (Day 215: end card channel link)
-		public int rock;           // Day 249: right stick flicked this frame: -1 left, +1 right, 0 none
+		public int rock;           // Day 251: left stick flicked left / right this frame, LT not held: -1, +1, 0
 		public bool usingPad;      // Day 215: last input came from the pad (prompts follow this)
 	}
 
@@ -100,6 +101,8 @@ public static class RaraInput
 #if ENABLE_INPUT_SYSTEM
 	static bool usingPadInit, lastUsedPad;
 	static bool stickWasOut, ltWasHeld;   // Day 239: edges, so a resting / drifting stick can't lock it
+	static bool moveLayerHeld;            // Day 252: LT hysteresis (press 0.2, release 0.1)
+	static float ltPeak;                  // Day 252: diagnostic, the furthest a short press got
 	static bool rockWasOut;               // Day 249: right-stick flick edge (the chair rock)
 #else
 	static bool axesChecked, hasRT, hasLT, hasDpad;
@@ -114,6 +117,43 @@ public static class RaraInput
 		return cached;
 	}
 
+#if ENABLE_INPUT_SYSTEM
+	/// <summary>Day 252: LT on ANY connected pad (Steam / DS4 tools can add a second, virtual
+	/// one, and Gamepad.current flips between them), with its own lower press point and
+	/// hysteresis like RT. Was a bare `Gamepad.current.leftTrigger > 0.6`, which Jack's pad
+	/// stopped reaching. Logs when the layer engages, and the peak of a press that didn't.</summary>
+	// Day 252: Jack's pad reports a full LT pull as only 0.27–0.31 (RT is fine), so the
+	// press point sits well under that. A resting trigger reads 0, so 0.2 can't false-fire.
+	const float LtPress = 0.2f, LtRelease = 0.1f;
+
+	static bool ReadMoveLayer()
+	{
+		float lt = 0f;
+		var pads = UnityEngine.InputSystem.Gamepad.all;
+		for (int i = 0; i < pads.Count; i++) lt = Mathf.Max(lt, pads[i].leftTrigger.ReadValue());
+
+		if (!moveLayerHeld && lt > LtPress)
+		{
+			moveLayerHeld = true;
+			ltPeak = 0f;
+			string names = "";
+			for (int i = 0; i < pads.Count; i++) names += (i > 0 ? ", " : "") + pads[i].displayName;
+			Debug.Log($"[RaraInput] LT down ({lt:F2}): moving the chair. Pads: {names}");
+		}
+		else if (moveLayerHeld && lt < LtRelease) moveLayerHeld = false;
+		else if (!moveLayerHeld)
+		{
+			if (lt > 0.05f) ltPeak = Mathf.Max(ltPeak, lt);
+			else if (ltPeak > 0f)
+			{
+				Debug.Log($"[RaraInput] LT only reached {ltPeak:F2} (needs {LtPress:F2}).");
+				ltPeak = 0f;
+			}
+		}
+		return moveLayerHeld;
+	}
+#endif
+
 	static Pad Sample()
 	{
 		var p = new Pad { dpad = -1 };
@@ -124,7 +164,7 @@ public static class RaraInput
 		p.stick = gp.leftStick.ReadValue();
 		p.pull = gp.rightTrigger.wasPressedThisFrame;
 		p.pullHeld = gp.rightTrigger.ReadValue() > TriggerRelease;
-		p.moveLayer = gp.leftTrigger.ReadValue() > TriggerPress;
+		p.moveLayer = ReadMoveLayer();
 		if (gp.dpad.up.wasPressedThisFrame) p.dpad = 0;
 		else if (gp.dpad.right.wasPressedThisFrame) p.dpad = 1;
 		else if (gp.dpad.down.wasPressedThisFrame) p.dpad = 2;
@@ -136,11 +176,19 @@ public static class RaraInput
 		p.restart = gp.startButton.wasPressedThisFrame;
 		p.secondary = gp.buttonNorth.wasPressedThisFrame;
 
-		// Day 249: a right-stick flick left / right rocks the chair. Same hysteresis as the
-		// left stick: fires past 0.6, re-arms back under 0.3, so holding it doesn't repeat.
-		float rx = gp.rightStick.ReadValue().x;
-		if (!rockWasOut && Mathf.Abs(rx) > 0.6f) { rockWasOut = true; p.rock = rx > 0f ? 1 : -1; }
-		else if (rockWasOut && Mathf.Abs(rx) < 0.3f) rockWasOut = false;
+		// Day 251 (Jack's scheme): the left stick is her body. Flicked left / right it rocks
+		// the chair; with LT held (her hands gripping the seat) it hops and moves it. The
+		// right stick is her eyes: it chooses the bond. Rock hysteresis: fires past 0.6,
+		// mostly sideways, re-arms back under 0.3, so holding it doesn't repeat. A flick
+		// that started under LT still has to come back to centre before it can rock.
+		p.look = gp.rightStick.ReadValue();
+		float lx = p.stick.x;
+		if (!rockWasOut && Mathf.Abs(lx) > 0.6f && Mathf.Abs(lx) > Mathf.Abs(p.stick.y))
+		{
+			rockWasOut = true;
+			if (!p.moveLayer) p.rock = lx > 0f ? 1 : -1;
+		}
+		else if (rockWasOut && Mathf.Abs(lx) < 0.3f) rockWasOut = false;
 
 		// Day 215: who touched what last. Pad wins at start if one is plugged in.
 		// Day 239: every pad signal is an EDGE (pressed this frame, or a stick / trigger
