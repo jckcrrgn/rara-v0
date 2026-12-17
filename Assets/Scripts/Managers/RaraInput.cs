@@ -101,6 +101,8 @@ public static class RaraInput
 #if ENABLE_INPUT_SYSTEM
 	static bool usingPadInit, lastUsedPad;
 	static bool stickWasOut, ltWasHeld;   // Day 239: edges, so a resting / drifting stick can't lock it
+	static bool moveLayerHeld;            // Day 252: LT hysteresis (press 0.4, release 0.2)
+	static float ltPeak;                  // Day 252: diagnostic, the furthest a short press got
 	static bool rockWasOut;               // Day 249: right-stick flick edge (the chair rock)
 #else
 	static bool axesChecked, hasRT, hasLT, hasDpad;
@@ -115,6 +117,39 @@ public static class RaraInput
 		return cached;
 	}
 
+#if ENABLE_INPUT_SYSTEM
+	/// <summary>Day 252: LT on ANY connected pad (Steam / DS4 tools can add a second, virtual
+	/// one, and Gamepad.current flips between them), with its own lower press point and
+	/// hysteresis like RT. Was a bare `Gamepad.current.leftTrigger > 0.6`, which Jack's pad
+	/// stopped reaching. Logs when the layer engages, and the peak of a press that didn't.</summary>
+	static bool ReadMoveLayer()
+	{
+		float lt = 0f;
+		var pads = UnityEngine.InputSystem.Gamepad.all;
+		for (int i = 0; i < pads.Count; i++) lt = Mathf.Max(lt, pads[i].leftTrigger.ReadValue());
+
+		if (!moveLayerHeld && lt > 0.4f)
+		{
+			moveLayerHeld = true;
+			ltPeak = 0f;
+			string names = "";
+			for (int i = 0; i < pads.Count; i++) names += (i > 0 ? ", " : "") + pads[i].displayName;
+			Debug.Log($"[RaraInput] LT down ({lt:F2}): moving the chair. Pads: {names}");
+		}
+		else if (moveLayerHeld && lt < 0.2f) moveLayerHeld = false;
+		else if (!moveLayerHeld)
+		{
+			if (lt > 0.05f) ltPeak = Mathf.Max(ltPeak, lt);
+			else if (ltPeak > 0f)
+			{
+				Debug.Log($"[RaraInput] LT only reached {ltPeak:F2} (needs 0.40).");
+				ltPeak = 0f;
+			}
+		}
+		return moveLayerHeld;
+	}
+#endif
+
 	static Pad Sample()
 	{
 		var p = new Pad { dpad = -1 };
@@ -125,7 +160,7 @@ public static class RaraInput
 		p.stick = gp.leftStick.ReadValue();
 		p.pull = gp.rightTrigger.wasPressedThisFrame;
 		p.pullHeld = gp.rightTrigger.ReadValue() > TriggerRelease;
-		p.moveLayer = gp.leftTrigger.ReadValue() > TriggerPress;
+		p.moveLayer = ReadMoveLayer();
 		if (gp.dpad.up.wasPressedThisFrame) p.dpad = 0;
 		else if (gp.dpad.right.wasPressedThisFrame) p.dpad = 1;
 		else if (gp.dpad.down.wasPressedThisFrame) p.dpad = 2;
