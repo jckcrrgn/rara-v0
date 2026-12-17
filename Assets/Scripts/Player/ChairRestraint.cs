@@ -190,6 +190,12 @@ public class ChairRestraint : RestraintBase
 		"toward a tip. Off-rhythm input damps the amplitude.")]
 	[SerializeField] private float rockAngularImpulse = 0.6f;
 
+	[Tooltip("Day 252: a push the SAME way she's already leaning only lands within this many " +
+		"degrees of upright. Past it her weight is on those two legs and there's nothing to " +
+		"push from, so mashing one direction can't stack torque. Pushes back toward centre " +
+		"always land. Tipping takes pumping with the sway: push as she swings through upright.")]
+	[SerializeField] private float rockPushWindow = 10f;
+
 	[Tooltip("Plays on each rock tap. Wooden creak under load, chair-legs " +
 		"scuffing the floor. Optional — safe to leave empty.")]
 	[SerializeField] private AudioClip rockClip;
@@ -462,8 +468,7 @@ public class ChairRestraint : RestraintBase
 		// Day 249: rocking is its own gesture (right stick / arrows), not on the move layer.
 		if (rockingEnabled && bs.RockTap != 0 && player.IsGrounded && !bs.InDuel)
 		{
-			ApplyRock(player, bs.RockTap);
-			bs.AddNoise(rockNoise);
+			if (ApplyRock(player, bs.RockTap)) bs.AddNoise(rockNoise);
 			return;
 		}
 
@@ -535,8 +540,20 @@ public class ChairRestraint : RestraintBase
 	/// so a rotated chair still rocks in a way that feels right (left-shoulder
 	/// dip on Shift+A regardless of which direction the chair is facing).
 	/// </summary>
-	private void ApplyRock(PlayerController player, float direction)
+	private bool ApplyRock(PlayerController player, float direction)
 	{
+		// Day 252: no push off legs that are already in the air. Signed lean: + = toward her right.
+		Transform t = player.transform;
+		Vector3 flatFwd = Vector3.ProjectOnPlane(t.forward, Vector3.up).normalized;
+		Vector3 flatRight = Vector3.Cross(Vector3.up, flatFwd);
+		float lean = Vector3.Dot(Vector3.ProjectOnPlane(t.up, Vector3.up), flatRight);   // sin(tilt), signed
+		float tilt = Vector3.Angle(t.up, Vector3.up);
+		if (tilt > rockPushWindow && Mathf.Sign(lean) == Mathf.Sign(direction))
+		{
+			Debug.Log($"[ChairRestraint] Rock {(direction > 0 ? "right" : "left")} ignored: already leaning that way ({tilt:F0}°).");
+			return false;
+		}
+
 		float mod = GetMovementModifier();
 
 		// Pure lateral, no vertical. Body-relative right * direction so Shift+A
@@ -555,6 +572,7 @@ public class ChairRestraint : RestraintBase
 		{
 			AudioManager.Instance.PlaySFX(rockClip, 1f, Random.Range(0.92f, 1.05f));
 		}
+		return true;
 	}
 
 	/// <summary>
