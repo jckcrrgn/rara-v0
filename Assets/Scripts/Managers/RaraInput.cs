@@ -101,7 +101,7 @@ public static class RaraInput
 #if ENABLE_INPUT_SYSTEM
 	static bool usingPadInit, lastUsedPad;
 	static bool stickWasOut, ltWasHeld;   // Day 239: edges, so a resting / drifting stick can't lock it
-	static bool moveLayerHeld;            // Day 252: LT hysteresis (press 0.4, release 0.2)
+	static bool moveLayerHeld;            // Day 252: LT hysteresis (press 0.2, release 0.1)
 	static float ltPeak;                  // Day 252: diagnostic, the furthest a short press got
 	static bool rockWasOut;               // Day 249: right-stick flick edge (the chair rock)
 #else
@@ -122,13 +122,17 @@ public static class RaraInput
 	/// one, and Gamepad.current flips between them), with its own lower press point and
 	/// hysteresis like RT. Was a bare `Gamepad.current.leftTrigger > 0.6`, which Jack's pad
 	/// stopped reaching. Logs when the layer engages, and the peak of a press that didn't.</summary>
+	// Day 252: Jack's pad reports a full LT pull as only 0.27–0.31 (RT is fine), so the
+	// press point sits well under that. A resting trigger reads 0, so 0.2 can't false-fire.
+	const float LtPress = 0.2f, LtRelease = 0.1f;
+
 	static bool ReadMoveLayer()
 	{
 		float lt = 0f;
 		var pads = UnityEngine.InputSystem.Gamepad.all;
 		for (int i = 0; i < pads.Count; i++) lt = Mathf.Max(lt, pads[i].leftTrigger.ReadValue());
 
-		if (!moveLayerHeld && lt > 0.4f)
+		if (!moveLayerHeld && lt > LtPress)
 		{
 			moveLayerHeld = true;
 			ltPeak = 0f;
@@ -136,13 +140,13 @@ public static class RaraInput
 			for (int i = 0; i < pads.Count; i++) names += (i > 0 ? ", " : "") + pads[i].displayName;
 			Debug.Log($"[RaraInput] LT down ({lt:F2}): moving the chair. Pads: {names}");
 		}
-		else if (moveLayerHeld && lt < 0.2f) moveLayerHeld = false;
+		else if (moveLayerHeld && lt < LtRelease) moveLayerHeld = false;
 		else if (!moveLayerHeld)
 		{
 			if (lt > 0.05f) ltPeak = Mathf.Max(ltPeak, lt);
 			else if (ltPeak > 0f)
 			{
-				Debug.Log($"[RaraInput] LT only reached {ltPeak:F2} (needs 0.40).");
+				Debug.Log($"[RaraInput] LT only reached {ltPeak:F2} (needs {LtPress:F2}).");
 				ltPeak = 0f;
 			}
 		}
