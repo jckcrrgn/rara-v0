@@ -184,6 +184,11 @@ public class GuardController : MonoBehaviour
 		"validity is the LeanIn state, so this is purely how the lean reads.")]
 	[SerializeField] private float leanInStandoff = 0.8f;
 
+	[Tooltip("Day 253: turn on the box collider on his body at Start, so her chair can't " +
+		"hop through him. It stays off with her while he's on the rope (he stands closer " +
+		"than her chair is wide) and once a strike lands.")]
+	[SerializeField] private bool solidBody = true;
+
 	[Tooltip("How fast the guard's body moves, in metres per second, for the " +
 		"variable-distance walks: the lean-in to Cassie and the recede back " +
 		"offstage. Speed-based (not duration-based) so the walk reads the same " +
@@ -581,6 +586,8 @@ public class GuardController : MonoBehaviour
 	private BondStruggle.CatchResult lastCatch;
 	private bool stoodDown;     // slipped-out stub: cycle stopped for good
 	private bool frozen;        // strike landed: StrikeableGuard owns the body now
+	private Collider bodyCollider;   // Day 253: his own collider, solid to her
+	private bool solidPending;       // off the rope, waiting until he's clear of her
 	private string listenStatus = "";
 	// Day 240: wariness from duels. 0 = fresh; decays with time spent offstage.
 	private int wariness;
@@ -662,6 +669,13 @@ public class GuardController : MonoBehaviour
 			facingOffset = guardBody.localRotation;
 
 		SetLean(false);
+
+		if (solidBody && guardBody != null)
+		{
+			bodyCollider = guardBody.GetComponent<Collider>();
+			if (bodyCollider != null && !bodyCollider.isTrigger) bodyCollider.enabled = true;
+			else bodyCollider = null;
+		}
 
 		if (player != null)
 		{
@@ -1161,6 +1175,7 @@ public class GuardController : MonoBehaviour
 		frozen = true;
 		CancelDuel();
 		StopAllCoroutines();
+		SolidWithHer(false);   // Day 253: his crumple doesn't shove her
 		Log("Guard movement frozen (strike landed).");
 	}
 
@@ -1764,6 +1779,7 @@ public class GuardController : MonoBehaviour
 		ropeAway = ropeAway.sqrMagnitude > 0.0001f ? ropeAway.normalized : -Flat(guardBody.forward).normalized;
 		onRope = true;
 		struggle.RopeFrom = ropeBasePos;   // she's pulled toward where he hauls from
+		SolidWithHer(false);
 	}
 
 	private void EndRope()
@@ -1776,12 +1792,33 @@ public class GuardController : MonoBehaviour
 			guardBody.position = ropeBasePos;
 			guardBody.rotation = ropeBaseRot;
 		}
+		solidPending = !frozen;   // solid again once he's clear of her, not inside her
+	}
+
+	/// <summary>Day 253: collisions between his body and her (her and the chair) on or off.
+	/// Only that pair: nothing else about his collider changes.</summary>
+	private void SolidWithHer(bool solid)
+	{
+		if (!solid) solidPending = false;
+		if (bodyCollider == null || player == null) return;
+		foreach (Collider hers in player.GetComponentsInChildren<Collider>())
+			Physics.IgnoreCollision(bodyCollider, hers, !solid);
+	}
+
+	// Turning him solid while he overlaps her chair would shove it, so wait until the boxes part.
+	private bool OverlapsHer()
+	{
+		if (bodyCollider == null || player == null) return false;
+		foreach (Collider hers in player.GetComponentsInChildren<Collider>())
+			if (!hers.isTrigger && bodyCollider.bounds.Intersects(hers.bounds)) return true;
+		return false;
 	}
 
 	// After the coroutines move him: the take-up and the yank, on her clock (NextTugTime /
 	// LastTugPeak), so his lean back and her jolt are the same event.
 	void LateUpdate()
 	{
+		if (solidPending && !OverlapsHer()) { solidPending = false; SolidWithHer(true); }
 		if (!onRope || guardBody == null || struggle == null) return;
 		if (!struggle.InDuel) { EndRope(); return; }
 

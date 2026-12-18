@@ -511,7 +511,9 @@ public class BondStruggle : MonoBehaviour
 		var pad = RaraInput.Read();
 		bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
-		// --- direction: WASD and stick are one input ---
+		// --- direction: WASD and the left stick are one input (the chair's) ---
+		// Day 252 (Jack): keys match the pad. A / D rock (the left-stick flick), Shift + WASD
+		// moves (LT + left stick), the arrow keys choose the bond (the right stick, her eyes).
 		Vector2 kb = Vector2.zero;
 		if (Input.GetKey(KeyCode.W)) kb.y += 1f;
 		if (Input.GetKey(KeyCode.S)) kb.y -= 1f;
@@ -523,8 +525,8 @@ public class BondStruggle : MonoBehaviour
 		MoveLayerHeld = pad.moveLayer || shift;
 		SampleMoveTaps(dirInput, shift);
 		RockTap = pad.rock;
-		if (Input.GetKeyDown(KeyCode.LeftArrow)) RockTap = -1;
-		else if (Input.GetKeyDown(KeyCode.RightArrow)) RockTap = 1;
+		if (!shift && Input.GetKeyDown(KeyCode.A)) RockTap = -1;
+		else if (!shift && Input.GetKeyDown(KeyCode.D)) RockTap = 1;
 		if (SlippedOut) return;
 
 		// --- select (Day 208: relative, screen space) ---
@@ -533,8 +535,12 @@ public class BondStruggle : MonoBehaviour
 		// holding doesn't repeat. Hysteresis: fires past 0.5, re-arms below 0.3. Flicks made
 		// while the move layer is held don't select, and still have to return to neutral.
 		// Day 251: on the pad the RIGHT stick chooses (she looks at the bond); the left stick
-		// is the chair's. On keys WASD still chooses, and Shift + WASD still moves.
-		Vector2 kbSelect = shift ? Vector2.zero : kb;
+		// is the chair's. Day 252: on keys the arrows choose; WASD is the chair's.
+		Vector2 kbSelect = Vector2.zero;
+		if (Input.GetKey(KeyCode.UpArrow)) kbSelect.y += 1f;
+		if (Input.GetKey(KeyCode.DownArrow)) kbSelect.y -= 1f;
+		if (Input.GetKey(KeyCode.RightArrow)) kbSelect.x += 1f;
+		if (Input.GetKey(KeyCode.LeftArrow)) kbSelect.x -= 1f;
 		Vector2 selectInput = pad.look.sqrMagnitude > kbSelect.sqrMagnitude ? pad.look : kbSelect;
 		float mag2 = selectInput.sqrMagnitude;
 		if (!selectHeld && mag2 > 0.25f)
