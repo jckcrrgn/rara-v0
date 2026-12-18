@@ -5706,6 +5706,10 @@ MonoBehaviour:
   checkClearLines:
   - Still tight.
   - Not going anywhere.
+  foundDownLines:
+  - Going somewhere?
+  - Where do you think you're going?
+  haulFadeDuration: 0.35
   caughtCheckGuardLine: I knew it. Let's just tighten these.
   cinchDuel: 1
   duelStartLines:
@@ -7076,6 +7080,7 @@ GameObject:
   - component: {fileID: 1651504954}
   - component: {fileID: 1651504953}
   - component: {fileID: 1651504952}
+  - component: {fileID: 1651504955}
   m_Layer: 0
   m_Name: Table
   m_TagString: Untagged
@@ -7173,6 +7178,30 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1651504950}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1651504955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1651504950}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83ab65426a9e4a2aae42bf4fe1059311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  lamp: {fileID: 0}
+  bumpsToTopple: 3
+  minBumpSpeed: 0.8
+  bumpCooldown: 0.5
+  bumpNoise: 0.15
+  bumpClip: {fileID: 0}
+  bumpVolume: 0.8
+  rattleClip: {fileID: 0}
+  rattleVolume: 0.6
+  stepSeconds: 0.18
+  wobbleDegrees: 8
+  toppleSpeed: 0.9
 --- !u!1 &1652804365 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2795448765098500059, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
@@ -9013,8 +9042,11 @@ MonoBehaviour:
     m_Bits: 0
   shardRaycastHeight: 2
   shardSpawnClearance: 0.05
+  shardOpenRadius: 0.15
+  shardPlacementTries: 12
   smashClip: {fileID: 8300000, guid: 5eb078129e6b87e4fac4c94347dccb33, type: 3}
   smashVolume: 1
+  smashNoise: 1
 --- !u!54 &2139195423
 Rigidbody:
   m_ObjectHideFlags: 0
