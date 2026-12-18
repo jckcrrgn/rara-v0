@@ -268,8 +268,9 @@ public class GuardController : MonoBehaviour
 	};
 
 	[Header("Mutter Content — Close Reaction (Cassie)")]
-	[Tooltip("Cassie's internal reaction lines, queued behind each routine gloat. " +
-		"Index matches routineGloatLines. Speaker: Cassie.")]
+	[Tooltip("Cassie's reply, queued behind each routine gloat. Day 253 (Jack): picked at " +
+		"random from this pool, never the same one twice running, so it isn't tied to his " +
+		"line. Speaker: Cassie.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string[] routineReactionLines =
 	{
@@ -1351,8 +1352,9 @@ public class GuardController : MonoBehaviour
 			// showing; her reaction queues behind it.
 			if (routineGloatLines.Length > 0)
 				MutterSystem.Instance.PlayNow(routineGloatLines[idx], MutterSystem.Speaker.Guard);
-			if (routineReactionLines.Length > idx)
-				MutterSystem.Instance.Play(routineReactionLines[idx], MutterSystem.Speaker.Cassie);
+			string reply = PickReaction();
+			if (!string.IsNullOrEmpty(reply))
+				MutterSystem.Instance.Play(reply, MutterSystem.Speaker.Cassie);
 		}
 
 		// Hold the strike window. If a strike lands, OnGuardDowned fires
@@ -1364,6 +1366,18 @@ public class GuardController : MonoBehaviour
 		// and leaves; the next check-in is another chance.
 		Log("Strike window lapsed. Guard leaving without incident.");
 		StartCoroutine(LeavingPhase());
+	}
+
+	// Day 253: her reply to the gloat, at random, skipping the one she used last time.
+	private int lastReaction = -1;
+	private string PickReaction()
+	{
+		int n = routineReactionLines != null ? routineReactionLines.Length : 0;
+		if (n == 0) return null;
+		int i = Random.Range(0, n);
+		if (n > 1 && i == lastReaction) i = (i + 1 + Random.Range(0, n - 1)) % n;
+		lastReaction = i;
+		return routineReactionLines[i];
 	}
 
 	private IEnumerator LeavingPhase()
