@@ -676,8 +676,8 @@ public class BondStruggleHUD : MonoBehaviour
 				{ "Restart", L(RaraInput.Button.Start) },
 			}
 			: new string[,] {
-				{ "Choose bond", "W A S D" },
-				{ "Rock chair", "Left / Right arrows" },
+				{ "Choose bond", "Arrow keys" },
+				{ "Rock chair", "A / D" },
 				{ "Move chair", "hold Shift + W A S D" },
 				{ "Struggle", "Space  (with her rhythm)" },
 				{ "Brace (he re-ties)", "hold Space on his yank" },

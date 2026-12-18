@@ -68,7 +68,8 @@ public class TutorialPrompts : MonoBehaviour
 
 	[Header("Keyboard names (pad names come from the pad)")]
 	public string struggleKey = "Space";
-	public string chooseKey = "WASD";
+	// Day 252: renamed from chooseKey so the scene's saved "WASD" doesn't carry over.
+	public string chooseKeys = "Arrow keys";
 	public string moveKey = "Shift + WASD";
 	public string untieKey = "IJKL";
 	public string hideKey = "G";
@@ -448,7 +449,7 @@ public class TutorialPrompts : MonoBehaviour
 			return s switch
 			{
 				Step.Struggle => struggleKey,
-				Step.Choose => chooseKey,
+				Step.Choose => chooseKeys,
 				Step.Move => moveKey,
 				Step.Untie => untieKey,
 				Step.Hide => hideKey,
