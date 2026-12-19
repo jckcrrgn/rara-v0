@@ -440,8 +440,8 @@ public class GuardController : MonoBehaviour
 	[TextArea(2, 4)]
 	[SerializeField] private string caughtCheckGuardLine = "Thought so. Let's tighten these.";
 	[Tooltip("Day 254 (Jack): he saw her bump the table (going for the lamp). Reads as an " +
-		"escape attempt: a catch. Placeholder; Jack writes this one.")]
-	[SerializeField] private string caughtBumpGuardLine = "Away from the table, sweetheart.";
+		"escape attempt: a catch. Line by Jack.")]
+	[SerializeField] private string caughtBumpGuardLine = "Whoa whoa whoa! What are you doin'? You know what? Come here.";
 
 	[Header("Cinch duel — he re-ties (Day 240, slice B step 3)")]
 	[Tooltip("A clean check hands off to BondStruggle's duel (3 tugs she braces through) instead " +
