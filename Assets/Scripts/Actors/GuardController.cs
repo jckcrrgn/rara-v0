@@ -1138,6 +1138,7 @@ public class GuardController : MonoBehaviour
 
 	private IEnumerator TakenPhase()
 	{
+		pendingBump = false;   // Day 254: the last catch has its own lines
 		caughtSequenceRunning = true;
 		SetState(GuardState.Caught);
 		Log("=== TAKEN — last catch ===");
@@ -1514,6 +1515,8 @@ public class GuardController : MonoBehaviour
 				guardLine = string.IsNullOrEmpty(guardLine) ? lastWarningGuardLine : guardLine + " " + lastWarningGuardLine;
 		}
 
+		pendingBump = false;   // Day 254: read above for the line; MutateCaughtState already used it
+
 		if (MutterSystem.Instance != null)
 		{
 			// Day 218: his line cuts in (PlayNow). Step 6 waits on the next dismiss: with an
@@ -1617,7 +1620,6 @@ public class GuardController : MonoBehaviour
 		// Day 254: caught at the table. He sets the lamp back in the middle (her bumps start
 		// over). If the bump he saw toppled it, it's already falling: nothing to put back.
 		if (pendingBump && bumpedTable != null) bumpedTable.ResetLamp();
-		pendingBump = false;
 		bumpedTable = null;
 
 		// Scene-specific resets.
