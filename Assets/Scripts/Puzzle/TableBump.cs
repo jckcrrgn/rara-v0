@@ -59,6 +59,9 @@ public class TableBump : MonoBehaviour
 	private Vector3 openDir;          // world, flat: toward the room
 	private float edgeFromCentre;     // metres from table centre to that edge
 	private int bumps;
+	private Vector3 lampHomePos;      // Day 254: where he puts it back if he catches her at it
+	private Quaternion lampHomeRot;
+	private bool lampHomeKinematic;
 	private float lastBumpAt = -10f;
 	private bool stepping;
 
@@ -69,6 +72,12 @@ public class TableBump : MonoBehaviour
 		{
 			LampSmashTrigger l = FindAnyObjectByType<LampSmashTrigger>();
 			if (l != null) lamp = l.GetComponent<Rigidbody>();
+		}
+		if (lamp != null)
+		{
+			lampHomePos = lamp.position;
+			lampHomeRot = lamp.rotation;
+			lampHomeKinematic = lamp.isKinematic;
 		}
 		FindOpenSide();
 	}
@@ -128,8 +137,34 @@ public class TableBump : MonoBehaviour
 		if (!OnTable(lamp.position)) return;   // already gone
 
 		bumps++;
+		bool topple = bumps >= bumpsToTopple;
 		Debug.Log($"[TableBump] Bump {bumps}/{bumpsToTopple} at {speed:F2} m/s.");
-		StartCoroutine(Step(bumps >= bumpsToTopple));
+		StartCoroutine(Step(topple));
+
+		// Day 254: if he's watching, going for the lamp is an escape attempt.
+		if (GuardController.Instance != null) GuardController.Instance.OnTableBump(this, topple);
+	}
+
+	/// <summary>Day 254: he caught her at it. The lamp goes back to where it started and her
+	/// bumps start over. Called under the catch fade.</summary>
+	public void ResetLamp()
+	{
+		if (lamp == null || !lamp.gameObject.activeInHierarchy) return;
+		StopAllCoroutines();
+		stepping = false;
+		bumps = 0;
+		lamp.isKinematic = true;
+		lamp.transform.SetPositionAndRotation(lampHomePos, lampHomeRot);
+		lamp.position = lampHomePos;
+		lamp.rotation = lampHomeRot;
+		Physics.SyncTransforms();
+		lamp.isKinematic = lampHomeKinematic;
+		if (!lamp.isKinematic)
+		{
+			lamp.linearVelocity = Vector3.zero;
+			lamp.angularVelocity = Vector3.zero;
+		}
+		Debug.Log("[TableBump] He set the lamp back in the middle. Bumps start over.");
 	}
 
 	bool OnTable(Vector3 p)

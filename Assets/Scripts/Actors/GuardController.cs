@@ -443,6 +443,9 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Guard line when the check finds evidence. Plays over black.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string caughtCheckGuardLine = "Thought so. Let's tighten these.";
+	[Tooltip("Day 254 (Jack): he saw her bump the table (going for the lamp). Reads as an " +
+		"escape attempt: a catch. Line by Jack.")]
+	[SerializeField] private string caughtBumpGuardLine = "Whoa whoa whoa! What are you doin'? You know what? Come here.";
 
 	[Header("Cinch duel — he re-ties (Day 240, slice B step 3)")]
 	[Tooltip("A clean check hands off to BondStruggle's duel (3 tugs she braces through) instead " +
@@ -578,6 +581,8 @@ public class GuardController : MonoBehaviour
 	private float leaveStart;
 	private bool pendingSeen;
 	private bool pendingCheck;      // Day 211: this catch came from a bond check
+	private bool pendingBump;       // Day 254: this catch came from a table bump he saw
+	private TableBump bumpedTable;  // ...and the lamp goes back to the middle (null: it's falling)
 	// Day 211: per-visit watch state, reset when he starts an approach.
 	private float suspicion;
 	private bool tellShown;
@@ -1134,6 +1139,25 @@ public class GuardController : MonoBehaviour
 	}
 
 	/// <summary>
+	/// Day 254 (Jack): she bumped the table. If he's looking, that's no squirm: she's going
+	/// for the lamp, an escape attempt. Caught: he puts her back and ties her tighter (the
+	/// usual catch), and sets the lamp back in the middle. Hops in front of him stay fine.
+	/// Returns true if he saw it.
+	/// </summary>
+	public bool OnTableBump(TableBump table, bool toppled)
+	{
+		if (struggle == null || stoodDown || frozen || caughtSequenceRunning) return false;
+		if (CurrentState == GuardState.Caught || CurrentState == GuardState.Downed) return false;
+		if (attention < seenAttention) return false;
+
+		Log($"Saw her bump the table{(toppled ? " (the lamp's going over)" : "")} — escape attempt.");
+		pendingBump = true;
+		bumpedTable = toppled ? null : table;
+		TriggerCaught(false);
+		return true;
+	}
+
+	/// <summary>
 	/// Day 202 slipped-out stub: every bond is free and she's leaving. Stop the cycle for
 	/// good and put him out of sight. Not Downed — that's the strike's ending, and
 	/// SliceCoordinator would play the strike's victory line.
@@ -1152,6 +1176,7 @@ public class GuardController : MonoBehaviour
 
 	private IEnumerator TakenPhase()
 	{
+		pendingBump = false;   // Day 254: the last catch has its own lines
 		caughtSequenceRunning = true;
 		SetState(GuardState.Caught);
 		Log("=== TAKEN — last catch ===");
@@ -1523,6 +1548,8 @@ public class GuardController : MonoBehaviour
 				guardLine = caughtSeenGuardLine;
 			else if (pendingCheck && !string.IsNullOrEmpty(caughtCheckGuardLine))
 				guardLine = caughtCheckGuardLine;
+			else if (pendingBump && !string.IsNullOrEmpty(caughtBumpGuardLine))
+				guardLine = caughtBumpGuardLine;
 			if (lastCatch.addedBond != null && !string.IsNullOrEmpty(escalationCassieReaction))
 				cassieLine = escalationCassieReaction;
 
@@ -1531,6 +1558,8 @@ public class GuardController : MonoBehaviour
 			if (lastCatch.catches == struggle.maxCatches - 1 && !string.IsNullOrEmpty(lastWarningGuardLine))
 				guardLine = string.IsNullOrEmpty(guardLine) ? lastWarningGuardLine : guardLine + " " + lastWarningGuardLine;
 		}
+
+		pendingBump = false;   // Day 254: read above for the line; MutateCaughtState already used it
 
 		if (MutterSystem.Instance != null)
 		{
@@ -1631,6 +1660,11 @@ public class GuardController : MonoBehaviour
 			player.transform.rotation = caughtRespawnPoint.rotation;
 			Log($"Position reset to {caughtRespawnPoint.position}.");
 		}
+
+		// Day 254: caught at the table. He sets the lamp back in the middle (her bumps start
+		// over). If the bump he saw toppled it, it's already falling: nothing to put back.
+		if (pendingBump && bumpedTable != null) bumpedTable.ResetLamp();
+		bumpedTable = null;
 
 		// Scene-specific resets.
 		onCaughtReset?.Invoke();
