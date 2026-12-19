@@ -148,6 +148,8 @@ public class LampSmashTrigger : MonoBehaviour
 	[SerializeField] private float smashNoise = 1f;
 
 	private bool hasSmashed;
+	/// <summary>Day 254: the guard reads this to know there's glass on the floor.</summary>
+	public bool HasSmashed => hasSmashed;
 
 	void Awake()
 	{

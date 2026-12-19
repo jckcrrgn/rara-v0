@@ -434,6 +434,10 @@ public class GuardController : MonoBehaviour
 	[Header("Found her down (Day 249)")]
 	[Tooltip("He sees her chair on its side. Said once per visit, the moment he sees it.")]
 	[SerializeField] private string[] foundDownLines = { "Going somewhere?", "Where do you think you're going?" };
+	[Tooltip("Day 254 (Jack): he heard the lamp go and comes in to glass on the floor. Said " +
+		"once, in place of his routine gloat (or the found-down line). Not if he watched it " +
+		"smash. Line by Jack.")]
+	[SerializeField] private string crashArrivalLine = "Making a mess, sweetheart?";
 	[Tooltip("Fade to black and back while he hauls the chair upright, in seconds each way.")]
 	[SerializeField] private float haulFadeDuration = 0.35f;
 	[Tooltip("Guard line when the check finds evidence. Plays over black.")]
@@ -574,6 +578,9 @@ public class GuardController : MonoBehaviour
 	private float leaveStart;
 	private bool pendingSeen;
 	private bool pendingCheck;      // Day 211: this catch came from a bond check
+	private LampSmashTrigger lampSmash;   // Day 254: the crash line
+	private bool lampWasSmashed;          // last frame's state, to catch the moment it goes
+	private bool messRemarked;            // he's said his piece about the glass (or saw it happen)
 	// Day 211: per-visit watch state, reset when he starts an approach.
 	private float suspicion;
 	private bool tellShown;
@@ -701,6 +708,7 @@ public class GuardController : MonoBehaviour
 	void Update()
 	{
 		if (struggle == null || stoodDown || frozen) return;
+		WatchForCrash();
 
 		if (caughtSequenceRunning || CurrentState == GuardState.Caught || CurrentState == GuardState.Downed)
 		{
@@ -839,6 +847,35 @@ public class GuardController : MonoBehaviour
 		SayGuard(tauntLines);
 	}
 
+	// Day 254: the moment the lamp smashes. If he was looking, he saw it happen: no "what's
+	// all this" when he gets to her. If not, the next time he's in front of her he remarks on it.
+	private void WatchForCrash()
+	{
+		if (lampSmash == null) lampSmash = FindAnyObjectByType<LampSmashTrigger>();
+		if (lampSmash == null) return;
+		bool smashed = lampSmash.HasSmashed;
+		if (smashed && !lampWasSmashed)
+		{
+			// Looking, or mid-catch (the bump he saw toppled it): he knows.
+			messRemarked = attention >= seenAttention || caughtSequenceRunning;
+			Log(messRemarked ? "Saw the lamp go." : "Heard the lamp go.");
+		}
+		lampWasSmashed = smashed;
+	}
+
+	private bool FreshMess() =>
+		!messRemarked && lampSmash != null && lampSmash.HasSmashed && !string.IsNullOrEmpty(crashArrivalLine);
+
+	// Says the crash line in place of an ambient line. True if it did.
+	private bool SayCrashLine()
+	{
+		if (!FreshMess() || MutterSystem.Instance == null) return false;
+		messRemarked = true;
+		Log("Glass on the floor — the crash line.");
+		MutterSystem.Instance.PlayAmbient(crashArrivalLine, MutterSystem.Speaker.Guard);
+		return true;
+	}
+
 	// Day 218: his reactions (taunt, tell, notice, "still tight") are ambient. They used to
 	// queue as narrative lines, stack up behind each other, and hold up the caught / taken
 	// lines that came after.
@@ -862,7 +899,7 @@ public class GuardController : MonoBehaviour
 	{
 		foundDown = true;
 		Log("Saw her chair on its side — coming in to haul her up and check.");
-		SayGuard(foundDownLines);
+		if (!SayCrashLine()) SayGuard(foundDownLines);
 		if (CurrentState == GuardState.Checking) return;   // already on his way to her
 		BeginCheck();
 	}
@@ -1365,7 +1402,13 @@ public class GuardController : MonoBehaviour
 		{
 			// Day 218: he's in her face, he talks now. The gloat cuts in over anything still
 			// showing; her reaction queues behind it.
-			if (routineGloatLines.Length > 0)
+			if (FreshMess())
+			{
+				messRemarked = true;
+				Log("Glass on the floor — the crash line instead of the gloat.");
+				MutterSystem.Instance.PlayNow(crashArrivalLine, MutterSystem.Speaker.Guard);
+			}
+			else if (routineGloatLines.Length > 0)
 				MutterSystem.Instance.PlayNow(routineGloatLines[idx], MutterSystem.Speaker.Guard);
 			string reply = PickReaction();
 			if (!string.IsNullOrEmpty(reply))
