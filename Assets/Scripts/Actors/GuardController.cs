@@ -578,9 +578,6 @@ public class GuardController : MonoBehaviour
 	private float leaveStart;
 	private bool pendingSeen;
 	private bool pendingCheck;      // Day 211: this catch came from a bond check
-	private LampSmashTrigger lampSmash;   // Day 254: the crash line
-	private bool lampWasSmashed;          // last frame's state, to catch the moment it goes
-	private bool messRemarked;            // he's said his piece about the glass (or saw it happen)
 	// Day 211: per-visit watch state, reset when he starts an approach.
 	private float suspicion;
 	private bool tellShown;
@@ -846,6 +843,10 @@ public class GuardController : MonoBehaviour
 		Log($"Mashing in his sight — taunt. Lingering +{add:F1}s.");
 		SayGuard(tauntLines);
 	}
+
+	private LampSmashTrigger lampSmash;   // Day 254: the crash line
+	private bool lampWasSmashed;          // last frame's state, to catch the moment it goes
+	private bool messRemarked;            // he's said his piece about the glass (or saw it happen)
 
 	// Day 254: the moment the lamp smashes. If he was looking, he saw it happen: no "what's
 	// all this" when he gets to her. If not, the next time he's in front of her he remarks on it.
