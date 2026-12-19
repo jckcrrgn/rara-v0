@@ -265,9 +265,6 @@ public class ChairRestraint : RestraintBase
 	[SerializeField] private float wiggleStep = 0.07f;
 	[Tooltip("Seconds between heaves, so she can't skate.")]
 	[SerializeField] private float wiggleCooldown = 0.6f;
-	[Tooltip("Hard cap: how far (m, flat) she can shuffle from where she landed. Past it a " +
-		"heave only rocks her in place. Keeps where she tips the real skill.")]
-	[SerializeField] private float wiggleMaxFromLanding = 0.5f;
 	[Tooltip("How long one heave takes (s).")]
 	[SerializeField] private float wiggleSeconds = 0.15f;
 	[Tooltip("How far the chair rolls toward the heave and back (degrees). Her weight thrown.")]
@@ -370,7 +367,6 @@ public class ChairRestraint : RestraintBase
 	private bool isTipped = false;
 	private float uprightY = float.NaN;
 	private RigidbodyConstraints constraintsBeforeTip;
-	private Vector3 tipLandingPos;      // Day 254: the wiggle cap is measured from here
 	private float lastWiggle = -10f;
 	private bool wiggling;
 	private float leanStuckSince = -1f;
@@ -1138,7 +1134,6 @@ public class ChairRestraint : RestraintBase
 		player.Rb.angularVelocity = Vector3.zero;
 		constraintsBeforeTip = player.Rb.constraints;
 		player.Rb.constraints = RigidbodyConstraints.FreezeAll;
-		tipLandingPos = player.transform.position;
 
 		if (player.Struggle != null) player.Struggle.AddNoise(tipNoise);
 		if (AudioManager.Instance != null && tipClip != null)
@@ -1150,8 +1145,9 @@ public class ChairRestraint : RestraintBase
 
 	/// <summary>
 	/// Day 254 (Jack): on her side, a tap of the move layer heaves her weight and shuffles
-	/// her wiggleStep in that direction on screen. Very limited: a cooldown between heaves,
-	/// a cap from where she landed, and each heave is as loud as a hop.
+	/// her wiggleStep in that direction on screen. No distance cap (Jack): how far she gets
+	/// is time and noise. Each heave is as loud as a hop and covers a fraction of one, so
+	/// it's never a better way to travel than hopping.
 	/// </summary>
 	private void HandleTippedWiggle(PlayerController player)
 	{
@@ -1174,13 +1170,9 @@ public class ChairRestraint : RestraintBase
 
 		Vector3 from = player.transform.position;
 		Vector3 to = from + dir * wiggleStep;
-		Vector3 off = to - tipLandingPos;
-		off.y = 0f;
-		bool capped = off.magnitude > wiggleMaxFromLanding;
-		bool blocked = !capped && WiggleBlocked(player, to, dir);
-		if (capped || blocked) to = from;   // she heaves, the chair only rocks in place
-		Debug.Log($"[ChairRestraint] Wiggle {(capped ? "capped" : blocked ? "blocked" : "moved")} " +
-			$"({off.magnitude:F2} m from where she landed, cap {wiggleMaxFromLanding:F2}).");
+		bool blocked = WiggleBlocked(player, to, dir);
+		if (blocked) to = from;   // she heaves, the chair only rocks in place
+		Debug.Log($"[ChairRestraint] Wiggle {(blocked ? "blocked" : "moved")}.");
 		player.StartCoroutine(WiggleTo(player, from, to, dir));
 	}
 
