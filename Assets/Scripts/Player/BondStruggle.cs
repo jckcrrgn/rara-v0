@@ -380,6 +380,7 @@ public class BondStruggle : MonoBehaviour
 	public bool MoveLeftTap { get; private set; }
 	public bool MoveRightTap { get; private set; }
 	public bool MoveBackHeld { get; private set; }
+	public bool MoveBackTap { get; private set; }   // Day 254: the tipped wiggle heaves back on a tap
 	/// <summary>Day 249: rock the chair this frame. -1 left, +1 right, 0 none. Right stick flick
 	/// on the pad, ← / → on keys. Not on the move layer: rocking is its own gesture.</summary>
 	public int RockTap { get; private set; }
@@ -585,7 +586,7 @@ public class BondStruggle : MonoBehaviour
 	// Edge-detected taps for ChairRestraint: entering a direction zone from neutral.
 	void SampleMoveTaps(Vector2 v, bool shift)
 	{
-		MoveForwardTap = MoveLeftTap = MoveRightTap = false;
+		MoveForwardTap = MoveLeftTap = MoveRightTap = MoveBackTap = false;
 		int zone = -1;
 		if (v.sqrMagnitude > 0.36f)
 		{
@@ -600,6 +601,7 @@ public class BondStruggle : MonoBehaviour
 		MoveForwardTap = zone == 0;
 		MoveRightTap = zone == 1;
 		MoveLeftTap = zone == 3;
+		MoveBackTap = zone == 2;
 	}
 
 	// ---------------------------------------------------------------------------------

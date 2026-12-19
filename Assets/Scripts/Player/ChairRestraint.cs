@@ -258,6 +258,21 @@ public class ChairRestraint : RestraintBase
 		"chair lands, so a tipped grab measures along the floor from this point instead.")]
 	[SerializeField] private float tippedHandsBehind = 0.45f;
 
+	[Header("Tipped Wiggle (Day 254)")]
+	[Tooltip("Day 254 (Jack): on her side she can heave her weight to shuffle a few cm, so " +
+		"the last inches to a shard aren't a lottery. One heave per tap of the move layer " +
+		"(LT + left stick / Shift + WASD), in that direction on screen. Metres per heave.")]
+	[SerializeField] private float wiggleStep = 0.07f;
+	[Tooltip("Seconds between heaves, so she can't skate.")]
+	[SerializeField] private float wiggleCooldown = 0.6f;
+	[Tooltip("Hard cap: how far (m, flat) she can shuffle from where she landed. Past it a " +
+		"heave only rocks her in place. Keeps where she tips the real skill.")]
+	[SerializeField] private float wiggleMaxFromLanding = 0.5f;
+	[Tooltip("How long one heave takes (s).")]
+	[SerializeField] private float wiggleSeconds = 0.15f;
+	[Tooltip("How far the chair rolls toward the heave and back (degrees). Her weight thrown.")]
+	[SerializeField] private float wiggleRollDegrees = 6f;
+
 	[Tooltip("Prefab spawned when the chair breaks. Should be a GameObject " +
 		"with a ChairShard component (PointTool subclass), a collider, and " +
 		"a Rigidbody. Spawned into the active scene at the chair's world " +
@@ -355,6 +370,9 @@ public class ChairRestraint : RestraintBase
 	private bool isTipped = false;
 	private float uprightY = float.NaN;
 	private RigidbodyConstraints constraintsBeforeTip;
+	private Vector3 tipLandingPos;      // Day 254: the wiggle cap is measured from here
+	private float lastWiggle = -10f;
+	private bool wiggling;
 	private float leanStuckSince = -1f;
 
 	/// <summary>Day 249: down on her side, still tied to the chair.</summary>
@@ -367,7 +385,8 @@ public class ChairRestraint : RestraintBase
 
 	public override void HandleMovementInput(PlayerController player)
 	{
-		if (isBroken || isTipped) return;
+		if (isBroken) return;
+		if (isTipped) { HandleTippedWiggle(player); return; }
 
 		// Remember the seated height while she's sitting level, so Upright can put the
 		// chair back on its feet wherever she went over.
@@ -1119,6 +1138,7 @@ public class ChairRestraint : RestraintBase
 		player.Rb.angularVelocity = Vector3.zero;
 		constraintsBeforeTip = player.Rb.constraints;
 		player.Rb.constraints = RigidbodyConstraints.FreezeAll;
+		tipLandingPos = player.transform.position;
 
 		if (player.Struggle != null) player.Struggle.AddNoise(tipNoise);
 		if (AudioManager.Instance != null && tipClip != null)
@@ -1126,6 +1146,86 @@ public class ChairRestraint : RestraintBase
 
 		Debug.Log($"[ChairRestraint] Tipped over (chair whole). On her side at " +
 			$"{player.transform.position}. Floor tools in reach; only Upright gets her up.");
+	}
+
+	/// <summary>
+	/// Day 254 (Jack): on her side, a tap of the move layer heaves her weight and shuffles
+	/// her wiggleStep in that direction on screen. Very limited: a cooldown between heaves,
+	/// a cap from where she landed, and each heave is as loud as a hop.
+	/// </summary>
+	private void HandleTippedWiggle(PlayerController player)
+	{
+		BondStruggle bs = player.Struggle;
+		if (bs == null || bs.SlippedOut || bs.InDuel || wiggling) return;
+		if (Time.time - lastWiggle < wiggleCooldown) return;
+
+		Transform cam = Camera.main != null ? Camera.main.transform : null;
+		Vector3 fwd = cam != null ? Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized : Vector3.forward;
+		Vector3 right = cam != null ? Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized : Vector3.right;
+		Vector3 dir;
+		if (bs.MoveForwardTap) dir = fwd;
+		else if (bs.MoveBackTap) dir = -fwd;
+		else if (bs.MoveRightTap) dir = right;
+		else if (bs.MoveLeftTap) dir = -right;
+		else return;
+
+		lastWiggle = Time.time;
+		bs.AddNoise(bs.noisePerHop);
+
+		Vector3 from = player.transform.position;
+		Vector3 to = from + dir * wiggleStep;
+		Vector3 off = to - tipLandingPos;
+		off.y = 0f;
+		bool capped = off.magnitude > wiggleMaxFromLanding;
+		bool blocked = !capped && WiggleBlocked(player, to, dir);
+		if (capped || blocked) to = from;   // she heaves, the chair only rocks in place
+		Debug.Log($"[ChairRestraint] Wiggle {(capped ? "capped" : blocked ? "blocked" : "moved")} " +
+			$"({off.magnitude:F2} m from where she landed, cap {wiggleMaxFromLanding:F2}).");
+		player.StartCoroutine(WiggleTo(player, from, to, dir));
+	}
+
+	// Would the chair at `pos` push into something solid in the heave's direction?
+	// Overlaps that push her away from the move (already against a wall) don't block.
+	private bool WiggleBlocked(PlayerController player, Vector3 pos, Vector3 dir)
+	{
+		Collider body = player.GetComponent<Collider>();
+		if (body == null) return false;
+		Quaternion rot = player.transform.rotation;
+		Collider[] hers = player.GetComponentsInChildren<Collider>();
+		foreach (Collider other in Physics.OverlapBox(pos, Vector3.one * 0.5f, rot, ~0, QueryTriggerInteraction.Ignore))
+		{
+			if (System.Array.IndexOf(hers, other) >= 0) continue;
+			if (other.GetComponentInParent<Pickupable>() != null) continue;   // glass: she lies on it
+			if (!Physics.ComputePenetration(body, pos, rot, other, other.transform.position,
+				other.transform.rotation, out Vector3 pushDir, out float dist)) continue;
+			Vector3 push = Vector3.ProjectOnPlane(pushDir * dist, Vector3.up);
+			if (Vector3.Dot(push, dir) < -1e-3f) return true;
+		}
+		return false;
+	}
+
+	// One heave: slide from → to while the chair rolls toward the heave and back.
+	private IEnumerator WiggleTo(PlayerController player, Vector3 from, Vector3 to, Vector3 dir)
+	{
+		wiggling = true;
+		Transform t = player.transform;
+		Quaternion baseRot = t.rotation;
+		Vector3 axis = Vector3.Cross(Vector3.up, dir);
+		float k = 0f;
+		while (k < 1f && isTipped)
+		{
+			k = wiggleSeconds > 0f ? Mathf.Min(1f, k + Time.deltaTime / wiggleSeconds) : 1f;
+			float roll = Mathf.Sin(k * Mathf.PI) * wiggleRollDegrees;
+			t.SetPositionAndRotation(Vector3.Lerp(from, to, k), Quaternion.AngleAxis(roll, axis) * baseRot);
+			Physics.SyncTransforms();
+			yield return null;
+		}
+		if (isTipped)
+		{
+			t.SetPositionAndRotation(to, baseRot);
+			Physics.SyncTransforms();
+		}
+		wiggling = false;
 	}
 
 	/// <summary>
