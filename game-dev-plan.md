@@ -1,13 +1,14 @@
 # Rara — Plan
-**Status Rara Day 247 / 2026-12-12:** free demo live on itch since Sat Nov 21 (donations).
-**Progress:** A done in code (tiers, streak, heave, rope-give Perfect, her voice on
-misses); the perfect-pull GIF is left. B steps 1–3 merged plus feel passes (him on the
-rope, covert brace, he leads, brace covers the peak). **B is capped (Day 247):** the
-guard's breath cue + one numbers pass, then a cold tester judges "is the guard the fun".
-**Active milestone: the next slice, A + B in L7** (the demo room; L6 call, Day 233).
+**Status Rara Day 254 / 2026-12-19:** free demo live on itch since Sat Nov 21 (donations).
+**Progress:** A done in code (Day 241); the perfect-pull GIF is left. B done Day 248 (cap
+met: the guard's breath in Jack's voice, a missed brace re-ties fully). Lamp + chair tip
+joined the slice early (Day 248–249): bump the table to walk the lamp off, the crash
+brings him; tip without breaking, he finds her down and hauls her up; pad scheme Day 251.
+**Feature freeze Sat Jan 16 (Day 254).** Then fixes + the cold test only.
+**Active milestone: slice 2, A + B + lamp + tip in L7** (the demo room; L6 call, Day 233).
 **First public build Sat Jan 30 2027** (confirmed at the weekly review, Day 235).
 Patreon opens with that build.
-*Refreshed Day 235, progress Day 247. The Day 205 demo plan is collapsed to a record below.*
+*Refreshed Day 235, progress Day 254. The Day 205 demo plan is collapsed to a record below.*
 
 ---
 
@@ -51,9 +52,16 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   conning him). One branch each, then a cold tester. Tests "is the guard the fun"
   before any new pillar. C (catch re-tie duel, surrender, readable guard) comes later.
 - **Escalation on a catch** is already in VS_Demo, so it's in.
-- **Lamp gate:** if A + B are done by ~Sat Jan 9, ONE environmental piece joins: the
-  lamp smash (loud = baits him; shards = blade). Chair tip + shelf kick go to the
-  slice after. A + B + the full L1–L6 synthesis by Jan 30 is not realistic.
+- **Lamp gate: passed early (Day 248).** A + B were done by Dec 13, so the lamp smash
+  joined (loud = baits him; shards = blade). **The chair tip joined too (Day 249):** it's
+  how she reaches floor glass (no shard stays on the table). If the tip isn't playing by
+  ~Jan 9 it moves to the next slice. The shelf kick stays parked. The full L1–L6
+  synthesis by Jan 30 is not realistic.
+- **Scope to the freeze (Day 254):** IN: room pass (her collider to chair size, a legged
+  table, a lived-in layout), step 3b glass sweep (he sweeps what he can see; a palmed
+  shard survives; if he watched, he takes it all), SFX pass (table bump, lamp crash,
+  rock, tip). IF TIME: the guard tracks her while she hops; Cass's tip animation.
+  NEXT SLICE: hop/scoot animation, the kick, anything new.
 
 **Checkpoints (confirmed Day 235):**
 
@@ -61,9 +69,10 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
 |------|------|
 | ✓ Dec 2 | Beat offset re-measured on the bout cue (beatShape 3; judgeOffset −35 ms now centres the perfect window) |
 | ~Sat Jan 9 | 1–2 async testers named for the Jan 18 cold test (Dec 5 target missed; ask parked, Jack's call when) |
-| ~Sat Dec 19 | A done |
-| Sat Jan 9 | Lamp gate check |
-| ~Sat Jan 16 | B done |
+| ✓ Dec 6 | A done in code (perfect-pull GIF due Dec 19) |
+| ✓ Dec 13 | B done; lamp gate passed early, lamp + tip joined |
+| ~Sat Jan 9 | Tip playing, or it moves to the next slice |
+| **Sat Jan 16** | **Feature freeze** |
 | week of Jan 18 | Cold tester + fixes |
 | **Sat Jan 30** | **First public build of slice 2** |
 

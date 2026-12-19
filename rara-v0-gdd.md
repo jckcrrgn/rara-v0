@@ -300,11 +300,12 @@ lines are the VS ones. A seen catch has its own guard line. The 3rd catch = take
 guard line over black, then the end card (`EndCard`, Day 215; the scene no longer
 reloads).
 
-**Pad map:** left stick bond · RT pull (brace in the cinch duel, Day 238) · D-pad untie ·
-LB hide · LT move · A pick up / set down · X strike · Start restart (Day 214). Mutters are
+**Pad map (Day 251):** left stick = her body (flick ←/→ rocks; LT + left stick moves the
+chair) · right stick = her eyes (chooses the bond) · RT pull (brace in the cinch duel,
+Day 238) · D-pad untie · LB hide · A pick up / set down · X strike · Start restart (Day 214). Mutters are
 self-dismissing bubbles (Day 210), so A no longer dismisses them in the demo; the old
-dismiss path only runs with `bubbleMode` off. Keyboard: WASD · Space · IJKL · G · Shift ·
-E · H · R.
+dismiss path only runs with `bubbleMode` off. Keyboard (Day 252, mirrors the pad): A / D
+rock · Shift + WASD move · arrows choose the bond · Space · IJKL · G · E · H · R.
 
 **Open (Day 202):**
 - [x] ~~First play in VS_Demo. Start `offstageRange` at 8–16 s.~~ Played. Now 6–12 s
@@ -792,6 +793,7 @@ Keep lines short. 5–10 words max. No voice acting needed for v0. Mutters are s
     as L7's spotlight mechanic, so it moves later or joins L7.
 
 - **L7 — The Hotel Room, guard in the room** *(Feign debut, visible guard; built as VS_Demo, the Nov 21 free demo; decided Day 233)*: Continuation of L6's hotel/thriller setting. The offstage guard from L6 becomes physical — visible model, line-of-sight or proximity awareness, investigation behavior. Cassie escapes initial restraint, hears the guard approaching, must **Feign** (debut) to avoid detection: re-pose into bound posture, drift threshold determines whether guard is fooled or escalates to re-restraint. Pays off the offstage threat seeded in L6. Builds: guard AI, Feign verb + drift/detection mechanic, visible guard model + animations.
+  **Slice 2 (Day 248–254):** the room becomes a puzzle. The lamp is her one big bait: bump the table (3 hops) to walk it off the open edge, and the crash brings him. The glass is her blade, reached by **tipping the chair** (it stays whole; she lies on her side, still tied). He finds her down ("Going somewhere?"), hauls her upright, sweeps the glass he can see, checks, then the cinch duel. See `game-dev-plan.md` Next.
 
 ### Act 3 — Showpiece + Finale (Levels 11–12)
 **Setting:** Confined and personal. The villain's study (L11), then a wider room in the same building (L12). Bookshelves, a desk, framed degrees on the wall, a humidor — the *person* responsible is finally implied by the space, not just by goons offstage. No environmental hazard systems (no rising water, no electrified floors, no tilting rooms, no conveyor belts, no laser grids — all cut from scope).

@@ -5,13 +5,14 @@
 // Sampled once per frame and cached, so any number of callers can ask for "pressed this
 // frame" without one of them eating the edge.
 //
-// PAD MAP (Day 202)
-//   left stick   select bond            (LT held: move the chair instead)
+// PAD MAP (Day 202; sticks Day 251)
+//   left stick   flick L/R rocks        (LT held: move the chair instead)
+//   right stick  select bond
 //   RT           pull (struggle)
 //   LT  (hold)   move layer
 //   D-pad        untie (follow the knot)
 //   LB           hide hands / feign
-//   A            pick up / set down (Day 214) · dismiss mutter
+//   A            pick up / set down (Day 214) · dismiss mutter (bubbleMode off only)
 //   X            strike
 //   Start        restart (LevelManager, Day 214)
 //   Y            end card: open the owned channel (Day 215)
