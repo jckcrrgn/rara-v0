@@ -612,6 +612,23 @@ Free hands seen while he's watching are still the instant, heavy catch.
 and at the lean-in (`leanInStandoff` 1 m) he can tell. Free hands and mashing still read from
 the door. A stray bottle works the same way (`strayNoticeRange`, see Bottle vs. untie).
 
+**Day 254 (Jack, Dec 19): pulls under his eye.** Recording the perfect-pull GIF, Cass
+pulled a 10-Perfect streak while he leaned over her and was free seconds after he left.
+That makes him too lax. An automatic catch on any seen pull is too harsh. The middle ground:
+struggling in front of him is a risk, and the beat is how you manage it.
+
+| Under his eye | Result |
+|---|---|
+| Perfect, within `missNoticeRange` | Covert: no suspicion, `coveredPerfectGain` 0.5 of its gain (she can't put her back into it). The streak still climbs. A shimmy, not a heave (animation: next branch). |
+| Great / Good, within range | `suspicionPerGreat` 0.12 / `suspicionPerGood` 0.15. About 7 Goods = a check. |
+| Miss, any range | Her frustrated grunt; he hears it. `suspicionPerMiss` 0.35 → **0.5**: one = the tell line, two = a check. |
+| Table edge, any press | Caught, like the seen table bump (`caughtEdgeGuardLine`, Jack writes it; empty = the usual line). |
+
+Offstage: `noisePerMiss` 0.08 → **0.25** (reverses Day 206). The grunt draws him: one on top
+of steady pulling makes him call out; a second inside the alert window brings him in.
+Because a check catches only a bond past `checkEvidence`, the risk grows with her progress:
+early, a check costs a cinch; past half loose, it's a catch.
+
 ### The table edge is the shortcut (Rara Day 219–220)
 
 **Day 219: cold playtests with M.** Run 1: out in ~1 min. He read the beat at once, and

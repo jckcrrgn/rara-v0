@@ -131,6 +131,10 @@ public class BondStruggle : MonoBehaviour
 		"Great, miss or spam breaks the run. A new bout starts a new run.")]
 	public float streakStep = 0.25f;
 	public float streakCap = 2f;
+	[Tooltip("Day 254 (Jack): a Perfect is control, not force. Under his eye, up close " +
+		"(GuardController.WatchingClosely), she can't put her back into it: a Perfect does this " +
+		"fraction of its gain, and he doesn't see it. The streak still climbs.")]
+	[Range(0f, 1f)] public float coveredPerfectGain = 0.5f;
 
 	[Header("Cinch duel (Day 238, slice B)")]
 	[Tooltip("Tugs per duel. He re-ties at HIS tempo, not her beat.")]
@@ -202,10 +206,10 @@ public class BondStruggle : MonoBehaviour
 	[Header("Noise")]
 	[Tooltip("Even a clean pull makes some sound. Steady on-beat pulling never reaches the glance line.")]
 	public float noisePerPull = 0.05f;
-	[Tooltip("Day 206: 0.15 -> 0.08. A miss at tempo nearly decays out before the next beat " +
-		"(0.1/s x 0.7 s = 0.07), so honest misses don't call him. Rushing and mashing do. " +
-		"See GDD Loop-Refine, noise thresholds.")]
-	public float noisePerMiss = 0.08f;
+	[Tooltip("Day 206: 0.15 -> 0.08 (honest misses didn't call him). Day 254 (Jack): 0.25. " +
+		"A miss is her frustrated grunt, and he hears it: one on top of steady pulling crosses " +
+		"glanceNoise (he calls out); a second inside his alert window brings him in.")]
+	public float noisePerMiss = 0.25f;
 	public float noisePerSpam = 0.25f;
 	public float noiseDecay = 0.1f;
 	[Tooltip("Chair hop / turn-hop. Noise only calls him (Day 202 rev). Two quick hops peak ~0.21, " +
@@ -318,6 +322,9 @@ public class BondStruggle : MonoBehaviour
 	/// (1 = the first). Hook for her reaction (breath, smirk) and the perfect flash.</summary>
 	public System.Action<int> OnPerfectPull;
 	public PullTier LastTier { get; private set; }
+	/// <summary>Day 254: the last press was against the table edge (it reaches this bond and
+	/// she's at it). GuardController: seen = caught, any press.</summary>
+	public bool LastPullAtEdge { get; private set; }
 	/// <summary>Day 237: consecutive Perfects in this bout. 0 after anything else.</summary>
 	public int PerfectStreak { get; private set; }
 	public float StreakMult => Mathf.Min(streakCap, 1f + streakStep * Mathf.Max(0, PerfectStreak - 1));
@@ -617,7 +624,8 @@ public class BondStruggle : MonoBehaviour
 		if (Selected < 0 || !bonds[Selected].Bound) return;
 
 		// Day 220: scissors in free hands on a bond she could untie. Not a struggle: no beat.
-		if (CanCut(Selected)) { Snip(now); return; }
+		if (CanCut(Selected)) { LastPullAtEdge = false; Snip(now); return; }
+		LastPullAtEdge = EdgeEngaged(Selected);
 
 		// Presentation: she commits to a struggle, pass or fail.
 		player.NotifyStruggleAttempt();
@@ -678,6 +686,11 @@ public class BondStruggle : MonoBehaviour
 		float tierGain = LastTier == PullTier.Perfect ? perfectGain * StreakMult
 			: LastTier == PullTier.Great ? greatGain : goodGain;
 		float gain = gainPerPull * mult * tierGain / b.tightness;
+		// Day 254 (Jack): under his eye, up close, a Perfect is a shimmy, not a heave. Same
+		// timing, a fraction of the gain, and he doesn't see it (GuardController adds nothing).
+		bool covered = LastTier == PullTier.Perfect && GuardController.Instance != null
+			&& GuardController.Instance.WatchingClosely;
+		if (covered) gain *= coveredPerfectGain;
 		AddNoise(noisePerPull);
 		// On the beat = hit, even when the bond won't give (cuffs). The sound grades the
 		// timing; "needs a tool" is the mutter's job. Day 220: the edge has its own hit.
@@ -703,10 +716,18 @@ public class BondStruggle : MonoBehaviour
 		string tierText = LastTier == PullTier.Perfect
 			? (PerfectStreak > 1 ? $"PERFECT ×{StreakMult:0.##}" : "PERFECT")
 			: LastTier == PullTier.Great ? "great" : "good";
+		if (covered) tierText += " (covert)";
 		LastResult = tool != null ? $"{tierText} {accuracy:P0} · {LastBoost}" : $"{tierText} {accuracy:P0}";
 		if (Selected == WristsIndex) player.NotifyStruggleProgress();
 		OnPullResolved?.Invoke(PullKind.Hit, tool != null);
 		if (b.progress >= 1f) Freed(b);
+	}
+
+	// Day 254: is she working bond i against the table edge? Same reach rule as ToolMultFor.
+	bool EdgeEngaged(int i)
+	{
+		if (i < 0 || i >= bonds.Length) return false;
+		return bonds[i].envToolsReach && player.FindUsableEnvTool() != null;
 	}
 
 	// Day 211: would a pull on bond i be using a tool? Same reach rules as ToolMultFor, no

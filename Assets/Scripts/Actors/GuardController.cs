@@ -401,13 +401,22 @@ public class GuardController : MonoBehaviour
 	[SerializeField] private string[] calloutLines = { "Hm?", "You say something?", "Quiet in there." };
 
 	[Header("Watching — suspicion and bond check (Day 211)")]
-	[Tooltip("Suspicion from one missed pull while he's watching. 1 = he checks.")]
-	[SerializeField] private float suspicionPerMiss = 0.35f;
-	[Tooltip("Suspicion from a missed pull with a tool engaged (table edge, held blade).")]
+	[Tooltip("Suspicion from one missed pull while he's watching. 1 = he checks. Day 254 (Jack): " +
+		"0.35 -> 0.5. The miss is her grunt and he hears it, so it counts at any range " +
+		"(missNoticeRange no longer applies): one = the tell line, two = he checks.")]
+	[SerializeField] private float suspicionPerMiss = 0.5f;
+	[Tooltip("Suspicion from a missed pull with a held blade engaged. (The table edge seen = caught, Day 254.)")]
 	[SerializeField] private float suspicionPerToolMiss = 0.7f;
-	[Tooltip("Day 214: how close (metres, flat) he has to be to her to read a miss. From the " +
-		"door (~6 m) a miss looks like any other squirm; on the walk in and at the lean-in " +
-		"(leanInStandoff 1 m) he can tell. Free hands and mashing still read from the door.")]
+	[Tooltip("Day 254 (Jack): on-beat pulls show too, up close (missNoticeRange). By tier: the " +
+		"smoother the pull, the less he sees. A Perfect is covert: none, and BondStruggle " +
+		"halves its gain (coveredPerfectGain).")]
+	[SerializeField] private float suspicionPerGood = 0.15f;
+	[SerializeField] private float suspicionPerGreat = 0.12f;
+	[SerializeField] private float suspicionPerPerfect = 0f;
+	[Tooltip("Day 214: how close (metres, flat) he has to be to her to read a pull. From the " +
+		"door (~6 m) a pull looks like any other squirm; on the walk in and at the lean-in " +
+		"(leanInStandoff 1 m) he can tell. Free hands and mashing still read from the door. " +
+		"Day 254: on-beat pulls only; a miss is a grunt and he hears it anywhere.")]
 	[SerializeField] private float missNoticeRange = 2.5f;
 	[Tooltip("Suspicion at which he says the tell line, once per visit.")]
 	[SerializeField] private float suspicionTellAt = 0.5f;
@@ -446,6 +455,9 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Day 254 (Jack): he saw her bump the table (going for the lamp). Reads as an " +
 		"escape attempt: a catch. Line by Jack.")]
 	[SerializeField] private string caughtBumpGuardLine = "Whoa whoa whoa! What are you doin'? You know what? Come here.";
+	[Tooltip("Day 254: he saw her working the table edge. Jack writes it. Empty = caughtGuardLine.")]
+	[TextArea(2, 4)]
+	[SerializeField] private string caughtEdgeGuardLine = "";
 
 	[Header("Cinch duel — he re-ties (Day 240, slice B step 3)")]
 	[Tooltip("A clean check hands off to BondStruggle's duel (3 tugs she braces through) instead " +
@@ -582,6 +594,7 @@ public class GuardController : MonoBehaviour
 	private bool pendingSeen;
 	private bool pendingCheck;      // Day 211: this catch came from a bond check
 	private bool pendingBump;       // Day 254: this catch came from a table bump he saw
+	private bool pendingEdge;       // Day 254: this catch came from table-edge work he saw
 	private TableBump bumpedTable;  // ...and the lamp goes back to the middle (null: it's falling)
 	// Day 211: per-visit watch state, reset when he starts an approach.
 	private float suspicion;
@@ -612,6 +625,12 @@ public class GuardController : MonoBehaviour
 	public float GlanceNoise => glanceNoise;
 	public float InspectNoise => inspectNoise;
 	public float SeenAttention => seenAttention;
+	/// <summary>Day 254: he's looking right at her, up close (seenAttention, within
+	/// missNoticeRange). BondStruggle: a Perfect under this is covert, at reduced gain.</summary>
+	public bool WatchingClosely =>
+		struggle != null && !stoodDown && !frozen && !caughtSequenceRunning
+		&& CurrentState != GuardState.Caught && CurrentState != GuardState.Downed
+		&& attention >= seenAttention && WithinNoticeRange(out _);
 	public bool IsAlerted => Time.time < alertUntil;
 	/// <summary>Day 211: 0..1 this visit. 1 = he checks her bonds. HUD reads it.</summary>
 	public float Suspicion => suspicion;
@@ -773,35 +792,68 @@ public class GuardController : MonoBehaviour
 			|| CurrentState == GuardState.Downed) return;
 		if (attention <= 0f) return;   // not looking: noise is all he gets (Listen)
 
+		// Day 254 (Jack): working the table edge in front of him is no squirm. Like the seen
+		// table bump: an escape attempt, caught on any press.
+		if (struggle.LastPullAtEdge && attention >= seenAttention)
+		{
+			Log("Saw her working the table edge — escape attempt.");
+			pendingEdge = true;
+			TriggerCaught(false);
+			return;
+		}
+
 		switch (kind)
 		{
 			case BondStruggle.PullKind.Spam:
 				Taunt();
 				break;
 			case BondStruggle.PullKind.Miss:
-				if (guardBody != null && player != null)
-				{
-					Vector3 d = player.transform.position - guardBody.position;
-					d.y = 0f;
-					if (d.magnitude > missNoticeRange)
-					{
-						Log($"Miss at {d.magnitude:F1} m — too far to tell.");
-						break;
-					}
-				}
-				float add = (tool ? suspicionPerToolMiss : suspicionPerMiss)
-					* Mathf.Pow(warinessSuspicionMult, wariness);   // Day 240: warier = misses read faster
-				suspicion = Mathf.Min(1f, suspicion + add);
-				Log($"Miss in his sight{(tool ? " (tool)" : "")} — suspicion {suspicion:F2}" +
-					$"{(wariness > 0 ? $" (wary {wariness})" : "")}.");
-				if (suspicion >= 1f) { BeginCheck(); break; }
-				if (!tellShown && suspicion >= suspicionTellAt)
-				{
-					tellShown = true;
-					listenStatus = "suspicious";
-					SayGuard(suspicionTellLines);
-				}
+				// Day 254 (Jack): a miss is her frustrated grunt. He hears it at any range.
+				AddSuspicion(tool ? suspicionPerToolMiss : suspicionPerMiss,
+					$"Miss (her grunt){(tool ? " (tool)" : "")}");
 				break;
+			case BondStruggle.PullKind.Hit:
+				// Day 254 (Jack): on-beat pulls show too, up close, by tier.
+				if (struggle.HandsOut) break;   // a snip: hands out, and the seen-hands catch has it
+				if (attention < seenAttention) break;
+				if (!WithinNoticeRange(out float dist))
+				{
+					Log($"{struggle.LastTier} pull at {dist:F1} m — a squirm from there.");
+					break;
+				}
+				float add = struggle.LastTier == BondStruggle.PullTier.Perfect ? suspicionPerPerfect
+					: struggle.LastTier == BondStruggle.PullTier.Great ? suspicionPerGreat
+					: suspicionPerGood;
+				if (add <= 0f) { Log($"Covert Perfect at {dist:F1} m — he doesn't see it."); break; }
+				AddSuspicion(add, $"{struggle.LastTier} pull in his sight at {dist:F1} m");
+				break;
+		}
+	}
+
+	// Day 254: is he close enough to read her pulls (missNoticeRange)? No body = yes.
+	private bool WithinNoticeRange(out float dist)
+	{
+		dist = 0f;
+		if (guardBody == null || player == null) return true;
+		Vector3 d = player.transform.position - guardBody.position;
+		d.y = 0f;
+		dist = d.magnitude;
+		return dist <= missNoticeRange;
+	}
+
+	// Day 211 (factored out Day 254): suspicion builds; the tell line at suspicionTellAt,
+	// a bond check at 1. Wariness (Day 240) makes everything read faster.
+	private void AddSuspicion(float amount, string what)
+	{
+		float add = amount * Mathf.Pow(warinessSuspicionMult, wariness);
+		suspicion = Mathf.Min(1f, suspicion + add);
+		Log($"{what} — suspicion {suspicion:F2}{(wariness > 0 ? $" (wary {wariness})" : "")}.");
+		if (suspicion >= 1f) { BeginCheck(); return; }
+		if (!tellShown && suspicion >= suspicionTellAt)
+		{
+			tellShown = true;
+			listenStatus = "suspicious";
+			SayGuard(suspicionTellLines);
 		}
 	}
 
@@ -1177,6 +1229,7 @@ public class GuardController : MonoBehaviour
 	private IEnumerator TakenPhase()
 	{
 		pendingBump = false;   // Day 254: the last catch has its own lines
+		pendingEdge = false;
 		caughtSequenceRunning = true;
 		SetState(GuardState.Caught);
 		Log("=== TAKEN — last catch ===");
@@ -1550,6 +1603,8 @@ public class GuardController : MonoBehaviour
 				guardLine = caughtCheckGuardLine;
 			else if (pendingBump && !string.IsNullOrEmpty(caughtBumpGuardLine))
 				guardLine = caughtBumpGuardLine;
+			else if (pendingEdge && !string.IsNullOrEmpty(caughtEdgeGuardLine))
+				guardLine = caughtEdgeGuardLine;
 			if (lastCatch.addedBond != null && !string.IsNullOrEmpty(escalationCassieReaction))
 				cassieLine = escalationCassieReaction;
 
@@ -1560,6 +1615,7 @@ public class GuardController : MonoBehaviour
 		}
 
 		pendingBump = false;   // Day 254: read above for the line; MutateCaughtState already used it
+		pendingEdge = false;
 
 		if (MutterSystem.Instance != null)
 		{

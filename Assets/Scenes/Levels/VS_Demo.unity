@@ -5686,7 +5686,7 @@ MonoBehaviour:
   - Keep it down!
   - How are you STILL so noisy?
   - Don't make me come in there.
-  suspicionPerMiss: 0.35
+  suspicionPerMiss: 0.5
   suspicionPerToolMiss: 0.7
   missNoticeRange: 2.5
   suspicionTellAt: 0.5
@@ -7306,7 +7306,7 @@ MonoBehaviour:
   boutMode: 1
   boutTimeoutBeats: 2
   noisePerPull: 0.05
-  noisePerMiss: 0.08
+  noisePerMiss: 0.25
   noisePerSpam: 0.25
   noiseDecay: 0.1
   noisePerHop: 0.12
