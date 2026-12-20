@@ -261,6 +261,25 @@ public class CassieStruggleDriver : CassieRigLayer
 	[SerializeField] private float streakLeanRise = 0.25f;
 	[SerializeField] private float streakLeanFall = 0.6f;
 
+	[Header("Covert Perfect — the shimmy (Day 255, Jack)")]
+	[Tooltip("Under his eye, up close, a Perfect is control, not force (BondStruggle." +
+		"LastPerfectCovert): no heave. Her shoulders shimmy side to side instead. Roll (deg) on " +
+		"the spine; the chest adds 60%.")]
+	[Range(0f, 12f)]
+	[SerializeField] private float shimmyRoll = 4f;
+	[Tooltip("Side-to-side swings in one shimmy.")]
+	[Range(1, 4)]
+	[SerializeField] private int shimmyCycles = 2;
+	[Tooltip("Seconds for the whole shimmy.")]
+	[SerializeField] private float shimmyDuration = 0.35f;
+	[Tooltip("How much of the roll her head cancels, so her face stays still while her shoulders " +
+		"work. 1 = dead level.")]
+	[Range(0f, 1f)]
+	[SerializeField] private float shimmyHeadHold = 0.8f;
+	[Tooltip("While he's watching up close, the streak posture eases out: she sits up, and leans " +
+		"back in when he goes. The streak itself still counts.")]
+	[SerializeField] private bool sitUpWhenWatched = true;
+
 	[System.Serializable]
 	public struct LookPose
 	{
@@ -480,7 +499,22 @@ public class CassieStruggleDriver : CassieRigLayer
 	// Day 237: a Perfect restarts the heave envelope. _heaveT < 0 = idle.
 	private float _heaveT = -1f;
 	private float _streakLean, _streakLeanVel;
-	private void OnPerfect(int streak) => _heaveT = 0f;
+	// Day 255: a covert Perfect starts the shimmy instead. A heave already running finishes.
+	private float _shimmyT = -1f;
+	private void OnPerfect(int streak)
+	{
+		if (struggle != null && struggle.LastPerfectCovert) _shimmyT = 0f;
+		else _heaveT = 0f;
+	}
+
+	// −1..1: two side-to-side swings inside a smooth window, so it starts and ends at rest.
+	private float ShimmyWave()
+	{
+		if (_shimmyT < 0f) return 0f;
+		float u = _shimmyT / Mathf.Max(0.05f, shimmyDuration);
+		if (u >= 1f) { _shimmyT = -1f; return 0f; }
+		return Mathf.Sin(Mathf.PI * u) * Mathf.Sin(2f * Mathf.PI * shimmyCycles * u);
+	}
 
 	// 0..1..0: eased rise over heaveIn, eased fall over heaveOut.
 	private float HeaveEnvelope()
@@ -568,7 +602,10 @@ public class CassieStruggleDriver : CassieRigLayer
 			// Day 237: Perfect heave + streak posture, on the slow torso and head only.
 			if (_heaveT >= 0f) _heaveT += dt;
 			float heave = HeaveEnvelope();
-			float streakTarget = struggle.InBout
+			// Day 255: under his eye she sits up; the lean comes back when he goes.
+			bool watched = sitUpWhenWatched && GuardController.Instance != null
+				&& GuardController.Instance.WatchingClosely;
+			float streakTarget = struggle.InBout && !watched
 				? Mathf.Min(streakLeanMax, streakLeanPerPerfect * struggle.PerfectStreak) : 0f;
 			_streakLean = Mathf.SmoothDamp(_streakLean, streakTarget, ref _streakLeanVel,
 				streakTarget > _streakLean ? streakLeanRise : streakLeanFall, Mathf.Infinity, dt);
@@ -578,6 +615,16 @@ public class CassieStruggleDriver : CassieRigLayer
 				AddLocalEuler(HumanBodyBones.Spine, extraLean, 0f, 0f);
 				AddLocalEuler(HumanBodyBones.Chest, extraLean * 0.5f, 0f, 0f);
 				AddLocalEuler(HumanBodyBones.Head, heaveHeadDip * heave * _intensity, 0f, 0f);
+			}
+
+			// Day 255: the covert Perfect. Shoulders roll side to side; the head holds level.
+			if (_shimmyT >= 0f) _shimmyT += dt;
+			float shimmy = ShimmyWave() * shimmyRoll * _intensity;
+			if (Mathf.Abs(shimmy) > 0.0001f)
+			{
+				AddLocalEuler(HumanBodyBones.Spine, 0f, 0f, shimmy);
+				AddLocalEuler(HumanBodyBones.Chest, 0f, 0f, shimmy * 0.6f);
+				AddLocalEuler(HumanBodyBones.Head, 0f, 0f, -shimmy * 1.6f * shimmyHeadHold);
 			}
 			return;
 		}

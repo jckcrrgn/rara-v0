@@ -325,6 +325,9 @@ public class BondStruggle : MonoBehaviour
 	/// <summary>Day 254: the last press was against the table edge (it reaches this bond and
 	/// she's at it). GuardController: seen = caught, any press.</summary>
 	public bool LastPullAtEdge { get; private set; }
+	/// <summary>Day 255: the last Perfect was covert (under his eye, up close). Set before
+	/// OnPerfectPull fires; CassieStruggleDriver shimmies instead of heaving.</summary>
+	public bool LastPerfectCovert { get; private set; }
 	/// <summary>Day 237: consecutive Perfects in this bout. 0 after anything else.</summary>
 	public int PerfectStreak { get; private set; }
 	public float StreakMult => Mathf.Min(streakCap, 1f + streakStep * Mathf.Max(0, PerfectStreak - 1));
@@ -691,6 +694,7 @@ public class BondStruggle : MonoBehaviour
 		bool covered = LastTier == PullTier.Perfect && GuardController.Instance != null
 			&& GuardController.Instance.WatchingClosely;
 		if (covered) gain *= coveredPerfectGain;
+		LastPerfectCovert = covered;
 		AddNoise(noisePerPull);
 		// On the beat = hit, even when the bond won't give (cuffs). The sound grades the
 		// timing; "needs a tool" is the mutter's job. Day 220: the edge has its own hit.
