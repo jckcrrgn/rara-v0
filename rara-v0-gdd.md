@@ -622,7 +622,7 @@ struggling in front of him is a risk, and the beat is how you manage it.
 | Perfect, within `missNoticeRange` | Covert: no suspicion, `coveredPerfectGain` 0.5 of its gain (she can't put her back into it). The streak still climbs. A shimmy, not a heave (Day 255, `CassieStruggleDriver`: one shoulder drops with a bit of torso twist, on the sway's side so a streak alternates shoulders; head holds still; she sits up while he's close: streak lean out, struggle lean cut 6 of 10 deg). |
 | Great / Good, within range | `suspicionPerGreat` 0.12 / `suspicionPerGood` 0.15. About 7 Goods = a check. |
 | Miss, any range | Her frustrated grunt; he hears it. `suspicionPerMiss` 0.35 → **0.5**: one = the tell line, two = a check. |
-| Table edge, any press | Caught, like the seen table bump (`caughtEdgeGuardLine`, Jack's: "Where do you think you're going?"). |
+| Table edge, any press | ~~Caught, like the seen table bump.~~ Day 255 (Jack: "1-shots by enemies in games rarely feel good"): the first is a warning (`edgeWarningLine`, Jack's: "What are you up to?") and puts him at the tell. After `edgeWarnGrace` 1.5 s, the next one sends him in to check her bonds (`edgeCheckLine`, Jack's: "Where do you think you're going?"): caught if a bond is past `checkEvidence`, else the cinch duel. The warning lasts until his next check or catch, across visits. |
 
 Offstage: `noisePerMiss` 0.08 → **0.25** (reverses Day 206). The grunt draws him: one on top
 of steady pulling makes him call out; a second inside the alert window brings him in.
