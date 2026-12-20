@@ -203,6 +203,12 @@ public class ChairRestraint : RestraintBase
 		"collider puts it (the narrow box's own, about 27° at 0.5 m wide).")]
 	[SerializeField] private float tipOverAngle = 45f;
 
+	[Tooltip("Day 255: give her the old 1 m cube's resistance to spinning (inertia), whatever " +
+		"size the collider is fitted to. Same mass either way, but physics treats a narrow box " +
+		"as about 3x easier to turn, so turn-hops spun ~90° and pushes flung her. The turn, hop " +
+		"and rock impulses were all tuned on the cube.")]
+	[SerializeField] private bool keepCubeInertia = true;
+
 	[Tooltip("Plays on each rock tap. Wooden creak under load, chair-legs " +
 		"scuffing the floor. Optional — safe to leave empty.")]
 	[SerializeField] private AudioClip rockClip;
@@ -1083,7 +1089,7 @@ public class ChairRestraint : RestraintBase
 
 	public override void OnEnter(PlayerController player)
 	{
-		ApplyTipOverAngle(player);
+		ApplyChairBody(player);
 	}
 
 	public override void OnExit(PlayerController player)
@@ -1092,8 +1098,9 @@ public class ChairRestraint : RestraintBase
 		// transition needs an instant reset, that's the new restraint's
 		// OnEnter responsibility. Day 255: the centre of mass goes back to the
 		// collider's own, since tipOverAngle only means something on the chair.
-		if (tipOverAngle > 0f && player != null && player.Rb != null)
-			player.Rb.ResetCenterOfMass();
+		if (player == null || player.Rb == null) return;
+		if (tipOverAngle > 0f) player.Rb.ResetCenterOfMass();
+		if (keepCubeInertia) player.Rb.ResetInertiaTensor();
 	}
 
 	// Day 255: her body is the BoxCollider on the player root, now chair-sized (it was a
@@ -1107,11 +1114,25 @@ public class ChairRestraint : RestraintBase
 		return box != null;
 	}
 
+	// Day 255: the chair-sized box should move like the cube everything was tuned on.
+	// Centre of mass first (setting it can recompute the inertia), then the inertia.
+	private void ApplyChairBody(PlayerController player)
+	{
+		if (player == null || player.Rb == null) return;
+		ApplyTipOverAngle(player);
+		if (keepCubeInertia)
+		{
+			// A solid 1 m cube: mass × (1² + 1²) / 12 on every axis.
+			player.Rb.inertiaTensor = Vector3.one * (player.Rb.mass / 6f);
+			player.Rb.inertiaTensorRotation = Quaternion.identity;
+		}
+	}
+
 	// Day 255: lower her centre of mass so she goes over at tipOverAngle, the lean the
 	// rock was tuned for on the old cube. tan(angle) = half-width / centre-of-mass height.
 	private void ApplyTipOverAngle(PlayerController player)
 	{
-		if (tipOverAngle <= 0f || player == null || player.Rb == null) return;
+		if (tipOverAngle <= 0f) return;
 		BoxCollider box = player.GetComponent<BoxCollider>();
 		if (box == null) return;
 		float halfW = box.size.x * 0.5f;

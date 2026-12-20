@@ -9374,7 +9374,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       propertyPath: rockAngularImpulse
-      value: 0.4
+      value: 0.28
+      objectReference: {fileID: 0}
+    - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
+      propertyPath: rockLateralImpulse
+      value: 1.05
       objectReference: {fileID: 0}
     - target: {fileID: 3850851426840039189, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       propertyPath: m_Size.x
