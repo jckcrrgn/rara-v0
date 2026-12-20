@@ -455,10 +455,17 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Day 254 (Jack): he saw her bump the table (going for the lamp). Reads as an " +
 		"escape attempt: a catch. Line by Jack.")]
 	[SerializeField] private string caughtBumpGuardLine = "Whoa whoa whoa! What are you doin'? You know what? Come here.";
-	[Tooltip("Day 254 (Jack): he saw her working the table edge. An escape attempt: a catch. " +
-		"Line by Jack. Empty = caughtGuardLine.")]
-	[TextArea(2, 4)]
-	[SerializeField] private string caughtEdgeGuardLine = "Where do you think you're going?";
+
+	[Header("Table edge in his sight (Day 255, Jack)")]
+	[Tooltip("Day 255 (Jack): a 1-shot catch felt bad. The first edge struggle he sees gets " +
+		"this warning, and he's suspicious (the tell, so one miss after it = a check). Line by Jack.")]
+	[SerializeField] private string edgeWarningLine = "What are you up to?";
+	[Tooltip("Seconds after the warning before another edge pull counts as the second. Time " +
+		"to hear the line and stop (the beat is 0.7 s).")]
+	[SerializeField] private float edgeWarnGrace = 1.5f;
+	[Tooltip("The second edge struggle he sees: he says this and comes to check her bonds " +
+		"(caught if a bond is past checkEvidence, else the cinch duel). Line by Jack.")]
+	[SerializeField] private string edgeCheckLine = "Where do you think you're going?";
 
 	[Header("Cinch duel — he re-ties (Day 240, slice B step 3)")]
 	[Tooltip("A clean check hands off to BondStruggle's duel (3 tugs she braces through) instead " +
@@ -595,7 +602,8 @@ public class GuardController : MonoBehaviour
 	private bool pendingSeen;
 	private bool pendingCheck;      // Day 211: this catch came from a bond check
 	private bool pendingBump;       // Day 254: this catch came from a table bump he saw
-	private bool pendingEdge;       // Day 254: this catch came from table-edge work he saw
+	private bool edgeWarned;        // Day 255: he's warned her off the table edge (until his next check)
+	private float edgeWarnedAt;
 	private TableBump bumpedTable;  // ...and the lamp goes back to the middle (null: it's falling)
 	// Day 211: per-visit watch state, reset when he starts an approach.
 	private float suspicion;
@@ -793,13 +801,31 @@ public class GuardController : MonoBehaviour
 			|| CurrentState == GuardState.Downed) return;
 		if (attention <= 0f) return;   // not looking: noise is all he gets (Listen)
 
-		// Day 254 (Jack): working the table edge in front of him is no squirm. Like the seen
-		// table bump: an escape attempt, caught on any press.
+		// Day 254 (Jack): working the table edge in front of him is no squirm.
+		// Day 255 (Jack): but a 1-shot catch felt bad. The first one he sees is a warning;
+		// the next, once she's had edgeWarnGrace to stop, sends him in to check her bonds.
 		if (struggle.LastPullAtEdge && attention >= seenAttention)
 		{
-			Log("Saw her working the table edge — escape attempt.");
-			pendingEdge = true;
-			TriggerCaught(false);
+			if (!edgeWarned)
+			{
+				edgeWarned = true;
+				edgeWarnedAt = Time.time;
+				suspicion = Mathf.Max(suspicion, suspicionTellAt);
+				tellShown = true;
+				listenStatus = "warned you off the edge";
+				Log($"Saw her working the table edge — warning. Suspicion {suspicion:F2}.");
+				SayGuard(edgeWarningLine);
+				return;
+			}
+			if (Time.time - edgeWarnedAt < edgeWarnGrace)
+			{
+				Log("Edge pull inside the warning's grace — not the second yet.");
+				return;
+			}
+			Log("Saw her working the table edge again — coming to check her bonds.");
+			SayGuard(edgeCheckLine);
+			suspicion = 1f;
+			BeginCheck();
 			return;
 		}
 
@@ -944,6 +970,12 @@ public class GuardController : MonoBehaviour
 		MutterSystem.Instance.PlayAmbient(lines[Random.Range(0, lines.Length)], MutterSystem.Speaker.Guard);
 	}
 
+	private void SayGuard(string line)
+	{
+		if (MutterSystem.Instance == null || string.IsNullOrEmpty(line)) return;
+		MutterSystem.Instance.PlayAmbient(line, MutterSystem.Speaker.Guard);
+	}
+
 	// Taunts keep him watching. Waited on at the end of AtDoor and LeanIn.
 	private IEnumerator HoldWhileLingering()
 	{
@@ -1008,6 +1040,7 @@ public class GuardController : MonoBehaviour
 	private IEnumerator CheckBondsPhase(bool fromDoor, bool debugClean = false)
 	{
 		checkPending = false;
+		edgeWarned = false;   // Day 255: a check spends the edge warning
 		SetState(GuardState.Checking);
 
 		if (fromDoor && leanInWaypoints != null)
@@ -1181,6 +1214,7 @@ public class GuardController : MonoBehaviour
 
 		pendingSeen = seen;
 		pendingCheck = byCheck && !seen;
+		edgeWarned = false;   // Day 255: re-tied, a clean slate on the edge
 		bool taken = struggle.Catches + 1 >= struggle.maxCatches;
 		listenStatus = seen ? "SAW YOUR HANDS" : byCheck ? "FOUND LOOSE BONDS" : "CAUGHT";
 		Log($"CAUGHT ({(seen ? "seen free hands" : byCheck ? "bond check" : "other")}) " +
@@ -1230,7 +1264,6 @@ public class GuardController : MonoBehaviour
 	private IEnumerator TakenPhase()
 	{
 		pendingBump = false;   // Day 254: the last catch has its own lines
-		pendingEdge = false;
 		caughtSequenceRunning = true;
 		SetState(GuardState.Caught);
 		Log("=== TAKEN — last catch ===");
@@ -1604,8 +1637,6 @@ public class GuardController : MonoBehaviour
 				guardLine = caughtCheckGuardLine;
 			else if (pendingBump && !string.IsNullOrEmpty(caughtBumpGuardLine))
 				guardLine = caughtBumpGuardLine;
-			else if (pendingEdge && !string.IsNullOrEmpty(caughtEdgeGuardLine))
-				guardLine = caughtEdgeGuardLine;
 			if (lastCatch.addedBond != null && !string.IsNullOrEmpty(escalationCassieReaction))
 				cassieLine = escalationCassieReaction;
 
@@ -1616,7 +1647,6 @@ public class GuardController : MonoBehaviour
 		}
 
 		pendingBump = false;   // Day 254: read above for the line; MutateCaughtState already used it
-		pendingEdge = false;
 
 		if (MutterSystem.Instance != null)
 		{
