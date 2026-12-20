@@ -261,28 +261,35 @@ public class CassieStruggleDriver : CassieRigLayer
 	[SerializeField] private float streakLeanRise = 0.25f;
 	[SerializeField] private float streakLeanFall = 0.6f;
 
-	[Header("Covert Perfect — the shimmy (Day 255, Jack)")]
+	[Header("Covert Perfect — shoulder drop (Day 255, Jack)")]
 	[Tooltip("Under his eye, up close, a Perfect is control, not force (BondStruggle." +
 		"LastPerfectCovert): no heave. One shoulder drops with a bit of a torso twist, on the " +
 		"side her sway is on, so a streak alternates shoulders. Drop = chest roll (deg); the " +
 		"spine adds half.")]
-	[Range(0f, 10f)]
-	[SerializeField] private float shimmyDrop = 3f;
+	[Range(0f, 20f)]
+	[SerializeField] private float shoulderDrop = 10f;
 	[Tooltip("Torso twist (deg, spine yaw) with the drop; the chest adds half.")]
-	[Range(0f, 10f)]
-	[SerializeField] private float shimmyTwist = 3f;
+	[Range(0f, 15f)]
+	[SerializeField] private float shoulderTwist = 6f;
 	[Tooltip("Flip if the shoulder drops on the wrong side for the twist.")]
-	[SerializeField] private float shimmyDropSign = 1f;
-	[Tooltip("Seconds into the drop / back out of it (eased).")]
-	[SerializeField] private float shimmyIn = 0.12f;
-	[SerializeField] private float shimmyOut = 0.35f;
+	[SerializeField] private float shoulderDropSign = 1f;
+	[Tooltip("Seconds into the drop, held at the bottom (the strain), and back out (eased).")]
+	[SerializeField] private float shoulderIn = 0.08f;
+	[SerializeField] private float shoulderHold = 0.12f;
+	[SerializeField] private float shoulderOut = 0.3f;
 	[Tooltip("How much of the drop and twist her head cancels, so her face stays on him while " +
 		"her shoulders work. 1 = dead still.")]
 	[Range(0f, 1f)]
-	[SerializeField] private float shimmyHeadHold = 0.8f;
-	[Tooltip("While he's watching up close, the streak posture eases out: she sits up, and leans " +
-		"back in when he goes. The streak itself still counts.")]
+	[SerializeField] private float shoulderHeadHold = 0.7f;
+	[Tooltip("While he's watching up close she straightens up: the streak lean eases out and her " +
+		"struggle lean is cut by sitUpPitch. Back in when he goes. The streak itself still counts.")]
 	[SerializeField] private bool sitUpWhenWatched = true;
+	[Tooltip("Degrees of forward lean she takes back while he's watching (spine; chest adds half). " +
+		"Her struggle lean is leanPitch, so 6 of 10 leaves a little effort showing.")]
+	[Range(0f, 15f)]
+	[SerializeField] private float sitUpPitch = 6f;
+	[SerializeField] private float sitUpRise = 0.35f;
+	[SerializeField] private float sitUpFall = 0.6f;
 
 	[System.Serializable]
 	public struct LookPose
@@ -507,6 +514,7 @@ public class CassieStruggleDriver : CassieRigLayer
 	// side). A heave already running finishes.
 	private float _shimmyT = -1f;
 	private float _shimmySide = 1f;
+	private float _sitUp, _sitUpVel;   // 0..1, eased toward "he's watching"
 	private void OnPerfect(int streak)
 	{
 		if (struggle != null && struggle.LastPerfectCovert)
@@ -517,13 +525,14 @@ public class CassieStruggleDriver : CassieRigLayer
 		else _heaveT = 0f;
 	}
 
-	// 0..1..0: eased into the drop over shimmyIn, out over shimmyOut.
+	// 0..1..0: eased into the drop over shoulderIn, out over shoulderOut.
 	private float ShimmyEnvelope()
 	{
 		if (_shimmyT < 0f) return 0f;
-		float tin = Mathf.Max(0.001f, shimmyIn), tout = Mathf.Max(0.001f, shimmyOut);
+		float tin = Mathf.Max(0.001f, shoulderIn), tout = Mathf.Max(0.001f, shoulderOut);
 		if (_shimmyT < tin) return Mathf.SmoothStep(0f, 1f, _shimmyT / tin);
-		float u = (_shimmyT - tin) / tout;
+		if (_shimmyT < tin + shoulderHold) return 1f;
+		float u = (_shimmyT - tin - shoulderHold) / tout;
 		if (u >= 1f) { _shimmyT = -1f; return 0f; }
 		return Mathf.SmoothStep(1f, 0f, u);
 	}
@@ -621,6 +630,15 @@ public class CassieStruggleDriver : CassieRigLayer
 				? Mathf.Min(streakLeanMax, streakLeanPerPerfect * struggle.PerfectStreak) : 0f;
 			_streakLean = Mathf.SmoothDamp(_streakLean, streakTarget, ref _streakLeanVel,
 				streakTarget > _streakLean ? streakLeanRise : streakLeanFall, Mathf.Infinity, dt);
+			float sitTarget = watched ? 1f : 0f;
+			_sitUp = Mathf.SmoothDamp(_sitUp, sitTarget, ref _sitUpVel,
+				sitTarget > _sitUp ? sitUpRise : sitUpFall, Mathf.Infinity, dt);
+			if (_sitUp > 0.0001f)
+			{
+				float back = sitUpPitch * _sitUp * _intensity;
+				AddLocalEuler(HumanBodyBones.Spine, -back, 0f, 0f);
+				AddLocalEuler(HumanBodyBones.Chest, -back * 0.5f, 0f, 0f);
+			}
 			float extraLean = (heaveLean * heave + _streakLean) * _intensity;
 			if (extraLean > 0.0001f)
 			{
@@ -635,11 +653,11 @@ public class CassieStruggleDriver : CassieRigLayer
 			float sh = ShimmyEnvelope() * _shimmySide * _intensity;
 			if (Mathf.Abs(sh) > 0.0001f)
 			{
-				float drop = shimmyDrop * shimmyDropSign * sh;
-				float turn = shimmyTwist * sh;
+				float drop = shoulderDrop * shoulderDropSign * sh;
+				float turn = shoulderTwist * sh;
 				AddLocalEuler(HumanBodyBones.Spine, 0f, turn,        drop * 0.5f);
 				AddLocalEuler(HumanBodyBones.Chest, 0f, turn * 0.5f, drop);
-				AddLocalEuler(HumanBodyBones.Head,  0f, -turn * 1.5f * shimmyHeadHold, -drop * 1.5f * shimmyHeadHold);
+				AddLocalEuler(HumanBodyBones.Head,  0f, -turn * 1.5f * shoulderHeadHold, -drop * 1.5f * shoulderHeadHold);
 			}
 			return;
 		}
