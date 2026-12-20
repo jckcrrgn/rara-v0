@@ -263,17 +263,21 @@ public class CassieStruggleDriver : CassieRigLayer
 
 	[Header("Covert Perfect — the shimmy (Day 255, Jack)")]
 	[Tooltip("Under his eye, up close, a Perfect is control, not force (BondStruggle." +
-		"LastPerfectCovert): no heave. Her shoulders shimmy side to side instead. Roll (deg) on " +
-		"the spine; the chest adds 60%.")]
-	[Range(0f, 12f)]
-	[SerializeField] private float shimmyRoll = 4f;
-	[Tooltip("Side-to-side swings in one shimmy.")]
-	[Range(1, 4)]
-	[SerializeField] private int shimmyCycles = 2;
-	[Tooltip("Seconds for the whole shimmy.")]
-	[SerializeField] private float shimmyDuration = 0.35f;
-	[Tooltip("How much of the roll her head cancels, so her face stays still while her shoulders " +
-		"work. 1 = dead level.")]
+		"LastPerfectCovert): no heave. One shoulder drops with a bit of a torso twist, on the " +
+		"side her sway is on, so a streak alternates shoulders. Drop = chest roll (deg); the " +
+		"spine adds half.")]
+	[Range(0f, 10f)]
+	[SerializeField] private float shimmyDrop = 3f;
+	[Tooltip("Torso twist (deg, spine yaw) with the drop; the chest adds half.")]
+	[Range(0f, 10f)]
+	[SerializeField] private float shimmyTwist = 3f;
+	[Tooltip("Flip if the shoulder drops on the wrong side for the twist.")]
+	[SerializeField] private float shimmyDropSign = 1f;
+	[Tooltip("Seconds into the drop / back out of it (eased).")]
+	[SerializeField] private float shimmyIn = 0.12f;
+	[SerializeField] private float shimmyOut = 0.35f;
+	[Tooltip("How much of the drop and twist her head cancels, so her face stays on him while " +
+		"her shoulders work. 1 = dead still.")]
 	[Range(0f, 1f)]
 	[SerializeField] private float shimmyHeadHold = 0.8f;
 	[Tooltip("While he's watching up close, the streak posture eases out: she sits up, and leans " +
@@ -499,21 +503,29 @@ public class CassieStruggleDriver : CassieRigLayer
 	// Day 237: a Perfect restarts the heave envelope. _heaveT < 0 = idle.
 	private float _heaveT = -1f;
 	private float _streakLean, _streakLeanVel;
-	// Day 255: a covert Perfect starts the shimmy instead. A heave already running finishes.
+	// Day 255: a covert Perfect starts the shimmy instead (one shoulder drop, on the sway's
+	// side). A heave already running finishes.
 	private float _shimmyT = -1f;
+	private float _shimmySide = 1f;
 	private void OnPerfect(int streak)
 	{
-		if (struggle != null && struggle.LastPerfectCovert) _shimmyT = 0f;
+		if (struggle != null && struggle.LastPerfectCovert)
+		{
+			_shimmyT = 0f;
+			_shimmySide = (Mathf.RoundToInt(struggle.Beats) & 1) == 0 ? 1f : -1f;   // same side as the sway
+		}
 		else _heaveT = 0f;
 	}
 
-	// −1..1: two side-to-side swings inside a smooth window, so it starts and ends at rest.
-	private float ShimmyWave()
+	// 0..1..0: eased into the drop over shimmyIn, out over shimmyOut.
+	private float ShimmyEnvelope()
 	{
 		if (_shimmyT < 0f) return 0f;
-		float u = _shimmyT / Mathf.Max(0.05f, shimmyDuration);
+		float tin = Mathf.Max(0.001f, shimmyIn), tout = Mathf.Max(0.001f, shimmyOut);
+		if (_shimmyT < tin) return Mathf.SmoothStep(0f, 1f, _shimmyT / tin);
+		float u = (_shimmyT - tin) / tout;
 		if (u >= 1f) { _shimmyT = -1f; return 0f; }
-		return Mathf.Sin(Mathf.PI * u) * Mathf.Sin(2f * Mathf.PI * shimmyCycles * u);
+		return Mathf.SmoothStep(1f, 0f, u);
 	}
 
 	// 0..1..0: eased rise over heaveIn, eased fall over heaveOut.
@@ -617,14 +629,17 @@ public class CassieStruggleDriver : CassieRigLayer
 				AddLocalEuler(HumanBodyBones.Head, heaveHeadDip * heave * _intensity, 0f, 0f);
 			}
 
-			// Day 255: the covert Perfect. Shoulders roll side to side; the head holds level.
+			// Day 255: the covert Perfect. One shoulder drops with a bit of twist; the head
+			// holds still on him.
 			if (_shimmyT >= 0f) _shimmyT += dt;
-			float shimmy = ShimmyWave() * shimmyRoll * _intensity;
-			if (Mathf.Abs(shimmy) > 0.0001f)
+			float sh = ShimmyEnvelope() * _shimmySide * _intensity;
+			if (Mathf.Abs(sh) > 0.0001f)
 			{
-				AddLocalEuler(HumanBodyBones.Spine, 0f, 0f, shimmy);
-				AddLocalEuler(HumanBodyBones.Chest, 0f, 0f, shimmy * 0.6f);
-				AddLocalEuler(HumanBodyBones.Head, 0f, 0f, -shimmy * 1.6f * shimmyHeadHold);
+				float drop = shimmyDrop * shimmyDropSign * sh;
+				float turn = shimmyTwist * sh;
+				AddLocalEuler(HumanBodyBones.Spine, 0f, turn,        drop * 0.5f);
+				AddLocalEuler(HumanBodyBones.Chest, 0f, turn * 0.5f, drop);
+				AddLocalEuler(HumanBodyBones.Head,  0f, -turn * 1.5f * shimmyHeadHold, -drop * 1.5f * shimmyHeadHold);
 			}
 			return;
 		}
