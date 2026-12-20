@@ -9376,6 +9376,18 @@ PrefabInstance:
       propertyPath: rockAngularImpulse
       value: 0.4
       objectReference: {fileID: 0}
+    - target: {fileID: 3850851426840039189, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
+      propertyPath: m_Size.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3850851426840039189, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
+      propertyPath: m_Size.z
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 3850851426840039189, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
+      propertyPath: m_Center.z
+      value: 0.05
+      objectReference: {fileID: 0}
     - target: {fileID: 7026241982387864388, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       propertyPath: shardScatterRadius
       value: 0.8

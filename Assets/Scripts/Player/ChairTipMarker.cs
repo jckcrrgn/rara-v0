@@ -74,6 +74,23 @@ public class ChairTipMarker : MonoBehaviour
 		{
 			groundLayer = LayerMask.GetMask("Ground");
 		}
+
+		SnapToBodySide();
+	}
+
+	// Day 255: her body box is chair-sized now (it was a 1 m cube, and the markers sat
+	// just outside it at x ±0.51). Keep each marker 1 cm outside whichever side it's on,
+	// so it still touches the floor only once she's all the way over, whatever size
+	// the collider is fitted to.
+	void SnapToBodySide()
+	{
+		if (player == null || transform.parent != player.transform) return;
+		BoxCollider body = player.GetComponent<BoxCollider>();
+		if (body == null) return;
+		Vector3 p = transform.localPosition;
+		float side = p.x >= 0f ? 1f : -1f;
+		p.x = body.center.x + side * (body.size.x * 0.5f + 0.01f);
+		transform.localPosition = p;
 	}
 
 	void OnTriggerEnter(Collider other)

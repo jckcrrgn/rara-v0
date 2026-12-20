@@ -196,6 +196,13 @@ public class ChairRestraint : RestraintBase
 		"always land. Tipping takes pumping with the sway: push as she swings through upright.")]
 	[SerializeField] private float rockPushWindow = 10f;
 
+	[Tooltip("Day 255: how far she leans, in degrees, before her weight passes the chair legs " +
+		"and she goes over. Her body used to be a 1 m cube, which goes over at 45°, and the rock " +
+		"was tuned on that. The chair-sized box would go over much sooner on its own, so this " +
+		"lowers her centre of mass to keep the same lean. 0 = leave the centre of mass where the " +
+		"collider puts it (the narrow box's own, about 27° at 0.5 m wide).")]
+	[SerializeField] private float tipOverAngle = 45f;
+
 	[Tooltip("Plays on each rock tap. Wooden creak under load, chair-legs " +
 		"scuffing the floor. Optional — safe to leave empty.")]
 	[SerializeField] private AudioClip rockClip;
@@ -254,8 +261,8 @@ public class ChairRestraint : RestraintBase
 	[SerializeField] private float leanStuckStill = 0.3f;
 
 	[Tooltip("On her side, how far behind the chair her tied hands are, in metres. The " +
-		"hand anchor sits on the chair's centre line, which stays ~0.5 m up however the " +
-		"chair lands, so a tipped grab measures along the floor from this point instead.")]
+		"hand anchor sits on the chair's centre line, which stays well off the floor however " +
+		"the chair lands, so a tipped grab measures along the floor from this point instead.")]
 	[SerializeField] private float tippedHandsBehind = 0.45f;
 
 	[Header("Tipped Wiggle (Day 254)")]
@@ -1074,12 +1081,59 @@ public class ChairRestraint : RestraintBase
 		return hints;
 	}
 
+	public override void OnEnter(PlayerController player)
+	{
+		ApplyTipOverAngle(player);
+	}
+
 	public override void OnExit(PlayerController player)
 	{
-		// Nothing to clean up -- no coroutines, no persistent state. The
-		// Rigidbody's angular velocity will decay naturally; if a level
+		// The Rigidbody's angular velocity will decay naturally; if a level
 		// transition needs an instant reset, that's the new restraint's
-		// OnEnter responsibility.
+		// OnEnter responsibility. Day 255: the centre of mass goes back to the
+		// collider's own, since tipOverAngle only means something on the chair.
+		if (tipOverAngle > 0f && player != null && player.Rb != null)
+			player.Rb.ResetCenterOfMass();
+	}
+
+	// Day 255: her body is the BoxCollider on the player root, now chair-sized (it was a
+	// 1 m cube, and these checks used to assume one). Half-size and centre, in world units.
+	private static bool BodyBox(PlayerController player, out Vector3 half, out Vector3 center)
+	{
+		BoxCollider box = player.GetComponent<BoxCollider>();
+		Vector3 scale = player.transform.lossyScale;
+		half = box != null ? Vector3.Scale(box.size, scale) * 0.5f : Vector3.one * 0.5f;
+		center = box != null ? Vector3.Scale(box.center, scale) : Vector3.zero;
+		return box != null;
+	}
+
+	// Day 255: lower her centre of mass so she goes over at tipOverAngle, the lean the
+	// rock was tuned for on the old cube. tan(angle) = half-width / centre-of-mass height.
+	private void ApplyTipOverAngle(PlayerController player)
+	{
+		if (tipOverAngle <= 0f || player == null || player.Rb == null) return;
+		BoxCollider box = player.GetComponent<BoxCollider>();
+		if (box == null) return;
+		float halfW = box.size.x * 0.5f;
+		float halfH = box.size.y * 0.5f;
+		float comHeight = Mathf.Clamp(halfW / Mathf.Tan(Mathf.Clamp(tipOverAngle, 5f, 85f) * Mathf.Deg2Rad),
+			0.05f, box.size.y);
+		player.Rb.centerOfMass = box.center + Vector3.up * (comHeight - halfH);
+		Debug.Log($"[ChairRestraint] Chair body {box.size.x:F2} × {box.size.y:F2} × {box.size.z:F2} m; " +
+			$"centre of mass {comHeight:F2} m off the floor, so she goes over at {tipOverAngle:F0}°.");
+	}
+
+	// Day 255: the height for her origin that puts the bottom of her box on the floor at
+	// this rotation. On her side that's half her width, not the old cube's 0.5 m (the float).
+	private float RestingY(PlayerController player, Quaternion rot, float fallback)
+	{
+		if (float.IsNaN(uprightY)) return fallback;
+		BodyBox(player, out Vector3 h, out Vector3 c);
+		float floorY = uprightY + c.y - h.y;   // upright, the box sits on the floor
+		float below = Mathf.Abs((rot * Vector3.right).y) * h.x
+			+ Mathf.Abs((rot * Vector3.up).y) * h.y
+			+ Mathf.Abs((rot * Vector3.forward).y) * h.z;
+		return floorY - (rot * c).y + below;
 	}
 
 	public override float GetMovementModifier()
@@ -1184,7 +1238,8 @@ public class ChairRestraint : RestraintBase
 		if (body == null) return false;
 		Quaternion rot = player.transform.rotation;
 		Collider[] hers = player.GetComponentsInChildren<Collider>();
-		foreach (Collider other in Physics.OverlapBox(pos, Vector3.one * 0.5f, rot, ~0, QueryTriggerInteraction.Ignore))
+		BodyBox(player, out Vector3 half, out Vector3 center);
+		foreach (Collider other in Physics.OverlapBox(pos + rot * center, half, rot, ~0, QueryTriggerInteraction.Ignore))
 		{
 			if (System.Array.IndexOf(hers, other) >= 0) continue;
 			if (other.GetComponentInParent<Pickupable>() != null) continue;   // glass: she lies on it
@@ -1234,7 +1289,8 @@ public class ChairRestraint : RestraintBase
 
 		Quaternion rot = Quaternion.FromToRotation(t.up, side) * t.rotation;
 		Vector3 pos = t.position;
-		if (!float.IsNaN(uprightY)) pos.y = uprightY;
+		pos.y = RestingY(player, rot, pos.y);
+		BodyBox(player, out Vector3 half, out Vector3 center);
 
 		Collider body = player.GetComponent<Collider>();
 		if (body != null)
@@ -1243,7 +1299,7 @@ public class ChairRestraint : RestraintBase
 			for (int pass = 0; pass < 4; pass++)
 			{
 				bool moved = false;
-				Collider[] near = Physics.OverlapBox(pos, Vector3.one * 0.48f, rot,
+				Collider[] near = Physics.OverlapBox(pos + rot * center, half * 0.96f, rot,
 					~0, QueryTriggerInteraction.Ignore);
 				foreach (Collider other in near)
 				{
