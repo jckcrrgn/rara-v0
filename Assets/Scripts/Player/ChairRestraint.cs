@@ -1311,41 +1311,85 @@ public class ChairRestraint : RestraintBase
 		Quaternion rot = Quaternion.FromToRotation(t.up, side) * t.rotation;
 		Vector3 pos = t.position;
 		pos.y = RestingY(player, rot, pos.y);
-		BodyBox(player, out Vector3 half, out Vector3 center);
-
-		Collider body = player.GetComponent<Collider>();
-		if (body != null)
-		{
-			Collider[] hers = player.GetComponentsInChildren<Collider>();
-			for (int pass = 0; pass < 4; pass++)
-			{
-				bool moved = false;
-				Collider[] near = Physics.OverlapBox(pos + rot * center, half * 0.96f, rot,
-					~0, QueryTriggerInteraction.Ignore);
-				foreach (Collider other in near)
-				{
-					if (System.Array.IndexOf(hers, other) >= 0) continue;
-					if (other.GetComponentInParent<Pickupable>() != null) continue;   // glass, props: lie on them
-					if (!Physics.ComputePenetration(body, pos, rot,
-						other, other.transform.position, other.transform.rotation,
-						out Vector3 dir, out float dist)) continue;
-					Vector3 push = Vector3.ProjectOnPlane(dir * dist, Vector3.up);
-					if (push.sqrMagnitude < 1e-6f) continue;   // the floor: height is set already
-					pos += push * 1.02f;
-					moved = true;
-				}
-				if (!moved) break;
-			}
-		}
+		PushClear(player, ref pos, rot, null);
 
 		t.SetPositionAndRotation(pos, rot);
 		Physics.SyncTransforms();
 		Debug.Log($"[ChairRestraint] Laid down on her side at {pos}.");
 	}
 
+	// Day 251 (factored out Day 256): slide her box at pos/rot out of anything solid it
+	// overlaps, along the floor only (height is the caller's). Glass and props don't count:
+	// she lies on them. `skip` = a collider to ignore (the guard hauling her up).
+	private void PushClear(PlayerController player, ref Vector3 pos, Quaternion rot, Collider skip)
+	{
+		Collider body = player.GetComponent<Collider>();
+		if (body == null) return;
+		BodyBox(player, out Vector3 half, out Vector3 center);
+		Collider[] hers = player.GetComponentsInChildren<Collider>();
+		for (int pass = 0; pass < 4; pass++)
+		{
+			bool moved = false;
+			Collider[] near = Physics.OverlapBox(pos + rot * center, half * 0.96f, rot,
+				~0, QueryTriggerInteraction.Ignore);
+			foreach (Collider other in near)
+			{
+				if (other == skip || System.Array.IndexOf(hers, other) >= 0) continue;
+				if (other.GetComponentInParent<Pickupable>() != null) continue;   // glass, props: lie on them
+				if (!Physics.ComputePenetration(body, pos, rot,
+					other, other.transform.position, other.transform.rotation,
+					out Vector3 dir, out float dist)) continue;
+				Vector3 push;
+				if (dir.y < -0.5f && other is BoxCollider over)
+				{
+					// Day 256: something over her (the tabletop): the shortest way out is
+					// straight down, so slide her out past its nearest edge instead.
+					if (!SideEscape(over, pos + rot * center, rot, half, out push)) continue;
+				}
+				else
+				{
+					push = Vector3.ProjectOnPlane(dir * dist, Vector3.up);
+					if (push.sqrMagnitude < 1e-6f) continue;   // the floor: height is set already
+				}
+				pos += push * 1.02f;
+				moved = true;
+			}
+			if (!moved) break;
+		}
+	}
+
+	// Day 256: the flat move that takes a box (centre p, rotation rot, half-size h) clear of
+	// a yaw-only box collider overhead, past whichever of its four sides is nearest.
+	private static bool SideEscape(BoxCollider over, Vector3 p, Quaternion rot, Vector3 h, out Vector3 push)
+	{
+		push = Vector3.zero;
+		Transform o = over.transform;
+		Vector3 c = o.TransformPoint(over.center);
+		Vector3 s = Vector3.Scale(over.size, o.lossyScale) * 0.5f;
+		Vector3[] axes = { Vector3.ProjectOnPlane(o.right, Vector3.up), Vector3.ProjectOnPlane(o.forward, Vector3.up) };
+		float[] ext = { s.x, s.z };
+		float best = float.MaxValue;
+		for (int i = 0; i < 2; i++)
+		{
+			if (axes[i].sqrMagnitude < 0.25f) continue;
+			Vector3 a = axes[i].normalized;
+			float r = Mathf.Abs(Vector3.Dot(rot * Vector3.right, a)) * h.x
+				+ Mathf.Abs(Vector3.Dot(rot * Vector3.up, a)) * h.y
+				+ Mathf.Abs(Vector3.Dot(rot * Vector3.forward, a)) * h.z;
+			float d = Vector3.Dot(p - c, a);
+			float plus = ext[i] + r - d;     // along +a until her side clears its far side
+			float minus = ext[i] + r + d;    // along -a
+			if (plus < best) { best = plus; push = a * plus; }
+			if (minus < best) { best = minus; push = -a * minus; }
+		}
+		return best < float.MaxValue;
+	}
+
 	/// <summary>
 	/// Day 249: set the chair back on its feet where she lies, facing the way she was
 	/// facing. For the guard (step 2: he hauls her up). Safe to call when not tipped.
+	/// Day 256: the table has legs, so she can go down half under it. Upright she's
+	/// taller than the gap, so he drags her clear of the tabletop first.
 	/// </summary>
 	public void Upright(PlayerController player)
 	{
@@ -1355,7 +1399,13 @@ public class ChairRestraint : RestraintBase
 		float yaw = t.eulerAngles.y;
 		Vector3 pos = t.position;
 		if (!float.IsNaN(uprightY)) pos.y = uprightY;
-		t.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+		Quaternion up = Quaternion.Euler(0f, yaw, 0f);
+		Vector3 before = pos;
+		PushClear(player, ref pos, up,
+			GuardController.Instance != null ? GuardController.Instance.BodyCollider : null);
+		if ((pos - before).sqrMagnitude > 1e-6f)
+			Debug.Log($"[ChairRestraint] Dragged clear {(pos - before).magnitude:F2} m before righting her.");
+		t.SetPositionAndRotation(pos, up);
 
 		player.Rb.constraints = constraintsBeforeTip;
 		player.Rb.linearVelocity = Vector3.zero;

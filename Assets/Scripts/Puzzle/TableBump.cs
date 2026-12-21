@@ -19,6 +19,9 @@ using UnityEngine;
 ///
 /// SETUP: add to the Table (the object with the BoxCollider she hits). Lamp is found
 /// automatically (the LampSmashTrigger in the scene) unless one is assigned.
+/// Day 256: the table has legs. The Table's own BoxCollider is just the tabletop slab
+/// (its footprint is the lamp's walk; its top is where the lamp sits), so she still
+/// bumps it at hop height. Legs and the TableEdge post are child colliders.
 /// </summary>
 [RequireComponent(typeof(BoxCollider))]
 public class TableBump : MonoBehaviour
