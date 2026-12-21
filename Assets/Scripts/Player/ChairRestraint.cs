@@ -196,12 +196,12 @@ public class ChairRestraint : RestraintBase
 		"always land. Tipping takes pumping with the sway: push as she swings through upright.")]
 	[SerializeField] private float rockPushWindow = 10f;
 
-	[Tooltip("Day 255: how far she leans, in degrees, before her weight passes the chair legs " +
-		"and she goes over. Her body used to be a 1 m cube, which goes over at 45°, and the rock " +
-		"was tuned on that. The chair-sized box would go over much sooner on its own, so this " +
-		"lowers her centre of mass to keep the same lean. 0 = leave the centre of mass where the " +
-		"collider puts it (the narrow box's own, about 27° at 0.5 m wide).")]
-	[SerializeField] private float tipOverAngle = 45f;
+	[Tooltip("Day 256 (Jack): how high her centre of mass sits above the floor, in metres. " +
+		"0 = the middle of her box (0.5 m on the 1 m box), the honest weight of a woman tied " +
+		"to a chair. Higher = more top-heavy: she goes over at a smaller lean and lands harder. " +
+		"Lower = steadier and softer. Day 255 lowered it to 0.25 to keep the old cube's 45° " +
+		"lean, and she read as bottom-heavy and eased over instead of crashing.")]
+	[SerializeField] private float centreOfMassHeight = 0f;
 
 	[Tooltip("Day 255: give her the old 1 m cube's resistance to spinning (inertia), whatever " +
 		"size the collider is fitted to. Same mass either way, but physics treats a narrow box " +
@@ -1097,9 +1097,9 @@ public class ChairRestraint : RestraintBase
 		// The Rigidbody's angular velocity will decay naturally; if a level
 		// transition needs an instant reset, that's the new restraint's
 		// OnEnter responsibility. Day 255: the centre of mass goes back to the
-		// collider's own, since tipOverAngle only means something on the chair.
+		// collider's own, since centreOfMassHeight only means something on the chair.
 		if (player == null || player.Rb == null) return;
-		if (tipOverAngle > 0f) player.Rb.ResetCenterOfMass();
+		player.Rb.ResetCenterOfMass();
 		if (keepCubeInertia) player.Rb.ResetInertiaTensor();
 	}
 
@@ -1119,7 +1119,7 @@ public class ChairRestraint : RestraintBase
 	private void ApplyChairBody(PlayerController player)
 	{
 		if (player == null || player.Rb == null) return;
-		ApplyTipOverAngle(player);
+		ApplyCentreOfMass(player);
 		if (keepCubeInertia)
 		{
 			// A solid 1 m cube: mass × (1² + 1²) / 12 on every axis.
@@ -1128,20 +1128,19 @@ public class ChairRestraint : RestraintBase
 		}
 	}
 
-	// Day 255: lower her centre of mass so she goes over at tipOverAngle, the lean the
-	// rock was tuned for on the old cube. tan(angle) = half-width / centre-of-mass height.
-	private void ApplyTipOverAngle(PlayerController player)
+	// Day 256: her centre of mass at centreOfMassHeight above the floor (0 = the box's own
+	// middle). Logs the lean she goes over at: tan(angle) = half-width / height.
+	private void ApplyCentreOfMass(PlayerController player)
 	{
-		if (tipOverAngle <= 0f) return;
 		BoxCollider box = player.GetComponent<BoxCollider>();
 		if (box == null) return;
 		float halfW = box.size.x * 0.5f;
 		float halfH = box.size.y * 0.5f;
-		float comHeight = Mathf.Clamp(halfW / Mathf.Tan(Mathf.Clamp(tipOverAngle, 5f, 85f) * Mathf.Deg2Rad),
-			0.05f, box.size.y);
-		player.Rb.centerOfMass = box.center + Vector3.up * (comHeight - halfH);
+		float height = centreOfMassHeight > 0f ? Mathf.Clamp(centreOfMassHeight, 0.05f, box.size.y) : halfH;
+		player.Rb.centerOfMass = box.center + Vector3.up * (height - halfH);
+		float brink = Mathf.Atan2(halfW, height) * Mathf.Rad2Deg;
 		Debug.Log($"[ChairRestraint] Chair body {box.size.x:F2} × {box.size.y:F2} × {box.size.z:F2} m; " +
-			$"centre of mass {comHeight:F2} m off the floor, so she goes over at {tipOverAngle:F0}°.");
+			$"centre of mass {height:F2} m off the floor, so she goes over at {brink:F0}°.");
 	}
 
 	// Day 255: the height for her origin that puts the bottom of her box on the floor at
