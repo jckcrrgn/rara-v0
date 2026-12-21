@@ -618,6 +618,9 @@ public class GuardController : MonoBehaviour
 	private bool stoodDown;     // slipped-out stub: cycle stopped for good
 	private bool frozen;        // strike landed: StrikeableGuard owns the body now
 	private Collider bodyCollider;   // Day 253: his own collider, solid to her
+	/// <summary>Day 256: his body's collider (null if none). ChairRestraint.Upright ignores it:
+	/// he's the one setting her down.</summary>
+	public Collider BodyCollider => bodyCollider;
 	private bool solidPending;       // off the rope, waiting until he's clear of her
 	private string listenStatus = "";
 	// Day 240: wariness from duels. 0 = fresh; decays with time spent offstage.
