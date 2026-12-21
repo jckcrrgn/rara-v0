@@ -1358,11 +1358,18 @@ public class ChairRestraint : RestraintBase
 		t.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
 
 		player.Rb.constraints = constraintsBeforeTip;
+		// Day 256 fix: Unity freezes rotation by zeroing the inertia, and with a custom
+		// inertia (keepCubeInertia) lifting FreezeAll doesn't give it back, so she stayed
+		// unable to turn or lean: rocks only slid her. Set her body again, constraints first.
+		if (!keepCubeInertia) player.Rb.ResetInertiaTensor();
+		ApplyChairBody(player);
 		player.Rb.linearVelocity = Vector3.zero;
 		player.Rb.angularVelocity = Vector3.zero;
+		player.Rb.WakeUp();
 		isTipped = false;
 
-		Debug.Log($"[ChairRestraint] Righted at {pos}, facing {yaw:F0}°.");
+		Debug.Log($"[ChairRestraint] Righted at {pos}, facing {yaw:F0}°. " +
+			$"Inertia {player.Rb.inertiaTensor.ToString("F3")}, constraints {player.Rb.constraints}.");
 	}
 
 	[ContextMenu("Debug: Upright")]
