@@ -7061,13 +7061,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1650675363}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.027637, y: 0.960005, z: -0.278499, w: -0.008018}
-  m_LocalPosition: {x: 2.45, y: 3.03, z: 9.08282}
+  m_LocalRotation: {x: 0.2486328, y: -0.5160804, z: 0.12848818, w: 0.80952674}
+  m_LocalPosition: {x: 5.81095, y: 3.03, z: 2.48999}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 32.355, y: 180, z: -3.298}
+  m_LocalEulerAnglesHint: {x: 32.355, y: -65.993, z: -3.298}
 --- !u!1 &1651504950
 GameObject:
   m_ObjectHideFlags: 0
@@ -9915,11 +9915,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5128466075513445714, guid: 046ff1e148847414782d65dd2597ab51, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.5029602
+      value: 2.9369
       objectReference: {fileID: 0}
     - target: {fileID: 5128466075513445714, guid: 046ff1e148847414782d65dd2597ab51, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 3.00842
+      value: 0.96054
       objectReference: {fileID: 0}
     - target: {fileID: 5128466075513445714, guid: 046ff1e148847414782d65dd2597ab51, type: 3}
       propertyPath: m_LocalRotation.w
@@ -14030,9 +14030,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 794711615}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.65, y: 0, z: 0.85}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: 0.707107}
+  m_LocalPosition: {x: 4.2, y: 0, z: 0.35}
+  m_LocalScale: {x: 1, y: 0.666667, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 750904542}
@@ -14048,7 +14048,7 @@ Transform:
   - {fileID: 736357933}
   - {fileID: 769228547}
   m_Father: {fileID: 723518989}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!65 &797137267
 BoxCollider:
   m_ObjectHideFlags: 0
