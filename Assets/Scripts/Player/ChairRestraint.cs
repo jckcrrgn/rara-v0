@@ -106,7 +106,7 @@ using UnityEngine;
 /// kick disabler" — see BoundLimbs.cs and ideas.md.
 ///
 /// Bond effects:
-///   - Elbows: GetMovementModifier 0.65, GetStruggleModifier 0.5
+///   - Elbows: GetMovementModifier 0.65 (hops, scoots; the rock uses elbowsRockModifier), GetStruggleModifier 0.5
 ///     (L6 failure-loop adds this to model tighter re-binding)
 ///   - AnkledToChair: GetKickModifier 0 (legs are furniture)
 ///   - Ankles without AnkledToChair: GetKickModifier 0.7 (mermaid-kick;
@@ -189,6 +189,8 @@ public class ChairRestraint : RestraintBase
 		"rocks in sync with the chair's natural rock-back cadence builds " +
 		"toward a tip. Off-rhythm input damps the amplitude.")]
 	[SerializeField] private float rockAngularImpulse = 0.6f;
+	[Tooltip("Day 258: rock impulses are multiplied by this when her elbows are tied. 1 = elbows don't change the rock (rocking is her weight, not her arms). Hops and scoots still use the 0.65 elbows modifier.")]
+	[SerializeField] private float elbowsRockModifier = 1f;
 
 	[Tooltip("Day 252: a push the SAME way she's already leaning only lands within this many " +
 		"degrees of upright. Past it her weight is on those two legs and there's nothing to " +
@@ -586,7 +588,9 @@ public class ChairRestraint : RestraintBase
 			return false;
 		}
 
-		float mod = GetMovementModifier();
+		// Day 258: rocking is her weight, not her arms, so elbows don't weaken it the way they
+		// weaken hops (0.65 there made a tip impossible once her elbows were tied).
+		float mod = (BoundLimbs & BoundLimbs.Elbows) != 0 ? elbowsRockModifier : 1f;
 
 		// Pure lateral, no vertical. Body-relative right * direction so Shift+A
 		// pushes toward her left, Shift+D toward her right.
