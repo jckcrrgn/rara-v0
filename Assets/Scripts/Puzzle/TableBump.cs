@@ -97,9 +97,12 @@ public class TableBump : MonoBehaviour
 		for (int i = 0; i < 4; i++)
 		{
 			Vector3 d = Vector3.ProjectOnPlane(dirs[i], Vector3.up).normalized;
-			Vector3 from = centre + d * (halves[i] + 0.02f);
-			from.y = lookHeight;
-			float clear = ClearDistance(from, d, 4f);
+			// Day 258: cast from the centre, not the edge. A table flush against a wall put the
+			// edge start inside the wall, a ray never sees a collider it starts in, so the wall
+			// side read as 4 m of open floor and the lamp walked off the back. Our own legs are
+			// skipped in ClearDistance, so starting inside the table is safe.
+			Vector3 from = new Vector3(centre.x, lookHeight, centre.z);
+			float clear = Mathf.Max(0f, ClearDistance(from, d, 4f + halves[i]) - halves[i]);
 			if (clear > best) { best = clear; openDir = d; edgeFromCentre = halves[i]; }
 		}
 		Debug.Log($"[TableBump] Open side {openDir} ({best:F1} m clear). Lamp: {(lamp != null ? lamp.name : "NONE")}.");
