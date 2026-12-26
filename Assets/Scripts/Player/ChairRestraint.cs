@@ -262,8 +262,19 @@ public class ChairRestraint : RestraintBase
 		"can neither rock back nor reach the floor.")]
 	[SerializeField] private float leanStuckAngle = 15f;
 
-	[Tooltip("Day 249: seconds held past leanStuckAngle before she counts as down.")]
+	[Tooltip("Day 249: seconds held past leanStuckAngle before she counts as down, while something " +
+		"props her up (a wall, a table leg, the tabletop's edge).")]
 	[SerializeField] private float leanStuckSeconds = 0.75f;
+
+	[Tooltip("Day 261: in open floor, with nothing propping her, she only counts as stuck after this many " +
+		"seconds still past leanStuckAngle. At the balance point she's nearly still for a moment, and " +
+		"physics decides whether she goes over or rocks back. This is only for true limbo.")]
+	[SerializeField] private float leanBalanceSeconds = 2f;
+
+	[Tooltip("Day 261: when the stuck check puts her down, she falls over the way she was leaning in this " +
+		"many seconds, slow off the brink and fast at the floor, instead of snapping flat in one frame. " +
+		"The crash plays as she lands.")]
+	[SerializeField] private float fallOverSeconds = 0.4f;
 
 	[Tooltip("Day 251: she only counts as stuck while she's this still (rad/s). Propped on " +
 		"the table or a wall she can stop at a shallow angle; mid-rock she's always moving, " +
@@ -387,6 +398,8 @@ public class ChairRestraint : RestraintBase
 	private float lastWiggle = -10f;
 	private bool wiggling;
 	private float leanStuckSince = -1f;
+	private bool fallingOver;   // Day 261: mid-FallOver; no input, and Tip waits for the landing
+	private readonly HashSet<Collider> propping = new HashSet<Collider>();
 
 	/// <summary>Day 249: down on her side, still tied to the chair.</summary>
 	public bool IsTipped => isTipped;
@@ -400,6 +413,7 @@ public class ChairRestraint : RestraintBase
 	{
 		if (isBroken) return;
 		if (isTipped) { HandleTippedWiggle(player); return; }
+		if (fallingOver) return;
 
 		// Remember the seated height while she's sitting level, so Upright can put the
 		// chair back on its feet wherever she went over.
@@ -408,19 +422,27 @@ public class ChairRestraint : RestraintBase
 
 		// Day 249: propped against a wall, part-way over. Past the angle for long enough,
 		// she's down: no limbo where she can't rock back and can't reach the floor.
+		// Day 261: only quickly when something is propping her. At the balance point in open
+		// floor she's nearly still too (the top of the swing), and this used to catch her
+		// there and snap her flat (Jack, Dec 23: "a borderline comedy smash cut"). In the
+		// open, physics decides; leanBalanceSeconds only covers true limbo.
 		if (rockingEnabled && !breakOnTip)
 		{
 			float tilt = Vector3.Angle(player.transform.up, Vector3.up);
 			if (tilt > leanStuckAngle && player.Rb.angularVelocity.magnitude < leanStuckStill)
 			{
 				if (leanStuckSince < 0f) leanStuckSince = Time.time;
-				else if (Time.time - leanStuckSince >= leanStuckSeconds)
+				else
 				{
-					leanStuckSince = -1f;
-					Debug.Log($"[ChairRestraint] Stuck leaning {tilt:F0}° — counts as down.");
-					LayDown(player);
-					Tip(player);
-					return;
+					bool propped = IsPropped();
+					if (Time.time - leanStuckSince >= (propped ? leanStuckSeconds : leanBalanceSeconds))
+					{
+						leanStuckSince = -1f;
+						Debug.Log($"[ChairRestraint] Stuck leaning {tilt:F0}° " +
+							$"({(propped ? "propped up" : "balanced in the open")}): she goes over.");
+						player.StartCoroutine(FallOver(player));
+						return;
+					}
 				}
 			}
 			else leanStuckSince = -1f;
@@ -1006,6 +1028,34 @@ public class ChairRestraint : RestraintBase
 		}
 	}
 
+	// Day 261: what's propping her up right now: anything she touches that isn't under her
+	// (a wall, a table leg, the tabletop's edge). The floor (contact normal pointing up) and
+	// pickups (glass, the bottle: she lies on them) don't count.
+	private void OnCollisionStay(Collision collision)
+	{
+		Collider other = collision.collider;
+		if (other == null) return;
+		if (other.GetComponentInParent<Pickupable>() == null)
+		{
+			for (int i = 0; i < collision.contactCount; i++)
+			{
+				if (collision.GetContact(i).normal.y < 0.5f) { propping.Add(other); return; }
+			}
+		}
+		propping.Remove(other);
+	}
+
+	private void OnCollisionExit(Collision collision)
+	{
+		if (collision.collider != null) propping.Remove(collision.collider);
+	}
+
+	private bool IsPropped()
+	{
+		propping.RemoveWhere(c => c == null || !c.enabled || !c.gameObject.activeInHierarchy);
+		return propping.Count > 0;
+	}
+
 	public override float GetKickModifier()
 	{
 		// AnkledToChair: legs are furniture. Kick fully suppressed regardless
@@ -1207,7 +1257,7 @@ public class ChairRestraint : RestraintBase
 	/// </summary>
 	private void Tip(PlayerController player)
 	{
-		if (isTipped) return;
+		if (isTipped || fallingOver) return;   // Day 261: FallOver calls this as she lands
 		isTipped = true;
 
 		player.Rb.linearVelocity = Vector3.zero;
@@ -1304,23 +1354,54 @@ public class ChairRestraint : RestraintBase
 	/// <summary>
 	/// Day 251: stuck part-way over (propped on a wall). Finish the fall: put her on her
 	/// side, the way she was leaning, at floor height, then slide her out of whatever she
-	/// was propped on. Tip() freezes her where this leaves her.
+	/// was propped on. Day 261: as a visible fall, not a one-frame snap. She pivots on the
+	/// chair's bottom edge, slow off the brink and fast at the floor, and the crash (Tip)
+	/// plays as she lands.
 	/// </summary>
-	private void LayDown(PlayerController player)
+	private IEnumerator FallOver(PlayerController player)
 	{
 		Transform t = player.transform;
 		Vector3 side = Vector3.ProjectOnPlane(t.up, Vector3.up);
-		if (side.sqrMagnitude < 1e-4f) return;
+		if (side.sqrMagnitude < 1e-4f) { Tip(player); yield break; }
 		side.Normalize();
 
-		Quaternion rot = Quaternion.FromToRotation(t.up, side) * t.rotation;
-		Vector3 pos = t.position;
-		pos.y = RestingY(player, rot, pos.y);
-		PushClear(player, ref pos, rot, null);
+		fallingOver = true;
+		RigidbodyConstraints before = player.Rb.constraints;
+		player.Rb.linearVelocity = Vector3.zero;
+		player.Rb.angularVelocity = Vector3.zero;
+		player.Rb.constraints = RigidbodyConstraints.FreezeAll;
 
-		t.SetPositionAndRotation(pos, rot);
-		Physics.SyncTransforms();
-		Debug.Log($"[ChairRestraint] Laid down on her side at {pos}.");
+		Quaternion startRot = t.rotation;
+		Vector3 startPos = t.position;
+		Quaternion turn = Quaternion.FromToRotation(t.up, side);
+		Quaternion endRot = turn * startRot;
+		Vector3 endPos = startPos;
+		endPos.y = RestingY(player, endRot, startPos.y);
+		PushClear(player, ref endPos, endRot, null);
+
+		// The edge she goes over on: the bottom of her box, on the side she leans to. The
+		// arc around it ends a little off the resting spot (or inside a wall she was propped
+		// on), so that difference is folded in along the way.
+		BodyBox(player, out Vector3 half, out Vector3 center);
+		float sx = Vector3.Dot(t.right, side) >= 0f ? 1f : -1f;
+		Vector3 pivot = startPos + startRot * (center + new Vector3(sx * half.x, -half.y, 0f));
+		Vector3 arcEnd = pivot + turn * (startPos - pivot);
+
+		float k = 0f;
+		while (k < 1f)
+		{
+			k = fallOverSeconds > 0f ? Mathf.Min(1f, k + Time.deltaTime / fallOverSeconds) : 1f;
+			float e = k * k;   // slow off the brink, fast at the floor, like a real fall
+			Quaternion r = Quaternion.Slerp(Quaternion.identity, turn, e);
+			t.SetPositionAndRotation(pivot + r * (startPos - pivot) + (endPos - arcEnd) * e, r * startRot);
+			Physics.SyncTransforms();
+			if (k < 1f) yield return null;
+		}
+
+		player.Rb.constraints = before;
+		fallingOver = false;
+		Debug.Log($"[ChairRestraint] Fell over onto her side at {endPos} in {fallOverSeconds:F2} s.");
+		Tip(player);
 	}
 
 	// Day 251 (factored out Day 256): slide her box at pos/rot out of anything solid it
