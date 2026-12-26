@@ -191,8 +191,10 @@ public class ChairRestraint : RestraintBase
 	[SerializeField] private float rockAngularImpulse = 0.6f;
 	[Tooltip("Day 258: rock impulses are multiplied by this when her elbows are tied. Jack's rule: the more " +
 		"she's tied, the more restricted she is, but a tip must stay possible. 0.65 (the hop modifier) made " +
-		"tipping impossible; 1 felt no harder than untied. Lower = harder. Tune by feel.")]
-	[SerializeField] private float elbowsRockModifier = 0.8f;
+		"tipping impossible; 1 felt no harder than untied. Lower = harder. Tune by feel. Day 261: 0.8 was " +
+		"tuned while the stuck-leaning net was finishing near-tips for her; without it 0.8 was too hard, " +
+		"and Jack set 0.9.")]
+	[SerializeField] private float elbowsRockModifier = 0.9f;
 
 	[Tooltip("Day 252: a push the SAME way she's already leaning only lands within this many " +
 		"degrees of upright. Past it her weight is on those two legs and there's nothing to " +
