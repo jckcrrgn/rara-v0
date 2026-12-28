@@ -20,27 +20,34 @@ using UnityEngine;
 ///   catches          some ties only go on from a catch number (fromCatch): above her knees and
 ///                    under her bust on the first, below her knees and over her bust on the second.
 ///
-/// Purely visual: it reads BondStruggle and CassieHandsDriver and writes to neither, so no
-/// gameplay value changes. The hands still reach for CassieHandsDriver's knot.
+/// Purely visual: it reads BondStruggle and her bones and writes to neither, so no gameplay value
+/// changes. Her hands still reach for CassieHandsDriver's knot point.
 ///
 /// Shapes:
-///   Bundle   turns around both limbs together, cinches between them, ends running over the
-///            turns into a knot, two tails (wrists, ankles, knees).
+///   Bundle   turns around both limbs together, cinched between them, the knot and its two tails
+///            on the cinch (ankles, knees).
+///   Lash     for limbs that cross: turns around the crossing both ways (her wrists).
 ///   Pair     a loop around each limb, joined by two strands across her back (elbows).
 ///   Band     turns around her chest and both upper arms, knot at her back (chest wraps).
 ///
-/// The gag is a cloth cleave gag on her Head bone: between her lips, along her cheeks, knotted
+/// Fit (Jack, Dec 27): "rounded and snug". Her body is boxy, so the rope doesn't trace it. Every
+/// turn follows a rounded version of what it goes around, her corners pressing a little way into
+/// the rope, so she reads as rounder than her mesh is.
+///
+/// Which way each part of her faces comes from the avatar's rest pose (PartFrame), not from where
+/// her knees point: her legs swing about 23 degrees off her chest in the chair, and her head turns
+/// up to 45 more. So knots stay put when she tips over, and the gag turns with her head.
+///
+/// The gag is a cloth cleave gag: pinched between her teeth, opening out over her cheeks, knotted
 /// at the back of her head. It's on the whole time (she's gagged for the whole demo).
 ///
 /// Everything is built in world space on its own object at the scene root ("Rope (Wrists)",
 /// "Gag", "Dropped rope (Ankles)", Play mode only). The Day 154 Rope_Wrists pieces' renderers
 /// are switched off at Start while hideOldRopes is on; nothing is deleted.
 ///
-/// Sizes come from Cassie_D136.fbx, her model in VS_Demo: forearm 0.029 x 0.028 half at the
-/// wrist (corners 0.041), shin 0.041 x 0.048, thigh 0.049 x 0.052 a hand above the knee, torso
-/// 0.086 half-wide under the bust, head 0.055 half-wide at the mouth with the lips 0.117 in
-/// front of the Head bone. The rope is 1.5 cm across because real 6-8 mm rope is 2-3 pixels at
-/// VS_Demo's camera.
+/// Sizes come from Cassie_D136.fbx, her model in VS_Demo, cut where each rope sits in the pose the
+/// scene gives her. Her avatar has no Chest bone mapped, so chest wraps measure from her Spine.
+/// The rope is 1.5 cm across because real 6-8 mm rope is 2-3 pixels at VS_Demo's camera.
 /// </summary>
 [DefaultExecutionOrder(10000)]   // after CassieRig.LateUpdate (order 0) has written the pose
 public class BondRopes : MonoBehaviour
@@ -50,6 +57,7 @@ public class BondRopes : MonoBehaviour
 		Bundle,   // both limbs inside the same turns, cinch between them
 		Pair,     // a loop on each limb, a span between them
 		Band,     // around her chest and both upper arms
+		Lash,     // crossed limbs: turns around the crossing both ways
 	}
 
 	[System.Serializable]
@@ -61,22 +69,21 @@ public class BondRopes : MonoBehaviour
 		[Tooltip("Only on once he's caught her this many times (1 = from his first catch). 0 = whenever the bond is on.")]
 		public int fromCatch;
 		public TieShape shape = TieShape.Bundle;
-		[Tooltip("Bundle / Pair: the joint each side of the rope sits near (wrist = Hand, ankle = Foot, " +
-			"elbow = LowerArm, knee = LowerLeg). Band: the shoulders (UpperArm).")]
+		[Tooltip("The joint each side of the rope sits near (wrist = Hand, ankle = Foot, elbow = LowerArm, " +
+			"knee = LowerLeg). Band: the shoulders (UpperArm).")]
 		public HumanBodyBones jointA = HumanBodyBones.LeftHand;
 		public HumanBodyBones jointB = HumanBodyBones.RightHand;
-		[Tooltip("Bundle / Pair: the other end of that limb; the rope sits upLimb from the joint toward it. " +
-			"Band: the elbows (LowerArm).")]
+		[Tooltip("The other end of that limb; the rope sits upLimb from the joint toward it. Band: the elbows (LowerArm).")]
 		public HumanBodyBones aboveA = HumanBodyBones.LeftLowerArm;
 		public HumanBodyBones aboveB = HumanBodyBones.RightLowerArm;
-		[Tooltip("How far along the limb from the joint the rope sits (m).")]
+		[Tooltip("How far along the limb from the joint the rope sits (m). Lash: only if the limbs don't cross.")]
 		public float upLimb = 0.03f;
-		[Tooltip("The limb's radius where the rope sits (m). Band: her upper arms.")]
-		public float limbRadius = 0.042f;
-		[Tooltip("Bundle: the limb's flat sides where the rope sits, half-width across her and half-depth (m). " +
-			"Zero = round (limbRadius).")]
-		public Vector2 limbBox;
-		[Tooltip("Turns of rope at tightness 1. Pair: turns on each limb.")]
+		[Tooltip("Corners of the limb where the rope sits, as modelled (m), going round: x = away from her other " +
+			"limb, y = to its front, from the bone. Band: her upper arms. Pair doesn't use it.")]
+		public Vector2[] limbOutline = Box(0.028f, 0.028f);
+		[Tooltip("Pair: the radius of the loop around each limb, inside the rope (m).")]
+		public float limbRadius = 0.05f;
+		[Tooltip("Turns of rope at tightness 1. Pair: turns on each limb. Lash: both ways together.")]
 		public int turns = 4;
 		[Tooltip("Most turns a re-tie adds (one per tightnessPerTurn of tightness).")]
 		public int maxExtraTurns = 3;
@@ -84,26 +91,29 @@ public class BondRopes : MonoBehaviour
 		public int cinches = 2;
 		[Tooltip("Length of the two tails hanging from the knot when tight (m).")]
 		public float tail = 0.045f;
-		[Tooltip("The knot sits where her hands reach for it (wrists, ankles). Off = on Knot Side.")]
-		public bool knotAtHands = true;
-		[Tooltip("With Knot At Hands off: the side the knot sits on, in her facing frame (x right, y up, z forward).")]
-		public Vector3 knotSide = Vector3.up;
+		[Tooltip("The side the knot sits on, seen from that part of her: x = her right, z = its front (top of " +
+			"her thighs, front of her shins, her chest).")]
+		public Vector3 knotSide = Vector3.forward;
 		[Tooltip("Loose turns slide toward the joint (off her hands / feet). Off = away from it (down her shins).")]
 		public bool slideToJoint = true;
 		[Tooltip("The tails lie along the limb instead of hanging (a knot on top of her thighs).")]
 		public bool tailsAlongLimb;
-		[Tooltip("Nudge the whole tie in her facing frame (x right, y up, z forward), m.")]
+		[Tooltip("Nudge the whole tie (x her right, y up her body, z its front), m.")]
 		public Vector3 offset;
 
 		[Header("Band only")]
-		[Tooltip("Height above her Chest bone, along her spine (m).")]
+		[Tooltip("Height above her Spine bone, along her back (m).")]
 		public float bandHeight;
-		[Tooltip("Her torso where the band sits, measured from her spine's line (m).")]
-		public float torsoHalfWidth = 0.086f;
-		public float torsoFront = 0.088f;
-		[Tooltip("How far forward her front is at the sides of her torso (m). Under her front for a rounded chest.")]
-		public float torsoFrontAtSides = 0.088f;
-		public float torsoBack = 0.034f;
+		[Tooltip("Her torso where the band sits, measured from her spine (m). The band rounds it off, so the " +
+			"half-width is a little more than her mesh.")]
+		public float torsoHalfWidth = 0.121f;
+		public float torsoFront = 0.1f;
+		public float torsoBack = 0.07f;
+		[Tooltip("How far her torso sits to her right of her chest bone there (m). Her legs swing to one side in " +
+			"the chair, and her skin follows them a little way up.")]
+		public float torsoShift = 0.008f;
+		[Tooltip("How much further out her chest comes per metre going up there: + under her bust, - over it.")]
+		public float torsoSlope;
 	}
 
 	[Header("Sources")]
@@ -111,55 +121,57 @@ public class BondRopes : MonoBehaviour
 	[SerializeField] private BondStruggle struggle;
 	[Tooltip("Cassie's Humanoid Animator. Empty = found under this object, then via CassieRig.")]
 	[SerializeField] private Animator rig;
-	[Tooltip("For where each knot goes: the hands reach for its knot. Empty = found in the scene; " +
-		"none = the knot sits on top of the turns.")]
-	[SerializeField] private CassieHandsDriver hands;
 
 	[Header("Ties")]
-	public Tie[] ropeTies =
+	public Tie[] ropeTies = DefaultTies();
+
+	static Tie[] DefaultTies() => new[]
 	{
-		new Tie { bond = "Wrists", shape = TieShape.Bundle,
+		// Her wrists cross behind her.
+		new Tie { bond = "Wrists", shape = TieShape.Lash,
 			jointA = HumanBodyBones.LeftHand, jointB = HumanBodyBones.RightHand,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
-			upLimb = 0.03f, limbRadius = 0.042f, turns = 4, cinches = 2, tail = 0.045f },
+			upLimb = 0.03f, limbOutline = Box(0.028f, 0.028f), turns = 4, cinches = 0, tail = 0.045f,
+			knotSide = Vector3.back },
 		new Tie { bond = "Ankles", shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftFoot, jointB = HumanBodyBones.RightFoot,
 			aboveA = HumanBodyBones.LeftLowerLeg, aboveB = HumanBodyBones.RightLowerLeg,
-			upLimb = 0.06f, limbRadius = 0.063f, limbBox = new Vector2(0.041f, 0.048f),
-			turns = 4, cinches = 2, tail = 0.05f },
+			upLimb = 0.06f, limbOutline = Box(0.0405f, 0.0475f), turns = 4, cinches = 2, tail = 0.05f },
 		new Tie { bond = "Elbows", shape = TieShape.Pair,
 			jointA = HumanBodyBones.LeftLowerArm, jointB = HumanBodyBones.RightLowerArm,
 			aboveA = HumanBodyBones.LeftUpperArm, aboveB = HumanBodyBones.RightUpperArm,
-			upLimb = 0.04f, limbRadius = 0.052f, turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f },
+			upLimb = 0.04f, limbOutline = Box(0.037f, 0.037f), limbRadius = 0.048f,
+			turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f, knotSide = Vector3.back },
 		// Jack, Dec 27: a couple of wraps under her bust with the elbows, a couple over it on the
-		// second catch; above her knees on the first catch, below them on the second.
+		// second catch (0.16 and 0.24 up her spine are his numbers); above her knees on the first
+		// catch, below them on the second.
 		new Tie { bond = "Elbows", shape = TieShape.Band,
 			jointA = HumanBodyBones.LeftUpperArm, jointB = HumanBodyBones.RightUpperArm,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
-			limbRadius = 0.045f, turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f,
-			knotAtHands = false, knotSide = new Vector3(0f, 0f, -1f),
-			bandHeight = 0.017f, torsoHalfWidth = 0.086f, torsoFront = 0.088f, torsoFrontAtSides = 0.088f,
-			torsoBack = 0.034f },
+			limbOutline = Box(0.037f, 0.037f), turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f,
+			knotSide = Vector3.back,
+			bandHeight = 0.16f, torsoHalfWidth = 0.119f, torsoFront = 0.0965f, torsoBack = 0.07f, torsoSlope = 1f },
 		new Tie { bond = "Elbows", fromCatch = 2, shape = TieShape.Band,
 			jointA = HumanBodyBones.LeftUpperArm, jointB = HumanBodyBones.RightUpperArm,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
-			limbRadius = 0.05f, turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f,
-			knotAtHands = false, knotSide = new Vector3(0f, 0f, -1f),
-			bandHeight = 0.124f, torsoHalfWidth = 0.15f, torsoFront = 0.095f, torsoFrontAtSides = 0.08f,
-			torsoBack = 0.065f },
+			limbOutline = Box(0.037f, 0.037f), turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f,
+			knotSide = Vector3.back,
+			bandHeight = 0.24f, torsoHalfWidth = 0.164f, torsoFront = 0.108f, torsoBack = 0.085f, torsoSlope = -0.7f },
 		new Tie { bond = "Ankles", fromCatch = 1, shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftUpperLeg, aboveB = HumanBodyBones.RightUpperLeg,
-			upLimb = 0.07f, limbRadius = 0.075f, limbBox = new Vector2(0.049f, 0.052f),
-			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f,
-			knotAtHands = false, knotSide = Vector3.up, tailsAlongLimb = true },
+			upLimb = 0.085f, limbOutline = new[] { new Vector2(-0.052f, 0.059f), new Vector2(0.04f, 0.059f),
+					new Vector2(0.029f, -0.042f), new Vector2(-0.051f, -0.048f) },
+			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, tailsAlongLimb = true },
 		new Tie { bond = "Ankles", fromCatch = 2, shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftFoot, aboveB = HumanBodyBones.RightFoot,
-			upLimb = 0.07f, limbRadius = 0.064f, limbBox = new Vector2(0.041f, 0.048f),
-			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f,
-			knotAtHands = false, knotSide = Vector3.forward, slideToJoint = false },
+			upLimb = 0.07f, limbOutline = Box(0.0405f, 0.0475f),
+			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, slideToJoint = false },
 	};
+
+	static Vector2[] Box(float x, float y) =>
+		new[] { new Vector2(-x, -y), new Vector2(x, -y), new Vector2(x, y), new Vector2(-x, y) };
 
 	[Header("Rope")]
 	[Tooltip("Mat_Rope_Cel, the room's rope (thin outline already).")]
@@ -168,9 +180,16 @@ public class BondRopes : MonoBehaviour
 	public float ropeRadius = 0.0075f;
 	[Range(3, 12)] public int sides = 6;
 	[Range(8, 64)] public int samplesPerTurn = 28;
-	[Tooltip("Corner rounding on box limbs and on her torso and head outlines (m), so the rope bends round " +
-		"a corner instead of folding.")]
-	public float cornerRound = 0.006f;
+
+	[Header("Fit")]
+	[Tooltip("Her boxy limbs are rounded off to this radius under the rope (m). Bigger = rounder.")]
+	public float limbRound = 0.024f;
+	[Tooltip("The furthest her corners may press into the rope (m). Past half the rope, they show between the turns.")]
+	public float cornerPress = 0.007f;
+	[Tooltip("How round the chest wraps take her torso: 2 = an oval, higher = boxier.")]
+	[Range(2f, 8f)] public float torsoRoundness = 3f;
+	[Tooltip("Two limbs in one bundle: 0 = the rope pulls straight across the gap between them, 1 = one oval around both.")]
+	[Range(0f, 1f)] public float bundleOval = 0.5f;
 
 	[Header("Neat to loose (her progress since he last tied it, 0 to 1)")]
 	[Tooltip("How that progress maps to looseness. Under 1 shows early work sooner.")]
@@ -196,7 +215,7 @@ public class BondRopes : MonoBehaviour
 
 	[Header("Elbows (Pair)")]
 	[Tooltip("The span between the elbows stays at least this far behind her spine bone (m).")]
-	public float spanClearance = 0.14f;
+	public float spanClearance = 0.09f;
 
 	[Header("Dropped rope")]
 	[Tooltip("Played as each piece hits the floor. Empty = Resources/BondRopes/ropeDrop, a stand-in for the SFX pass.")]
@@ -214,24 +233,30 @@ public class BondRopes : MonoBehaviour
 	public bool gag = true;
 	[Tooltip("Cloth colour. The material is a copy of the rope's, recoloured.")]
 	public Color gagColor = new Color(0.93f, 0.91f, 0.86f);
-	[Tooltip("Cloth radius (m). 0.009 = 1.8 cm thick.")]
-	public float gagRadius = 0.009f;
+	[Tooltip("How wide the cloth is on her cheeks (m).")]
+	public float gagWidth = 0.037f;
+	[Tooltip("How narrow it gets between her teeth (m). This is what says she's biting down on it.")]
+	public float gagPinch = 0.01f;
+	[Tooltip("How thick it is on her cheeks (m). Between her teeth it bunches up thicker.")]
+	public float gagThickness = 0.008f;
+	[Tooltip("Half-width of her mouth: the pinched part (m).")]
+	public float gagMouthHalfWidth = 0.017f;
+	[Tooltip("How far past the corners of her mouth it takes to open out to full width (m).")]
+	public float gagFlare = 0.024f;
+	[Tooltip("How deep it sits between her teeth (m).")]
+	public float gagBite = 0.008f;
 	[Tooltip("Mouth height above her Head bone (m).")]
-	public float gagHeight = 0.034f;
+	public float gagHeight = 0.029f;
 	[Tooltip("How much higher the knot sits at the back of her head than her mouth (m).")]
 	public float gagRise = 0.022f;
-	[Tooltip("How deep the cloth sits between her lips (m).")]
-	public float gagBite = 0.007f;
-	[Tooltip("Half-width of her mouth, where the cloth sinks in (m).")]
-	public float gagMouthHalfWidth = 0.022f;
-	[Tooltip("How round the cloth takes the corners of her face's outline (m). Under the cloth's own\nthickness, it creases at the corners of her mouth.")]
-	public float gagRound = 0.013f;
-	[Tooltip("How hard it presses into her cheeks: 1 = resting on them, 0 = sunk to its middle.")]
-	[Range(0f, 1.2f)] public float gagPress = 0.8f;
+	[Tooltip("Depth of the folds running along the cloth (m). 0 = smooth.")]
+	public float gagFolds = 0.0012f;
+	[Tooltip("Length of the two ends at the back of her head (m).")]
+	public float gagTail = 0.09f;
+	[Tooltip("Lifts the whole gag off her head (m). For checking its fit; 0 to play.")]
+	public float gagLift;
 	[Tooltip("Scale her head's shape at the mouth: x across, y front to back.")]
 	public Vector2 gagHeadScale = Vector2.one;
-	[Tooltip("Length of the two tails at the back of her head (m).")]
-	public float gagTail = 0.085f;
 	[Tooltip("Tip the whole gag around her ear-to-ear axis (degrees, + = front down).")]
 	public float gagPitch;
 	[Tooltip("Nudge in her head's frame (x right, y up, z forward), m.")]
@@ -241,6 +266,27 @@ public class BondRopes : MonoBehaviour
 	[Tooltip("The Day 154 Rope_Wrists pieces. Their renderers go off at Start while hideOldRopes is on.")]
 	[SerializeField] private GameObject[] oldRopes;
 	[SerializeField] private bool hideOldRopes = true;
+
+	/// Bump this whenever the defaults above change, once Jack's own saved numbers are folded in. A
+	/// scene saved with an older set keeps its old numbers otherwise, and the new ones never show.
+	const int Tuning = 3;
+	[SerializeField, HideInInspector] private int tuning;   // 0 in a scene saved before this existed
+
+	void OnValidate() => Retune();
+
+	void Retune()
+	{
+		if (tuning == Tuning) return;
+		tuning = Tuning;
+		ropeTies = DefaultTies();
+		limbRound = 0.024f; cornerPress = 0.007f; torsoRoundness = 3f; bundleOval = 0.5f;
+		spanClearance = 0.09f;
+		gagWidth = 0.037f; gagPinch = 0.01f; gagThickness = 0.008f; gagMouthHalfWidth = 0.017f;
+		gagFlare = 0.024f; gagBite = 0.008f; gagHeight = 0.029f; gagRise = 0.022f; gagFolds = 0.0012f;
+		gagTail = 0.09f; gagLift = 0f; gagHeadScale = Vector2.one; gagPitch = 0f; gagOffset = Vector3.zero;
+	}
+
+	void Awake() => Retune();
 
 	// ---------------------------------------------------------------------------------------
 
@@ -301,17 +347,24 @@ public class BondRopes : MonoBehaviour
 	const int Seeds = 64;
 	Live[] live;
 	Live gagLive;
-	bool gagFrame;
-	Quaternion gagLocal = Quaternion.identity;
 	Vector2[] gagShape;
 	readonly List<Drop> drops = new List<Drop>();
 	readonly List<Vector3> pts = new List<Vector3>();
 	readonly List<Vector3> dropPts = new List<Vector3>();
 	readonly List<Vector3> pts2 = new List<Vector3>();
-	readonly Vector2[] torsoPoly = new Vector2[6];
-	readonly Vector2[] torsoInset = new Vector2[6];
-	float torsoRound;
+	Vector2[] limbInset = new Vector2[0], cutA = new Vector2[0], cutB = new Vector2[0];
+	Vector2[] boxA = new Vector2[0], boxB = new Vector2[0];
+	float round;
+	Oval torso;
+	readonly Vector2[] rawP = new Vector2[Normals + 1], rawN = new Vector2[Normals + 1];
+	readonly float[] rawAt = new float[Normals + 1];
+	readonly Ring ringLo = new Ring(), ringHi = new Ring(), gagRing = new Ring();
+	readonly List<Vector3> clothOut = new List<Vector3>(), clothWide = new List<Vector3>();
+	readonly List<Vector2> clothHalf = new List<Vector2>();
+	readonly List<float> clothFold = new List<float>();
 	Vector2[] gagScaled, gagInset;
+	readonly Dictionary<Transform, Quaternion> fromRest = new Dictionary<Transform, Quaternion>();
+	bool warnedFrame;
 	bool[] wasBound;
 	float[] neatAt;   // per bond: her progress when he last tied it
 	int lastCatches;
@@ -330,7 +383,6 @@ public class BondRopes : MonoBehaviour
 	{
 		if (struggle == null) struggle = GetComponent<BondStruggle>();
 		if (struggle == null) struggle = FindFirstObjectByType<BondStruggle>();
-		if (hands == null) hands = FindFirstObjectByType<CassieHandsDriver>();
 		ResolveRig();
 		if (floorMask.value == 0) floorMask = LayerMask.GetMask("Ground");
 		if (dropClip == null) dropClip = Resources.Load<AudioClip>("BondRopes/ropeDrop");
@@ -417,9 +469,7 @@ public class BondRopes : MonoBehaviour
 		if (rig == null) ResolveRig();
 		if (rig == null) return;
 
-		bool facing = Facing(out Vector3 right, out Vector3 up, out Vector3 fwd);
 		float dt = Time.deltaTime;
-
 		TrackBonds();
 
 		for (int i = 0; i < live.Length; i++)
@@ -441,13 +491,13 @@ public class BondRopes : MonoBehaviour
 			int extra = Mathf.Clamp(Mathf.RoundToInt((b.tightness - 1f) / Mathf.Max(0.01f, tightnessPerTurn)),
 				0, Mathf.Max(0, t.maxExtraTurns));
 			int turns = Mathf.Clamp(t.turns + extra, 1, Seeds - 2);
-			bool ok = Build(L, t, Mathf.Clamp01(L.loose), turns, facing, right, up, fwd);
+			bool ok = Build(L, t, Mathf.Clamp01(L.loose), turns);
 			L.mr.enabled = ok;
 			L.shown = ok;
 		}
 
 		UpdateDrops(dt);
-		UpdateGag(facing, up, fwd);
+		UpdateGag();
 	}
 
 	void Hide(Live L)
@@ -777,158 +827,227 @@ public class BondRopes : MonoBehaviour
 	}
 
 	// ---------------------------------------------------------------------------------------
+	// Which way each part of her faces
+
+	/// D136's Head bone is turned this far about its own length in the rest pose (degrees). Only
+	/// used if the avatar's rest pose can't be read.
+	const float HeadTurn = 4.54f;
+
+	/// <summary>The frame of the part of her that this bone moves: forward is the way that part
+	/// faces, right is her right, up is up her body, as she stands in her rest pose. It comes from
+	/// the avatar, so it holds in any pose: seated, turned, or tipped over on the floor.</summary>
+	bool PartFrame(Transform bone, out Quaternion frame)
+	{
+		frame = Quaternion.identity;
+		if (bone == null) return false;
+		if (!fromRest.TryGetValue(bone, out Quaternion undo))
+		{
+			SkeletonBone[] rest = rig.avatar != null ? rig.avatar.humanDescription.skeleton : null;
+			Quaternion q = Quaternion.identity;
+			bool found = rest != null && rest.Length > 0;
+			Transform t = bone;
+			while (found && t != rig.transform)
+			{
+				int k = -1;
+				if (t != null)
+					for (int i = 0; i < rest.Length && k < 0; i++)
+						if (rest[i].name == t.name) k = i;
+				found = k >= 0;
+				if (!found) break;
+				q = rest[k].rotation * q;
+				t = t.parent;
+			}
+			undo = found ? Quaternion.Inverse(q) : new Quaternion(0f, 0f, 0f, 0f);
+			fromRest[bone] = undo;
+			if (!found && !warnedFrame)
+			{
+				warnedFrame = true;
+				Debug.LogWarning("[BondRopes] Can't read " + bone.name + " in the avatar's rest pose. Ropes and " +
+					"gag fall back to her shoulders, her hips and a fixed head angle.");
+			}
+		}
+		if (undo.x * undo.x + undo.y * undo.y + undo.z * undo.z + undo.w * undo.w < 0.5f) return false;
+		frame = bone.rotation * undo;
+		return true;
+	}
+
+	/// <summary>Her chest's own right, up and front, from the bone her neck grows out of (her avatar
+	/// doesn't map a Chest). `at` is the point `height` up her back from the Spine bone.</summary>
+	bool TorsoFrame(float height, out Vector3 at, out Vector3 right, out Vector3 up, out Vector3 fwd)
+	{
+		at = right = up = fwd = Vector3.zero;
+		Transform neck = rig.GetBoneTransform(HumanBodyBones.Neck);
+		Transform spine = rig.GetBoneTransform(HumanBodyBones.Spine);
+		if (neck == null || spine == null) return false;
+		Transform chest = neck.parent != null ? neck.parent : spine;
+		if (PartFrame(chest, out Quaternion q))
+		{
+			right = q * Vector3.right;
+			up = q * Vector3.up;
+			fwd = q * Vector3.forward;
+			at = chest.position + up * (height - (chest.position - spine.position).magnitude);
+			return true;
+		}
+		Transform sl = rig.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+		Transform sr = rig.GetBoneTransform(HumanBodyBones.RightUpperArm);
+		if (sl == null || sr == null) return false;
+		up = (neck.position - spine.position).normalized;
+		right = Vector3.ProjectOnPlane(sr.position - sl.position, up).normalized;
+		fwd = Vector3.Cross(right, up);
+		at = spine.position + up * height;
+		return fwd.sqrMagnitude > 0.5f;
+	}
+
+	/// <summary>One limb where a rope goes around it.</summary>
+	struct Limb
+	{
+		public Vector3 c, d;          // its bone at the rope; along it, toward the tie's joint
+		public Vector3 away, front;   // away from her other limb, and its own front, square to it
+	}
+
+	bool GetLimb(Transform joint, Transform above, Tie t, float outSide, out Limb l)
+	{
+		l = default;
+		Vector3 d = joint.position - above.position;
+		if (d.sqrMagnitude < 1e-8f) return false;
+		l.d = d.normalized;
+		bool outward = joint.parent == above;               // the joint is the far end (hand, foot, knee)
+		Vector3 inward = outward ? -l.d : l.d;               // toward her body
+		if (PartFrame(outward ? above : joint, out Quaternion q))
+			l.front = Vector3.ProjectOnPlane(q * Vector3.forward, l.d);
+		else
+		{
+			Transform hl = rig.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+			Transform hr = rig.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+			if (hl != null && hr != null) l.front = Vector3.Cross(hr.position - hl.position, inward);
+		}
+		l.front = l.front.sqrMagnitude > 1e-8f ? l.front.normalized : AnyPerp(l.d);
+		l.away = Vector3.Cross(inward, l.front) * outSide;
+		l.c = joint.position - l.d * t.upLimb;
+		return true;
+	}
+
+	// ---------------------------------------------------------------------------------------
 	// Building
 
-	bool Build(Live L, Tie t, float loose, int turns, bool facing, Vector3 right, Vector3 up, Vector3 fwd)
+	bool Build(Live L, Tie t, float loose, int turns)
 	{
 		Transform jA = rig.GetBoneTransform(t.jointA), jB = rig.GetBoneTransform(t.jointB);
 		Transform aA = rig.GetBoneTransform(t.aboveA), aB = rig.GetBoneTransform(t.aboveB);
 		if (jA == null || jB == null || aA == null || aB == null) return false;
-		Vector3 nudge = facing ? right * t.offset.x + up * t.offset.y + fwd * t.offset.z : Vector3.zero;
+		if (!GetLimb(jA, aA, t, -1f, out Limb A) || !GetLimb(jB, aB, t, 1f, out Limb B)) return false;
+
+		// The tie's own right, up and front: her legs' for a bundle, her chest's for the rest.
+		Vector3 right, up, fwd, at = Vector3.zero;
+		if (t.shape == TieShape.Bundle)
+		{
+			right = Unit(B.away - A.away);
+			fwd = Unit(A.front + B.front);
+			up = Vector3.Cross(fwd, right);
+		}
+		else if (!TorsoFrame(t.bandHeight, out at, out right, out up, out fwd)) return false;
+		Vector3 nudge = right * t.offset.x + up * t.offset.y + fwd * t.offset.z;
+		Vector3 knotSide = right * t.knotSide.x + up * t.knotSide.y + fwd * t.knotSide.z;
+		A.c += nudge;
+		B.c += nudge;
+		RoundOff(t.limbOutline);
 
 		L.buf.Begin();
-		if (t.shape == TieShape.Band)
+		switch (t.shape)
 		{
-			if (!BuildBand(L, t, loose, turns, jA, jB, aA, aB, nudge, facing, right, up, fwd)) return false;
-		}
-		else
-		{
-			Vector3 dA = jA.position - aA.position, dB = jB.position - aB.position;
-			if (dA.sqrMagnitude < 1e-8f || dB.sqrMagnitude < 1e-8f) return false;
-			dA.Normalize();
-			dB.Normalize();
-			Vector3 cA = jA.position - dA * t.upLimb + nudge;
-			Vector3 cB = jB.position - dB * t.upLimb + nudge;
-			if (t.shape == TieShape.Bundle) BuildBundle(L, t, loose, turns, cA, cB, dA, dB, facing, right, up, fwd);
-			else BuildPair(L, t, loose, turns, cA, cB, dA, dB, facing, fwd);
+			case TieShape.Bundle: BuildBundle(L, t, loose, turns, A, B, knotSide); break;
+			case TieShape.Lash: BuildLash(L, t, loose, turns, A, B, knotSide); break;
+			case TieShape.Pair: BuildPair(L, t, loose, turns, A, B, fwd); break;
+			default: BuildBand(L, t, loose, turns, A, B, at + nudge, right, up, fwd, knotSide); break;
 		}
 		End(L.buf);
 		return true;
 	}
 
-	Vector3 KnotDir(Tie t, bool facing, Vector3 right, Vector3 up, Vector3 fwd)
-	{
-		if (!facing) return Vector3.up;
-		Vector3 k = right * t.knotSide.x + up * t.knotSide.y + fwd * t.knotSide.z;
-		return k.sqrMagnitude > 1e-8f ? k.normalized : Vector3.up;
-	}
-
-	void BuildBundle(Live L, Tie t, float loose, int turns, Vector3 cA, Vector3 cB, Vector3 dA, Vector3 dB,
-		bool facing, Vector3 right, Vector3 up, Vector3 fwd)
+	void BuildBundle(Live L, Tie t, float loose, int turns, in Limb A, in Limb B, Vector3 knotSide)
 	{
 		float rho = ropeRadius;
-		Vector3 axis = dA + dB;
-		axis = axis.sqrMagnitude > 1e-6f ? axis.normalized : dA;     // points toward the joints
-		Vector3 m = (cA + cB) * 0.5f;
-		Vector3 u = Vector3.ProjectOnPlane(cB - cA, axis);
+		Vector3 axis = Unit(A.d + B.d);     // toward the joints
+		if (axis.sqrMagnitude < 0.5f) axis = A.d;
+		Vector3 m = (A.c + B.c) * 0.5f;
+		Vector3 u = Vector3.ProjectOnPlane(B.c - A.c, axis);
 		u = u.sqrMagnitude > 1e-8f ? u.normalized : AnyPerp(axis);
 		Vector3 v = Vector3.Cross(axis, u);
 
-		// Box limbs: their sides face across her.
-		bool box = t.limbBox.x > 0f && t.limbBox.y > 0f;
-		Vector2 side = new Vector2(1f, 0f);
-		if (box && facing)
-		{
-			Vector3 s3 = Vector3.ProjectOnPlane(right, axis);
-			if (s3.sqrMagnitude > 1e-6f)
-			{
-				s3.Normalize();
-				side = new Vector2(Vector3.Dot(s3, u), Vector3.Dot(s3, v));
-				side = side.sqrMagnitude > 1e-8f ? side / side.magnitude : new Vector2(1f, 0f);
-			}
-		}
-
 		float off = rho * 1.05f + looseGap * loose;   // rope centre line, out from her skin
-		float pitch = 2f * rho * (1.08f + looseSpread * loose);
+		float pitch = 2f * rho * (1.05f + looseSpread * loose);
 		float length = turns * pitch;
 		float z0 = -length * 0.5f + looseSlide * loose * (t.slideToJoint ? 1f : -1f);
 		float zMid = z0 + length * 0.5f;
+		Vector2 toKnot = Unit2(new Vector2(Vector3.Dot(knotSide, u), Vector3.Dot(knotSide, v)), new Vector2(0f, 1f));
 
-		// Where the knot goes: toward the spot the hands reach for, or the tie's own side.
-		Vector3 want = m + KnotDir(t, facing, right, up, fwd);
-		if (t.knotAtHands && hands != null && hands.TryKnotWorld(L.bond, out Vector3 k)) want = k;
-		LimbAt(cA, dA, m, axis, u, v, zMid, t, box, side, cornerRound, out Limb2 midA);
-		LimbAt(cB, dB, m, axis, u, v, zMid, t, box, side, cornerRound, out Limb2 midB);
-		Vector2 centre = (midA.c + midB.c) * 0.5f;
-		Vector2 want2 = new Vector2(Vector3.Dot(want - m, u), Vector3.Dot(want - m, v)) - centre;
-		float phiK = want2.sqrMagnitude > 1e-10f ? Mathf.Atan2(want2.y, want2.x) : Mathf.PI * 0.5f;
-
-		// 1. The turns: one coil around both limbs, starting and ending under the knot. At each
-		//    point the two limbs are cut where they really cross that slice (they converge, and a
-		//    slanted limb's slice is an ellipse), so the rope rides on them instead of through them.
-		int spt = Mathf.Max(8, samplesPerTurn);
-		int n = spt * turns;
-		pts.Clear();
-		for (int i = 0; i <= n; i++)
+		// 1. The turns: one coil around both limbs. It starts and ends under the knot, which goes on the
+		//    cinch if there is one.
+		int spt = Mathf.Max(12, samplesPerTurn * 3 / 2);
+		Vector2 across = Vector2.zero, middle = Vector2.zero;
+		for (int end = 0; end < 2; end++)
 		{
-			float tau = (float)i / spt;
-			int turn = Mathf.Min((int)tau, turns - 1);
-			float frac = tau - turn;
-			float jt = Mathf.Lerp(L.jitter[turn], L.jitter[turn + 1], Smooth(frac));
-			float wob = L.amp[turn] * Mathf.Sin(frac * 2f * Mathf.PI + L.phase[turn]);
-			float z = z0 + tau * pitch + loose * (looseTilt * wob + 0.6f * rho * jt);
-			float phi = phiK + frac * 2f * Mathf.PI;
-			Vector2 nrm = new Vector2(Mathf.Cos(phi), Mathf.Sin(phi));
-			LimbAt(cA, dA, m, axis, u, v, z, t, box, side, cornerRound, out Limb2 la);
-			LimbAt(cB, dB, m, axis, u, v, z, t, box, side, cornerRound, out Limb2 lb);
-			Vector2 p2 = Hull(la, lb, nrm, out _) + nrm * off;
-			pts.Add(Sag(m + u * p2.x + v * p2.y + axis * z, u * nrm.x + v * nrm.y, loose));
+			float z = z0 + length * end;
+			Vector2 cA = Cut(t.limbOutline, boxA, cutA, A, m, axis, u, v, z);
+			Vector2 cB = Cut(t.limbOutline, boxB, cutB, B, m, axis, u, v, z);
+			Vector2 c = (cA + cB) * 0.5f, e = Unit2(cB - cA, new Vector2(1f, 0f));
+			RingAround(end == 0 ? ringLo : ringHi, spt, e, bundleOval, off, c, t.cinches > 0 ? Toward(e, toKnot) : toKnot);
+			across += e;
+			middle += c * 0.5f;
 		}
-		Tube(L.buf, pts, rho);
+		across = Unit2(across, new Vector2(1f, 0f));
 
-		// The knot: on the outside of the turns, mid-coil, at the knot's angle.
-		Vector2 nk = new Vector2(Mathf.Cos(phiK), Mathf.Sin(phiK));
-		Vector2 kp = Hull(midA, midB, nk, out _) + nk * off;
-		Vector3 out3 = u * nk.x + v * nk.y;
-		Vector3 tangent = Vector3.Cross(axis, out3).normalized;
-		Vector3 knot = m + u * kp.x + v * kp.y + axis * zMid + out3 * (rho * 2.2f);
-
-		// 2. The two ends run over the turns into the knot.
-		Vector3 start = pts[0], end = pts[pts.Count - 1];
-		Lead(L, start + out3 * rho * 1.6f, knot, out3, rho);
-		Lead(L, end + out3 * rho * 1.6f, knot, out3, rho);
-
-		// 3. Cinch turns between the limbs, around the turns, in the plane of the axis and the
-		//    across-the-bridge direction.
-		if (t.cinches > 0)
+		Vector3 knot, out3, tangent;
+		if (t.cinches <= 0)
 		{
-			Vector2 e = midB.c - midA.c;
-			e = e.sqrMagnitude > 1e-10f ? e / e.magnitude : new Vector2(1f, 0f);
-			Vector2 f = new Vector2(-e.y, e.x);
+			KnotAt(m, axis, u, v, zMid, out knot, out out3, out tangent);
+			Coil(L, m, axis, u, v, z0, pitch, turns, loose, 0, spt, 0.035f, knot, out3);
+		}
+		else
+		{
+			Coil(L, m, axis, u, v, z0, pitch, turns, loose, 0, spt);
+
+			// 2. The cinch: turns between the limbs, over the coil and back under it.
+			Vector2 thick = Toward(across, toKnot);
+			float top = -1f, bottom = 1f;
+			for (int j = 0; j <= spt; j++)
+			{
+				float h = Dot2((ringLo.p[j] + ringHi.p[j]) * 0.5f - middle, thick);
+				top = Mathf.Max(top, h);
+				bottom = Mathf.Min(bottom, h);
+			}
 			float slack = looseGap * 0.6f * loose;
-			Hull(midA, midB, f, out float upSide);
-			Hull(midA, midB, f * -1f, out float downSide);
-			float reach = Mathf.Max(upSide - Dot2(centre, f), downSide + Dot2(centre, f));
-			float A = length * 0.5f + rho * 2.1f + slack;
-			float B = reach + off + rho * 2.1f + slack;
-			Vector3 f3 = u * f.x + v * f.y;
+			float a = length * 0.5f + rho * 1.9f + slack;
+			float b = (top - bottom) * 0.5f + rho * 2f + slack;
+			out3 = u * thick.x + v * thick.y;
+			tangent = Vector3.Cross(axis, out3);
+			Vector2 mid2 = middle + thick * ((top + bottom) * 0.5f);
+			Vector3 mid = m + u * mid2.x + v * mid2.y + axis * zMid, side = u * across.x + v * across.y;
 			for (int c = 0; c < t.cinches; c++)
 			{
-				Vector2 cc2 = centre + e * ((c - (t.cinches - 1) * 0.5f) * rho * 2.1f);
-				Vector3 cc = m + u * cc2.x + v * cc2.y + axis * zMid;
+				Vector3 c3 = mid + side * ((c - (t.cinches - 1) * 0.5f) * rho * 2.1f);
 				pts.Clear();
-				int cn = 40;
+				const int cn = 48;
 				for (int i = 0; i <= cn; i++)
 				{
-					float a = (float)i / cn * Mathf.PI * 2f;
-					Vector2 q = SuperEllipse(a, A, B, 6f);
-					Vector3 o = (axis * Mathf.Cos(a) + f3 * Mathf.Sin(a)).normalized;
-					pts.Add(Sag(cc + axis * q.x + f3 * q.y, o, loose));
+					float ang = (float)i / cn * Mathf.PI * 2f;
+					Vector2 q = SuperEllipse(ang, a, b, 4.5f);
+					Vector3 o = (axis * Mathf.Cos(ang) + out3 * Mathf.Sin(ang)).normalized;
+					pts.Add(Sag(c3 + axis * q.x + out3 * q.y, o, loose));
 				}
 				Tube(L.buf, pts, rho);
 			}
+			knot = Sag(mid + out3 * (b + rho * 1.6f), out3, loose);
 		}
 
-		// 4. The knot itself: two crossed loops make a lump.
+		// 3. The knot and its two tails: hanging from it, or lying along her thighs either side of it.
 		KnotLump(L.buf, knot, axis, tangent, out3, rho, rho * 1.7f);
-
-		// 5. Two tails: hanging from it, or lying along the limb either side of it.
 		float tail = t.tail + looseTail * loose;
 		if (t.tailsAlongLimb)
 		{
-			float drop = rho * 2.2f;
-			TailAlong(L.buf, knot, axis, out3, tail, drop, rho);
-			TailAlong(L.buf, knot, -axis, out3, tail * 0.8f, drop, rho);
+			float drop = rho * (t.cinches > 0 ? 1.6f : 0.4f);
+			TailAlong(L.buf, knot, Unit(axis + tangent * 0.6f), out3, tail, drop, rho);
+			TailAlong(L.buf, knot, Unit(-axis - tangent * 0.6f), out3, tail * 0.8f, drop, rho);
 		}
 		else
 		{
@@ -937,120 +1056,101 @@ public class BondRopes : MonoBehaviour
 		}
 	}
 
-	/// <summary>An end leaving a knot along the limb and settling onto the turns' outside.</summary>
-	void TailAlong(Buf B, Vector3 from, Vector3 dir, Vector3 outward, float len, float drop, float rho)
+	/// <summary>Square to `across`, on the side `side` points to. Leans toward `side` as the two line up,
+	/// so a knot slides round to it instead of jumping to the back.</summary>
+	static Vector2 Toward(Vector2 across, Vector2 side)
 	{
-		pts2.Clear();
-		int n = 8;
-		for (int i = 0; i <= n; i++)
+		Vector2 n = new Vector2(-across.y, across.x);
+		return Unit2(n * Dot2(n, side) + side * 0.2f, side);
+	}
+
+	/// <summary>Two limbs that cross. The rope goes where it would really settle, on the crossing:
+	/// half the turns one way across it, half the other way over the top of them, and the knot
+	/// where they cross on the outside.</summary>
+	void BuildLash(Live L, Tie t, float loose, int turns, in Limb A, in Limb B, Vector3 knotSide)
+	{
+		float rho = ropeRadius;
+		// Where the two limbs pass closest, kept on this side of her hands.
+		Vector3 w = A.c - B.c;
+		float ab = Vector3.Dot(A.d, B.d), den = 1f - ab * ab, sA = 0f, sB = 0f;
+		if (den > 0.05f)
 		{
-			float f = (float)i / n;
-			pts2.Add(from + dir * (len * f) - outward * (drop * Smooth(Mathf.Min(1f, f * 2.5f))));
+			float da = Vector3.Dot(A.d, w), db = Vector3.Dot(B.d, w);
+			sA = Mathf.Clamp((ab * db - da) / den, -0.05f, t.upLimb);
+			sB = Mathf.Clamp((db - ab * da) / den, -0.05f, t.upLimb);
 		}
-		Tube(B, pts2, rho, true, TailKind);
+		Vector3 pA = A.c + A.d * sA, pB = B.c + B.d * sB, m = (pA + pB) * 0.5f;
+
+		Vector3 e = Vector3.Cross(A.d, B.d);          // straight out of the crossing
+		if (e.sqrMagnitude < 0.05f) e = pA - pB;
+		if (e.sqrMagnitude < 1e-8f) e = knotSide;
+		e = e.normalized;
+		if (Vector3.Dot(e, knotSide) < 0f) e = -e;     // on the knot's side
+		Vector3 a1 = Vector3.ProjectOnPlane(A.d + B.d, e);   // toward her hands
+		a1 = a1.sqrMagnitude > 1e-6f ? a1.normalized : AnyPerp(e);
+		Vector3 a2 = Vector3.Cross(e, a1);
+
+		float off = rho * 1.05f + looseGap * loose;
+		float pitch = 2f * rho * (1.05f + looseSpread * loose);
+		int spt = Mathf.Max(12, samplesPerTurn * 5 / 4);
+		Vector2 outward = new Vector2(0f, 1f);
+		int first = Mathf.Max(1, (turns + 1) / 2), second = Mathf.Max(1, turns - first);
+		Vector3 slide = a1 * (looseSlide * loose);
+
+		LashTurns(L, t.limbOutline, A, B, m, a1, a2, e, slide, first, pitch, off, 0f, loose, 0, spt, outward,
+			false, out _, out _);
+		LashTurns(L, t.limbOutline, A, B, m, a2, a1, e, slide, second, pitch, off, rho * 2.05f, loose, Seeds / 2, spt,
+			outward, true, out Vector3 knot, out Vector3 out3);
+
+		KnotLump(L.buf, knot, a2, a1, out3, rho, rho * 1.7f);
+		float tail = t.tail + looseTail * loose;
+		Tail(L.buf, knot, a2, tail, 0.45f, rho);
+		Tail(L.buf, knot, -a2, tail * 0.8f, 0.35f, rho);
 	}
 
-	/// <summary>One limb's slice at axial position z: where its centre line crosses the plane, and
-	/// its outline there. Round limbs: the ellipse a slanted cylinder makes (long axis along the
-	/// slant). Box limbs: their flat sides, side along her across.</summary>
-	struct Limb2
+	/// <summary>One way across the crossing. `over` lifts it where it passes over the other turns, on
+	/// the outside and underneath. With `tied`, its ends run into the knot on the outside.</summary>
+	void LashTurns(Live L, Vector2[] outline, in Limb A, in Limb B, Vector3 m, Vector3 axis, Vector3 u, Vector3 v,
+		Vector3 slide, int turns, float pitch, float off, float over, float loose, int seed, int spt, Vector2 outward,
+		bool tied, out Vector3 knot, out Vector3 out3)
 	{
-		public Vector2 c, p, q;
-		public float a, b, rr;
-		public bool box;
-	}
-
-	static void LimbAt(Vector3 cI, Vector3 dI, Vector3 m, Vector3 axis, Vector3 u, Vector3 v, float z, Tie t,
-		bool box, Vector2 side, float round, out Limb2 l)
-	{
-		float cos = Mathf.Max(0.35f, Vector3.Dot(dI, axis));
-		float s = (z - Vector3.Dot(cI - m, axis)) / cos;
-		Vector3 P = cI + dI * s - m;
-		l.c = new Vector2(Vector3.Dot(P, u), Vector3.Dot(P, v));
-		l.box = box;
-		if (box)
+		float length = turns * pitch, z0 = -length * 0.5f;
+		for (int end = 0; end < 2; end++)
 		{
-			l.p = side;
-			l.q = new Vector2(-side.y, side.x);
-			l.a = t.limbBox.x;
-			l.b = t.limbBox.y;
-			l.rr = Mathf.Clamp(round, 0f, Mathf.Min(l.a, l.b));
-			return;
+			Cut(outline, boxA, cutA, A, m, axis, u, v, z0 + length * end);
+			Cut(outline, boxB, cutB, B, m, axis, u, v, z0 + length * end);
+			Ring r = end == 0 ? ringLo : ringHi;
+			RingAround(r, spt, new Vector2(1f, 0f), 0.35f, off, Vector2.zero, outward);
+			if (over > 0f)
+				for (int j = 0; j <= spt; j++)
+					r.p[j] += r.n[j] * (over * Smooth(Mathf.Clamp01((Mathf.Abs(r.n[j].y) - 0.35f) / 0.5f)));
 		}
-		Vector2 pp = new Vector2(Vector3.Dot(dI, u), Vector3.Dot(dI, v));
-		float pm = pp.magnitude;
-		l.p = pm > 1e-4f ? pp / pm : new Vector2(1f, 0f);
-		l.q = new Vector2(-l.p.y, l.p.x);
-		l.a = t.limbRadius / cos;
-		l.b = t.limbRadius;
-		l.rr = 0f;
+		KnotAt(m + slide, axis, u, v, 0f, out knot, out out3, out _);
+		Coil(L, m + slide, axis, u, v, z0, pitch, turns, loose, seed, spt, tied ? 0.03f : 0f, knot, out3);
 	}
 
-	/// <summary>The point of the two slices' convex hull whose outward normal is n (unit), and
-	/// how far out it is along n. A rope pulled around both limbs follows this hull.</summary>
-	static Vector2 Hull(in Limb2 A, in Limb2 B, Vector2 n, out float reach)
-	{
-		float ra = Support(A, n, out Vector2 pa);
-		float rb = Support(B, n, out Vector2 pb);
-		reach = Mathf.Max(ra, rb);
-		return ra >= rb ? pa : pb;
-	}
-
-	static float Support(in Limb2 l, Vector2 n, out Vector2 point)
-	{
-		float pn = Dot2(l.p, n), qn = Dot2(l.q, n);
-		if (l.box)
-		{
-			float ia = l.a - l.rr, ib = l.b - l.rr;
-			point = l.c + l.p * (pn >= 0f ? ia : -ia) + l.q * (qn >= 0f ? ib : -ib) + n * l.rr;
-			return Dot2(point, n);
-		}
-		float k = Mathf.Sqrt(l.a * l.a * pn * pn + l.b * l.b * qn * qn);
-		float ik = k > 1e-8f ? 1f / k : 0f;
-		point = l.c + (l.p * (l.a * l.a * pn) + l.q * (l.b * l.b * qn)) * ik;
-		return Dot2(l.c, n) + k;
-	}
-
-	static float SupportPoly(Vector2[] poly, Vector2 n, out Vector2 point)
-	{
-		float best = float.MinValue;
-		point = Vector2.zero;
-		foreach (Vector2 p in poly)
-		{
-			float d = Dot2(p, n);
-			if (d > best) { best = d; point = p; }
-		}
-		return best;
-	}
-
-	static float Dot2(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y;
-
-	void BuildPair(Live L, Tie t, float loose, int turns, Vector3 cA, Vector3 cB, Vector3 dA, Vector3 dB,
-		bool facing, Vector3 fwd)
+	void BuildPair(Live L, Tie t, float loose, int turns, in Limb A, in Limb B, Vector3 fwd)
 	{
 		float rho = ropeRadius;
 		float R = t.limbRadius + rho * 1.05f + looseGap * loose;
-		float pitch = 2f * rho * (1.08f + looseSpread * loose);
+		float pitch = 2f * rho * (1.05f + looseSpread * loose);
 		float length = turns * pitch;
 		int spt = Mathf.Max(8, samplesPerTurn);
 
-		Vector3 inA = Loop(L, t, loose, turns, cA, dA, cB, R, pitch, length, spt, 0);
-		Vector3 inB = Loop(L, t, loose, turns, cB, dB, cA, R, pitch, length, spt, Seeds / 2);
+		Vector3 inA = Loop(L, t, loose, turns, A.c, A.d, B.c, R, pitch, length, spt, 0);
+		Vector3 inB = Loop(L, t, loose, turns, B.c, B.d, A.c, R, pitch, length, spt, Seeds / 2);
 
-		// The span: two strands across her back, kept behind her spine, sagging when loose.
+		// The span: two strands across her back, kept clear of it, sagging when loose.
 		Vector3 mid = (inA + inB) * 0.5f;
-		if (facing)
+		Transform spine = rig.GetBoneTransform(HumanBodyBones.Spine);
+		if (spine != null)
 		{
-			Transform spine = rig.GetBoneTransform(HumanBodyBones.Spine);
-			if (spine == null) spine = rig.GetBoneTransform(HumanBodyBones.Chest);
-			if (spine != null)
-			{
-				float ahead = Vector3.Dot(mid - spine.position, fwd) + spanClearance;
-				if (ahead > 0f) mid -= fwd * ahead;
-			}
+			float ahead = Vector3.Dot(mid - spine.position, fwd) + spanClearance;
+			if (ahead > 0f) mid -= fwd * ahead;
 		}
 		mid += Vector3.down * (looseSag * 2f * loose);
-		Vector3 avgDir = (dA + dB).sqrMagnitude > 1e-6f ? (dA + dB).normalized : dA;
+		Vector3 avgDir = Unit(A.d + B.d);
+		if (avgDir.sqrMagnitude < 0.5f) avgDir = A.d;
 		for (int sIdx = 0; sIdx < 2; sIdx++)
 		{
 			Vector3 off = avgDir * ((sIdx - 0.5f) * rho * 2.2f);
@@ -1067,8 +1167,7 @@ public class BondRopes : MonoBehaviour
 		// The knot in the middle of the span, with its tails.
 		Vector3 across = (inB - inA).sqrMagnitude > 1e-8f ? (inB - inA).normalized : AnyPerp(avgDir);
 		Vector3 knot = Bezier(inA, mid, inB, 0.5f);
-		Vector3 outK = facing ? -fwd : Vector3.Cross(across, avgDir).normalized;
-		KnotLump(L.buf, knot, avgDir, across, outK, rho, rho * 1.7f);
+		KnotLump(L.buf, knot, avgDir, across, -fwd, rho, rho * 1.7f);
 		float tail = t.tail + looseTail * loose;
 		Tail(L.buf, knot, across, tail, 0.3f, rho);
 		Tail(L.buf, knot, -across, tail * 0.8f, 0.2f, rho);
@@ -1093,118 +1192,298 @@ public class BondRopes : MonoBehaviour
 			int sk = Mathf.Min(seedBase + turn, Seeds - 2);
 			float a = frac * Mathf.PI * 2f;
 			Vector3 o = u * Mathf.Cos(a) + v * Mathf.Sin(a);
-			float jt = Mathf.Lerp(L.jitter[sk], L.jitter[sk + 1], Smooth(frac));
-			float wob = L.amp[sk] * Mathf.Sin(a + L.phase[sk]);
-			float z = z0 + tau * pitch + loose * (looseTilt * wob + 0.6f * ropeRadius * jt);
+			float z = z0 + tau * pitch + Slop(L, sk, frac, loose);
 			pts2.Add(Sag(c + o * R + dir * z, o, loose));
 		}
 		Tube(L.buf, pts2, ropeRadius);
 		return c + u * (R + ropeRadius * 0.5f) + dir * (z0 + length * 0.5f);
 	}
 
-	/// <summary>A few turns around her chest and both upper arms at bandHeight above her Chest
-	/// bone, knotted at her back. Her torso's outline there comes from the tie's torso numbers;
-	/// each arm is cut where it crosses the band, so the turns bind her arms to her sides.</summary>
-	bool BuildBand(Live L, Tie t, float loose, int turns, Transform shoulderA, Transform shoulderB,
-		Transform elbowA, Transform elbowB, Vector3 nudge, bool facing, Vector3 right, Vector3 up, Vector3 fwd)
+	/// <summary>A few turns around her chest and both upper arms at `o`, bandHeight up her spine, knotted
+	/// at the middle of her back. Her torso there comes from the tie's torso numbers; each arm is cut
+	/// where it crosses the band, so the turns bind her arms to her sides.</summary>
+	void BuildBand(Live L, Tie t, float loose, int turns, in Limb A, in Limb B, Vector3 o,
+		Vector3 u, Vector3 tUp, Vector3 v, Vector3 knotSide)
 	{
-		Transform chest = rig.GetBoneTransform(HumanBodyBones.Chest);
-		Transform spine = rig.GetBoneTransform(HumanBodyBones.Spine);
-		Transform neck = rig.GetBoneTransform(HumanBodyBones.Neck);
-		if (chest == null) chest = spine;
-		if (chest == null || neck == null) return false;
-
-		Vector3 tUp = neck.position - (spine != null ? spine.position : chest.position);
-		tUp = tUp.sqrMagnitude > 1e-8f ? tUp.normalized : Vector3.up;
-		Vector3 u = Vector3.ProjectOnPlane(shoulderB.position - shoulderA.position, tUp);   // left to right
-		if (u.sqrMagnitude < 1e-8f) u = Vector3.ProjectOnPlane(right, tUp);
-		if (u.sqrMagnitude < 1e-8f) return false;
-		u.Normalize();
-		Vector3 v = Vector3.Cross(u, tUp);   // her front
-		Vector3 o = chest.position + tUp * t.bandHeight + nudge;
-
-		float hw = t.torsoHalfWidth, cw = hw * 0.14f;
-		torsoPoly[0] = new Vector2(-hw, -t.torsoBack);
-		torsoPoly[1] = new Vector2(hw, -t.torsoBack);
-		torsoPoly[2] = new Vector2(hw, t.torsoFrontAtSides);
-		torsoPoly[3] = new Vector2(cw, t.torsoFront);
-		torsoPoly[4] = new Vector2(-cw, t.torsoFront);
-		torsoPoly[5] = new Vector2(-hw, t.torsoFrontAtSides);
-		torsoRound = Mathf.Clamp(cornerRound, 0f, Mathf.Min(hw, (t.torsoFront + t.torsoBack) * 0.5f) * 0.5f);
-		Inset(torsoPoly, torsoRound, torsoInset);
-
-		Vector3 dA = shoulderA.position - elbowA.position, dB = shoulderB.position - elbowB.position;   // up her arms
-		if (dA.sqrMagnitude < 1e-8f || dB.sqrMagnitude < 1e-8f) return false;
-		dA.Normalize();
-		dB.Normalize();
-
 		float rho = ropeRadius;
 		float off = rho * 1.05f + looseGap * loose;
-		float pitch = 2f * rho * (1.08f + looseSpread * loose);
+		float pitch = 2f * rho * (1.05f + looseSpread * loose);
 		float length = turns * pitch;
 		float z0 = -length * 0.5f - looseSlide * loose;   // a loose band slips down her
-		float zMid = z0 + length * 0.5f;
+		Vector2 toKnot = Unit2(new Vector2(Vector3.Dot(knotSide, u), Vector3.Dot(knotSide, v)), new Vector2(0f, -1f));
 
-		Vector3 ks = KnotDir(t, facing, right, up, fwd);
-		Vector2 want2 = new Vector2(Vector3.Dot(ks, u), Vector3.Dot(ks, v));
-		float phiK = want2.sqrMagnitude > 1e-10f ? Mathf.Atan2(want2.y, want2.x) : -Mathf.PI * 0.5f;
-
-		int spt = Mathf.Max(16, samplesPerTurn * 2);
-		int n = spt * turns;
-		pts.Clear();
-		for (int i = 0; i <= n; i++)
+		int spt = Mathf.Max(24, samplesPerTurn * 9 / 4);
+		for (int end = 0; end < 2; end++)
 		{
-			float tau = (float)i / spt;
-			int turn = Mathf.Min((int)tau, turns - 1);
-			float frac = tau - turn;
-			float jt = Mathf.Lerp(L.jitter[turn], L.jitter[turn + 1], Smooth(frac));
-			float wob = L.amp[turn] * Mathf.Sin(frac * 2f * Mathf.PI + L.phase[turn]);
-			float z = z0 + tau * pitch + loose * (looseTilt * wob + 0.6f * rho * jt);
-			float phi = phiK + frac * 2f * Mathf.PI;
-			Vector2 nrm = new Vector2(Mathf.Cos(phi), Mathf.Sin(phi));
-			Vector2 p2 = BandHull(elbowA.position, dA, elbowB.position, dB, o, tUp, u, v, z, t, nrm) + nrm * off;
-			pts.Add(Sag(o + u * p2.x + v * p2.y + tUp * z, u * nrm.x + v * nrm.y, loose));
+			float z = z0 + length * end;
+			torso = new Oval
+			{
+				c = new Vector2(t.torsoShift, 0f), across = new Vector2(1f, 0f), a = t.torsoHalfWidth,
+				front = t.torsoFront + t.torsoSlope * z, back = t.torsoBack, e = torsoRoundness,
+			};
+			Cut(t.limbOutline, boxA, cutA, A, o, tUp, u, v, z);
+			Cut(t.limbOutline, boxB, cutB, B, o, tUp, u, v, z);
+			RingAround(end == 0 ? ringLo : ringHi, spt, torso.across, 0f, off, Vector2.zero, toKnot);
 		}
-		Tube(L.buf, pts, rho);
-
-		// The knot at her back, over the turns, with the ends running into it and two tails.
-		Vector2 nk = new Vector2(Mathf.Cos(phiK), Mathf.Sin(phiK));
-		Vector2 kp = BandHull(elbowA.position, dA, elbowB.position, dB, o, tUp, u, v, zMid, t, nk) + nk * off;
-		Vector3 out3 = u * nk.x + v * nk.y;
-		Vector3 tangent = Vector3.Cross(tUp, out3).normalized;
-		Vector3 knot = o + u * kp.x + v * kp.y + tUp * zMid + out3 * (rho * 2.2f);
-		Lead(L, pts[0] + out3 * rho * 1.6f, knot, out3, rho);
-		Lead(L, pts[pts.Count - 1] + out3 * rho * 1.6f, knot, out3, rho);
+		torso.a = 0f;
+		KnotAt(o, tUp, u, v, z0 + length * 0.5f, out Vector3 knot, out Vector3 out3, out Vector3 tangent);
+		Coil(L, o, tUp, u, v, z0, pitch, turns, loose, 0, spt, 0.045f, knot, out3);
 		KnotLump(L.buf, knot, tUp, tangent, out3, rho, rho * 1.7f);
 		float tail = t.tail + looseTail * loose;
 		Tail(L.buf, knot, tangent, tail, 0.3f, rho);
 		Tail(L.buf, knot, -tangent, tail * 0.8f, 0.2f, rho);
-		return true;
 	}
 
-	Vector2 BandHull(Vector3 eA, Vector3 dA, Vector3 eB, Vector3 dB, Vector3 o, Vector3 tUp, Vector3 u, Vector3 v,
-		float z, Tie t, Vector2 n)
+	// ---------------------------------------------------------------------------------------
+	// Around her
+
+	/// <summary>The tie's limb outline, moved in ready to be rounded off by `round`.</summary>
+	void RoundOff(Vector2[] outline)
 	{
-		// Her torso, its corners rounded by cornerRound: the inset outline pushed back out along n.
-		float best = SupportPoly(torsoInset, n, out Vector2 point);
-		point += n * torsoRound;
-		best += torsoRound;
-		LimbAt(eA, dA, o, tUp, u, v, z, t, false, Vector2.zero, 0f, out Limb2 la);
-		LimbAt(eB, dB, o, tUp, u, v, z, t, false, Vector2.zero, 0f, out Limb2 lb);
-		float ra = Support(la, n, out Vector2 pa);
-		if (ra > best) { best = ra; point = pa; }
-		float rb = Support(lb, n, out Vector2 pb);
-		if (rb > best) point = pb;
-		return point;
+		if (limbInset.Length != outline.Length)
+		{
+			limbInset = new Vector2[outline.Length];
+			cutA = new Vector2[outline.Length];
+			cutB = new Vector2[outline.Length];
+			boxA = new Vector2[outline.Length];
+			boxB = new Vector2[outline.Length];
+		}
+		Vector2 lo = outline[0], hi = outline[0];
+		foreach (Vector2 p in outline)
+		{
+			lo = new Vector2(Mathf.Min(lo.x, p.x), Mathf.Min(lo.y, p.y));
+			hi = new Vector2(Mathf.Max(hi.x, p.x), Mathf.Max(hi.y, p.y));
+		}
+		round = Mathf.Clamp(limbRound, 0f, Mathf.Min(hi.x - lo.x, hi.y - lo.y) * 0.44f);
+		Inset(outline, round, limbInset);
 	}
 
-	void Lead(Live L, Vector3 from, Vector3 to, Vector3 lift, float rho)
+	/// <summary>Where a limb crosses the plane a turn of rope runs in: its corners there, as modelled
+	/// (box) and moved in for rounding (corners). Returns where its bone crosses.</summary>
+	Vector2 Cut(Vector2[] outline, Vector2[] box, Vector2[] corners, in Limb l, Vector3 m, Vector3 axis,
+		Vector3 u, Vector3 v, float z)
+	{
+		const float Flat = 0.35f;   // a limb lying nearly in the plane: don't stretch it to infinity
+		float along = Vector3.Dot(l.d, axis);
+		if (Mathf.Abs(along) < Flat) along = along < 0f ? -Flat : Flat;
+		Vector3 dir = l.d;
+		for (int i = 0; i < corners.Length; i++)
+		{
+			box[i] = Cross(l.c + l.away * outline[i].x + l.front * outline[i].y);
+			corners[i] = Cross(l.c + l.away * limbInset[i].x + l.front * limbInset[i].y);
+		}
+		return Cross(l.c);
+
+		Vector2 Cross(Vector3 p)
+		{
+			p -= m;
+			p += dir * ((z - Vector3.Dot(p, axis)) / along);
+			return new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v));
+		}
+	}
+
+	/// <summary>An oval, boxier the higher e is (2 = an ellipse).</summary>
+	struct Oval
+	{
+		public Vector2 c, across;         // its middle, and which way its width runs
+		public float a, front, back, e;   // half-width, and how far it goes to its front and back
+	}
+
+	/// <summary>The point of an oval furthest along n (unit), and how far along n it is.</summary>
+	static float Support(in Oval s, Vector2 n, out Vector2 point)
+	{
+		Vector2 ahead = new Vector2(-s.across.y, s.across.x);
+		float nx = Dot2(s.across, n), ny = Dot2(ahead, n);
+		float b = ny >= 0f ? s.front : s.back;
+		float x = s.a * Mathf.Abs(nx), y = b * Mathf.Abs(ny), k = s.e / (s.e - 1f);
+		float h = Mathf.Pow(Mathf.Pow(x, k) + Mathf.Pow(y, k), 1f / k);
+		float ih = h > 1e-9f ? 1f / h : 0f;
+		x = s.a * Mathf.Pow(x * ih, k - 1f);
+		y = b * Mathf.Pow(y * ih, k - 1f);
+		point = s.c + s.across * (nx >= 0f ? x : -x) + ahead * (ny >= 0f ? y : -y);
+		return Dot2(s.c, n) + h;
+	}
+
+	/// <summary>The same for a rope pulled tight around the two limbs cut, and her torso if it's in there.</summary>
+	float Around(Vector2 n, out Vector2 point)
+	{
+		float best = SupportPoly(cutA, n, out point), h = SupportPoly(cutB, n, out Vector2 p);
+		if (h > best) { best = h; point = p; }
+		best += round;
+		point += n * round;
+		if (torso.a <= 0f) return best;
+		h = Support(torso, n, out p);
+		if (h > best) { best = h; point = p; }
+		return best;
+	}
+
+	/// <summary>How far along n the two limbs' own corners reach.</summary>
+	float Corners(Vector2 n) => Mathf.Max(SupportPoly(boxA, n, out _), SupportPoly(boxB, n, out _));
+
+	/// <summary>One turn of rope looking along the tie: evenly spaced points from the knot round to
+	/// the knot again, and which way is out at each.</summary>
+	class Ring
+	{
+		public Vector2[] p = new Vector2[0], n = new Vector2[0];
+	}
+
+	const int Normals = 96;
+
+	/// <summary>The rope's centre line around whatever was cut, `off` out from it. `oval` rounds it from a
+	/// rope pulled straight between them (0) to one oval around the lot (1).</summary>
+	void RingAround(Ring r, int points, Vector2 across, float oval, float off, Vector2 centre, Vector2 from)
+	{
+		var all = new Oval { across = across, e = 2.5f };
+		if (oval > 0f)
+		{
+			Vector2 ahead = new Vector2(-across.y, across.x);
+			float ap = Around(across, out _), am = Around(across * -1f, out _);
+			float bp = Around(ahead, out _), bm = Around(ahead * -1f, out _);
+			all.c = across * ((ap - am) * 0.5f) + ahead * ((bp - bm) * 0.5f);
+			all.a = (ap + am) * 0.5f;
+			all.front = all.back = (bp + bm) * 0.5f;
+			// Big enough that no corner of her presses in further than cornerPress.
+			float grow = 1f;
+			for (int i = 0; i < Normals; i++)
+			{
+				float phi = (float)i / Normals * Mathf.PI * 2f;
+				Vector2 n = new Vector2(Mathf.Cos(phi), Mathf.Sin(phi));
+				float at = Dot2(all.c, n);
+				grow = Mathf.Max(grow, (Corners(n) - cornerPress - at) / Mathf.Max(1e-4f, Support(all, n, out _) - at));
+			}
+			all.a *= grow;
+			all.front *= grow;
+			all.back *= grow;
+		}
+		for (int i = 0; i < Normals; i++)
+		{
+			float phi = (float)i / Normals * Mathf.PI * 2f;
+			Vector2 n = new Vector2(Mathf.Cos(phi), Mathf.Sin(phi));
+			Around(n, out Vector2 p);
+			if (oval > 0f)
+			{
+				Support(all, n, out Vector2 q);
+				p = p * (1f - oval) + q * oval;
+			}
+			float tight = Corners(n) - cornerPress - Dot2(p, n);
+			if (tight > 0f) p += n * tight;
+			rawP[i] = p + n * off;
+			rawN[i] = n;
+		}
+		Resample(r, points, centre, from);
+	}
+
+	/// <summary>Spaces the outline in rawP evenly, starting where the line from `centre` toward `from`
+	/// comes out of it. (By direction, not by which way the rope faces: along a straight run every
+	/// point faces the same way, and a knot found like that jumps from limb to limb.)</summary>
+	void Resample(Ring r, int points, Vector2 centre, Vector2 from)
+	{
+		if (r.p.Length != points + 1) { r.p = new Vector2[points + 1]; r.n = new Vector2[points + 1]; }
+		rawP[Normals] = rawP[0];
+		rawN[Normals] = rawN[0];
+		rawAt[0] = 0f;
+		for (int i = 1; i <= Normals; i++) rawAt[i] = rawAt[i - 1] + (rawP[i] - rawP[i - 1]).magnitude;
+		float total = rawAt[Normals], start = 0f;
+		for (int i = 0; i < Normals; i++)
+		{
+			Vector2 p0 = rawP[i] - centre, p1 = rawP[i + 1] - centre;
+			float c0 = from.x * p0.y - from.y * p0.x, c1 = from.x * p1.y - from.y * p1.x;
+			if (c0 > 0f || c1 <= 0f || Dot2(from, p0 + p1) <= 0f) continue;
+			start = Mathf.Lerp(rawAt[i], rawAt[i + 1], c0 / (c0 - c1));
+			break;
+		}
+		int k = 0;
+		float last = 0f;
+		for (int j = 0; j <= points; j++)
+		{
+			float at = start + total * j / points;
+			if (at >= total) at -= total;
+			if (at < last) k = 0;
+			last = at;
+			while (k < Normals - 1 && rawAt[k + 1] < at) k++;
+			float len = rawAt[k + 1] - rawAt[k];
+			float f = len > 1e-9f ? Mathf.Clamp01((at - rawAt[k]) / len) : 0f;
+			r.p[j] = rawP[k] * (1f - f) + rawP[k + 1] * f;
+			r.n[j] = Unit2(rawN[k] * (1f - f) + rawN[k + 1] * f, rawN[k]);
+		}
+	}
+
+	/// <summary>Turns of rope up `axis` from z0. Each follows the ring at its height, eased between the
+	/// two rings cut at the coil's ends (ringLo, ringHi), climbing one pitch a turn. With `reach`, both
+	/// ends leave the coil that far short and run up over the other turns into the knot.</summary>
+	void Coil(Live L, Vector3 m, Vector3 axis, Vector3 u, Vector3 v, float z0, float pitch, int turns, float loose,
+		int seed, int spt, float reach = 0f, Vector3 knot = default, Vector3 out3 = default)
+	{
+		float length = turns * pitch;
+		pts.Clear();
+		for (int i = 0; i <= spt * turns; i++)
+		{
+			int turn = Mathf.Min(i / spt, turns - 1), j = i - turn * spt;
+			float frac = (float)j / spt;
+			float up = (turn + frac) * pitch + Slop(L, Mathf.Min(seed + turn, Seeds - 2), frac, loose);
+			float w = up / length;
+			Vector2 p = ringLo.p[j] * (1f - w) + ringHi.p[j] * w, n = ringLo.n[j] * (1f - w) + ringHi.n[j] * w;
+			pts.Add(Sag(m + u * p.x + v * p.y + axis * (z0 + up), Unit(u * n.x + v * n.y), loose));
+		}
+		if (reach > 0f) IntoKnot(knot, out3, reach);
+		Tube(L.buf, pts, ropeRadius);
+	}
+
+	/// <summary>How far a loose turn strays along the limb, `frac` of the way round: a tilt that comes back
+	/// to where the knot holds it, and a drift that carries on into the next turn.</summary>
+	float Slop(Live L, int k, float frac, float loose)
+	{
+		float tilt = L.amp[k] * (Mathf.Sin(frac * 2f * Mathf.PI + L.phase[k]) - Mathf.Sin(L.phase[k]));
+		return loose * (looseTilt * tilt + 0.6f * ropeRadius * Mathf.Lerp(L.jitter[k], L.jitter[k + 1], Smooth(frac)));
+	}
+
+	/// <summary>Replaces the last `reach` of the coil in pts, at each end, with a run up over the other
+	/// turns into the knot, so it's one rope from the knot round to the knot again.</summary>
+	void IntoKnot(Vector3 knot, Vector3 out3, float reach)
+	{
+		const int steps = 8;
+		int last = pts.Count - 1, a = 0, b = last;
+		for (float run = 0f; a < last / 2 && run < reach; a++) run += (pts[a + 1] - pts[a]).magnitude;
+		for (float run = 0f; b > last / 2 && run < reach; b--) run += (pts[b - 1] - pts[b]).magnitude;
+		if (a < 1 || b > last - 1) return;
+		pts2.Clear();
+		for (int i = 0; i < steps; i++) pts2.Add(Rise(pts[a], pts[a - 1] - pts[a], 1f - (float)i / steps));
+		for (int i = a; i <= b; i++) pts2.Add(pts[i]);
+		for (int i = 1; i <= steps; i++) pts2.Add(Rise(pts[b], pts[b + 1] - pts[b], (float)i / steps));
+		pts.Clear();
+		pts.AddRange(pts2);
+
+		// t = 0 in the coil, 1 in the knot.
+		Vector3 Rise(Vector3 from, Vector3 along, float t)
+		{
+			Vector3 p1 = from + Unit(along) * (reach * 0.45f) + out3 * (ropeRadius * 1.6f);
+			Vector3 p2 = knot + Unit(Vector3.ProjectOnPlane(from - knot, out3)) * (reach * 0.35f);
+			float s = 1f - t;
+			return from * (s * s * s) + p1 * (3f * s * s * t) + p2 * (3f * s * t * t) + knot * (t * t * t);
+		}
+	}
+
+	/// <summary>Where the knot goes: on top of the turns, over the middle of the coil, where the rings
+	/// start.</summary>
+	void KnotAt(Vector3 m, Vector3 axis, Vector3 u, Vector3 v, float z, out Vector3 knot, out Vector3 out3, out Vector3 tangent)
+	{
+		Vector2 p = (ringLo.p[0] + ringHi.p[0]) * 0.5f, n = Unit2(ringLo.n[0] + ringHi.n[0], ringLo.n[0]);
+		out3 = Unit(u * n.x + v * n.y);
+		knot = m + u * p.x + v * p.y + axis * z + out3 * (ropeRadius * 2.2f);
+		tangent = Vector3.Cross(axis, out3).normalized;
+	}
+
+	/// <summary>An end leaving a knot along the limb and settling onto the turns' outside.</summary>
+	void TailAlong(Buf B, Vector3 from, Vector3 dir, Vector3 outward, float len, float drop, float rho)
 	{
 		pts2.Clear();
 		int n = 8;
-		Vector3 bow = (from + to) * 0.5f + lift * rho;
-		for (int i = 0; i <= n; i++) pts2.Add(Bezier(from, bow, to, (float)i / n));
-		Tube(L.buf, pts2, rho);
+		for (int i = 0; i <= n; i++)
+		{
+			float f = (float)i / n;
+			pts2.Add(from + dir * (len * f) - outward * (drop * Smooth(Mathf.Min(1f, f * 2.5f))));
+		}
+		Tube(B, pts2, rho, true, TailKind);
 	}
 
 	void KnotLump(Buf B, Vector3 c, Vector3 a, Vector3 b, Vector3 outward, float rho, float r)
@@ -1251,19 +1530,13 @@ public class BondRopes : MonoBehaviour
 	// ---------------------------------------------------------------------------------------
 	// Gag
 
-	void UpdateGag(bool facing, Vector3 up, Vector3 fwd)
+	void UpdateGag()
 	{
 		if (gagLive == null) return;
 		Transform head = gag ? rig.GetBoneTransform(HumanBodyBones.Head) : null;
 		if (head == null) { gagLive.mr.enabled = false; return; }
-		if (!gagFrame)
-		{
-			// Her head's own frame, taken once from her facing frame while she sits facing front.
-			if (!facing) { gagLive.mr.enabled = false; return; }
-			gagLocal = Quaternion.Inverse(head.rotation) * Quaternion.LookRotation(fwd, up);
-			gagFrame = true;
-		}
-		Quaternion frame = head.rotation * gagLocal * Quaternion.Euler(gagPitch, 0f, 0f);
+		if (!PartFrame(head, out Quaternion frame)) frame = head.rotation * Quaternion.Euler(0f, HeadTurn, 0f);
+		frame = frame * Quaternion.Euler(gagPitch, 0f, 0f);
 		Vector3 hx = frame * Vector3.right, hy = frame * Vector3.up, hz = frame * Vector3.forward;
 		Vector3 o = head.position + hx * gagOffset.x + hy * gagOffset.y + hz * gagOffset.z;
 
@@ -1274,12 +1547,21 @@ public class BondRopes : MonoBehaviour
 		gagLive.mr.enabled = true;
 	}
 
-	/// <summary>A cleave gag: a twist of cloth between her lips, pressed along her cheeks, round the
-	/// back of her head a little higher, and knotted there with two tails.</summary>
+	/// HeadAtMouth was cut this far above her Head bone (m). Her cheeks widen going up from there and
+	/// narrow going down, by this much per metre; the back of her head less so.
+	const float HeadCut = 0.034f, CheekSlope = 0.42f, BackSlope = 0.2f;
+	/// How far the head outline's corners are rounded off (m).
+	const float HeadRound = 0.013f;
+	/// The cloth, bunched up between her teeth: how thick it is there (m).
+	const float Bunched = 0.013f;
+
+	/// <summary>A cleave gag: a folded cloth pulled back between her teeth. Narrow and bunched up where
+	/// she bites it, opening out flat over her cheeks, climbing a little to the back of her head, and
+	/// knotted there with its two ends hanging.</summary>
 	void BuildGag(Buf B, Vector3 o, Vector3 hx, Vector3 hy, Vector3 hz)
 	{
-		float r = gagRadius;
-		float rest = r * gagPress;
+		// Her head's outline there, evenly spaced, from the back round her right cheek, her mouth, her
+		// left cheek, and back.
 		Vector2 sc = new Vector2(Mathf.Max(0.1f, gagHeadScale.x), Mathf.Max(0.1f, gagHeadScale.y));
 		if (gagScaled == null || gagScaled.Length != gagShape.Length)
 		{
@@ -1287,36 +1569,169 @@ public class BondRopes : MonoBehaviour
 			gagInset = new Vector2[gagShape.Length];
 		}
 		for (int i = 0; i < gagShape.Length; i++) gagScaled[i] = new Vector2(gagShape[i].x * sc.x, gagShape[i].y * sc.y);
-		float ins = Mathf.Max(0f, gagRound);
-		Inset(gagScaled, ins, gagInset);
-		rest += ins;
+		Inset(gagScaled, HeadRound, gagInset);
+		for (int i = 0; i < Normals; i++)
+		{
+			float phi = (float)i / Normals * Mathf.PI * 2f;
+			Vector2 n = new Vector2(Mathf.Cos(phi), Mathf.Sin(phi));
+			SupportPoly(gagInset, n, out Vector2 p);
+			rawP[i] = p + n * HeadRound;
+			rawN[i] = n;
+		}
+		const int steps = 88;
+		Resample(gagRing, steps, Vector2.zero, new Vector2(0f, -1f));
 
-		int n = 72;
-		pts.Clear();
+		ClothBegin();
+		for (int i = 0; i <= steps; i++)
+		{
+			Vector2 p = gagRing.p[i], n = gagRing.n[i];
+			float front = p.y / Mathf.Max(1e-4f, p.magnitude);   // 1 at her mouth, 0 at her ears, -1 at the knot
+			float open = Smooth(Mathf.Clamp01((Mathf.Abs(p.x) - gagMouthHalfWidth) / Mathf.Max(0.001f, gagFlare)));
+			open = Mathf.Lerp(1f, open, Mathf.Clamp01(front * 4f));
+			// Gathered in again where it runs into the knot.
+			float knotted = Smooth(Mathf.Clamp01((-front - 0.8f) / 0.2f));
+			float wide = Mathf.Lerp(Mathf.Lerp(gagPinch, gagWidth, open), gagWidth * 0.6f, knotted) * 0.5f;
+			float thick = Mathf.Lerp(Bunched, gagThickness, open) * 0.5f;
+
+			float h = gagHeight + gagRise * (1f - front) * 0.5f;
+			float slope = Mathf.Lerp(CheekSlope, BackSlope, Mathf.Clamp01(-front));
+			Vector3 n3 = Unit(hx * n.x + hz * n.y);
+			Vector3 outward = Unit(n3 - hy * slope), across = Unit(hy + n3 * slope);
+			Vector3 skin = o + hx * p.x + hz * p.y + n3 * (slope * (h - HeadCut)) + hy * h;
+			ClothAdd(skin + outward * (thick - 0.001f + gagLift - gagBite * (1f - open)), outward, across, wide, thick,
+				gagFolds * Mathf.Lerp(0.6f, 1f, open));
+		}
+		Cloth(B);
+
+		// The knot at the back of her head: a lump of cloth with a strap of it wrapped over.
+		Vector2 b2 = gagRing.p[0];
+		Vector3 back = Unit(-hz - hy * BackSlope);
+		Vector3 up = Unit(hy - hz * BackSlope);
+		float kh = gagHeight + gagRise;
+		Vector3 knot = o + hx * b2.x + hz * b2.y - hz * (BackSlope * (kh - HeadCut)) + hy * kh
+			+ back * (gagLift + gagThickness + 0.008f);
+		const float lumpWide = 0.017f, lumpHigh = 0.0115f, lumpDeep = 0.0105f;
+		ClothBegin();
+		for (int i = 0; i <= 10; i++)
+		{
+			float x = -Mathf.Cos((float)i / 10f * Mathf.PI);
+			float s = Mathf.Sqrt(Mathf.Max(0f, 1f - x * x * 0.9f));
+			ClothAdd(knot + hx * (x * lumpWide), back, up, lumpHigh * s, lumpDeep * s, gagFolds);
+		}
+		Cloth(B);
+		ClothBegin();
+		for (int i = 0; i <= 16; i++)
+		{
+			float a = (float)i / 16f * Mathf.PI * 2f;
+			Vector3 around = back * Mathf.Cos(a) + up * Mathf.Sin(a);
+			ClothAdd(knot + back * (Mathf.Cos(a) * (lumpDeep + 0.0015f)) + up * (Mathf.Sin(a) * (lumpHigh + 0.0015f)),
+				around, hx, 0.0065f, 0.0025f, 0f);
+		}
+		Cloth(B);
+
+		ClothEnd(B, knot, hx, hz, gagTail);
+		ClothEnd(B, knot, -hx, hz, gagTail * 0.85f);
+	}
+
+	/// <summary>One loose end of the gag: out of the side of the knot, clear of her ponytail, then
+	/// hanging, opening out as it goes.</summary>
+	void ClothEnd(Buf B, Vector3 knot, Vector3 side, Vector3 hz, float len)
+	{
+		// Down, but never through her head when she's lying on it.
+		Vector3 down = Vector3.down - hz * Mathf.Max(0f, Vector3.Dot(Vector3.down, hz));
+		if (down.sqrMagnitude < 0.05f) down = Vector3.Cross(side, hz);
+		down.Normalize();
+		Vector3 from = Unit(side + down * 0.45f), to = Unit(side * 0.3f + down);
+		const int n = 12;
+		Vector3 p = knot + side * 0.008f;
+		ClothBegin();
 		for (int i = 0; i <= n; i++)
 		{
-			// From the back of her head (the knot) round one cheek, her mouth, the other cheek, back.
-			float phi = -Mathf.PI * 0.5f - (float)i / n * Mathf.PI * 2f;
-			Vector2 nrm = new Vector2(Mathf.Cos(phi), Mathf.Sin(phi));
-			SupportPoly(gagInset, nrm, out Vector2 p);
-			p += nrm * rest;
-			// How far round from her mouth: from the point itself, so it changes smoothly along the
-			// flats too. (The outline's normal only turns at its corners: heights by it make steps.)
-			float front = p.sqrMagnitude > 1e-10f ? p.y / p.magnitude : 0f;
-			if (front > 0f) p.y -= gagBite * Mathf.Exp(-(p.x * p.x) / (gagMouthHalfWidth * gagMouthHalfWidth)) * front;
-			float h = gagHeight + gagRise * (1f - front) * 0.5f;
-			pts.Add(o + hx * p.x + hy * h + hz * p.y);
+			float f = (float)i / n;
+			Vector3 d = Unit(Vector3.Lerp(from, to, Smooth(f)));
+			if (i > 0) p += d * (len / n);
+			Vector3 outward = Vector3.ProjectOnPlane(-hz, d);
+			outward = outward.sqrMagnitude > 1e-6f ? outward.normalized : AnyPerp(d);
+			float wide = Mathf.Lerp(0.0045f, gagWidth * 0.4f, Smooth(Mathf.Min(1f, f * 1.5f)));
+			ClothAdd(p + outward * (0.003f * Mathf.Sin(f * 5f)), outward, Vector3.Cross(d, outward), wide,
+				Mathf.Lerp(0.0035f, 0.0022f, f), gagFolds);
 		}
-		Tube(B, pts, r);
-
-		// The knot at the back of her head, and two tails.
-		SupportPoly(gagInset, new Vector2(0f, -1f), out Vector2 back);
-		back += new Vector2(0f, -1f) * (rest + r * 1.2f);
-		Vector3 knot = o + hx * back.x + hy * (gagHeight + gagRise) + hz * back.y;
-		KnotLump(B, knot, hy, hx, -hz, r * 0.85f, r * 1.5f);
-		Tail(B, knot - hz * r * 0.5f, hx, gagTail, 0.25f, r * 0.75f);
-		Tail(B, knot - hz * r * 0.5f, -hx, gagTail * 0.85f, 0.2f, r * 0.75f);
+		Cloth(B);
 	}
+
+	void ClothBegin()
+	{
+		pts.Clear(); clothOut.Clear(); clothWide.Clear(); clothHalf.Clear(); clothFold.Clear();
+	}
+
+	void ClothAdd(Vector3 centre, Vector3 outward, Vector3 across, float halfWidth, float halfThick, float fold)
+	{
+		pts.Add(centre);
+		clothOut.Add(outward);
+		clothWide.Add(across);
+		clothHalf.Add(new Vector2(halfWidth, halfThick));
+		clothFold.Add(fold);
+	}
+
+	const int ClothSides = 22;
+
+	/// <summary>A strip of cloth through the points added: flat, with rounded edges, and shallow folds
+	/// running along its outer face. Not recorded for a drop: only the gag is cloth.</summary>
+	void Cloth(Buf B)
+	{
+		int count = pts.Count, ring = ClothSides + 1, first = B.verts.Count;
+		if (count < 2) return;
+		B.topo.Add(-count);   // minus: a strip has its own number of sides
+		float along = 0f;
+		for (int i = 0; i < count; i++)
+		{
+			Vector3 T = pts[Mathf.Min(i + 1, count - 1)] - pts[Mathf.Max(i - 1, 0)];
+			if (i > 0) along += (pts[i] - pts[i - 1]).magnitude;
+			Vector3 face = clothOut[i], across = clothWide[i];
+			if (Vector3.Dot(Vector3.Cross(T, face), across) < 0f) across = -across;
+			Vector2 half = clothHalf[i];
+			// Round where it's bunched, flat where it's open.
+			float e = Mathf.Lerp(1f, 0.7f, Mathf.Clamp01((half.x / Mathf.Max(1e-5f, half.y) - 1f) * 0.5f));
+			for (int j = 0; j <= ClothSides; j++)
+			{
+				float a = (float)(j % ClothSides) / ClothSides * Mathf.PI * 2f;
+				float c = Mathf.Cos(a), s = Mathf.Sin(a);
+				float x = Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), e), y = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), e);
+				float fold = c > 0f ? clothFold[i] * (1f - x * x) * Mathf.Cos(x * 8.5f + 1.2f * Mathf.Sin(along * 35f)) : 0f;
+				B.verts.Add(pts[i] + across * (x * half.x) + face * (y * half.y + fold));
+				B.norms.Add(face);
+				B.uvs.Add(new Vector2(along / 0.06f, (float)j / ClothSides));
+			}
+		}
+		for (int i = 0; i < count; i++)
+			for (int j = 0; j <= ClothSides; j++)
+			{
+				int k = j % ClothSides;
+				Vector3 dj = B.verts[first + i * ring + (k + 1) % ClothSides]
+					- B.verts[first + i * ring + (k + ClothSides - 1) % ClothSides];
+				Vector3 di = B.verts[first + Mathf.Min(i + 1, count - 1) * ring + k]
+					- B.verts[first + Mathf.Max(i - 1, 0) * ring + k];
+				Vector3 n = Vector3.Cross(dj, di);
+				if (n.sqrMagnitude > 1e-20f) B.norms[first + i * ring + j] = n / n.magnitude;
+			}
+		Skin(B, first, count, ClothSides);
+		Cap(B, pts[0], Unit(pts[0] - pts[1]), first, ClothSides, false);
+		Cap(B, pts[count - 1], Unit(pts[count - 1] - pts[count - 2]), first + (count - 1) * ring, ClothSides, true);
+	}
+
+	static float SupportPoly(Vector2[] poly, Vector2 n, out Vector2 point)
+	{
+		float best = float.MinValue;
+		point = Vector2.zero;
+		foreach (Vector2 p in poly)
+		{
+			float d = Dot2(p, n);
+			if (d > best) { best = d; point = p; }
+		}
+		return best;
+	}
+
+	static float Dot2(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y;
 
 	/// <summary>A convex outline moved in by d on every side (corners mitred). Pushed back out by d
 	/// along the normal, it's the same outline with its corners rounded to d.</summary>
@@ -1445,9 +1860,18 @@ public class BondRopes : MonoBehaviour
 			prevT = T;
 		}
 
+		Skin(B, baseIndex, count, sd);
+		Cap(B, line[0], Unit(line[0] - line[1]), baseIndex, sd, false);
+		Cap(B, line[count - 1], Unit(line[count - 1] - line[count - 2]), baseIndex + (count - 1) * ring, sd, true);
+	}
+
+	/// <summary>Triangles over `count` rings of `sd` sides, the first ring's vertices at `first`.</summary>
+	static void Skin(Buf B, int first, int count, int sd)
+	{
+		int ring = sd + 1;
 		for (int i = 0; i < count - 1; i++)
 		{
-			int r0 = baseIndex + i * ring, r1 = r0 + ring;
+			int r0 = first + i * ring, r1 = r0 + ring;
 			for (int j = 0; j < sd; j++)
 			{
 				int v00 = r0 + j, v01 = r0 + j + 1, v10 = r1 + j, v11 = r1 + j + 1;
@@ -1455,23 +1879,29 @@ public class BondRopes : MonoBehaviour
 				B.tris.Add(v00); B.tris.Add(v01); B.tris.Add(v11);
 			}
 		}
+	}
 
-		// Caps: a centre vertex and a fan, facing out of each end.
-		Vector3 t0 = (line[1] - line[0]).normalized;
-		Vector3 t1 = (line[count - 1] - line[count - 2]).normalized;
-		int c0 = B.verts.Count;
-		B.verts.Add(line[0]); B.norms.Add(-t0); B.uvs.Add(Vector2.zero);
-		int c1 = B.verts.Count;
-		B.verts.Add(line[count - 1]); B.norms.Add(t1); B.uvs.Add(Vector2.zero);
-		int first = baseIndex, last = baseIndex + (count - 1) * ring;
+	/// <summary>Closes an end: a centre vertex and a fan, facing out of it.</summary>
+	static void Cap(Buf B, Vector3 centre, Vector3 outward, int ring, int sd, bool far)
+	{
+		int c = B.verts.Count;
+		if (outward.sqrMagnitude < 0.5f) outward = Vector3.up;   // no length to it yet
+		B.verts.Add(centre); B.norms.Add(outward); B.uvs.Add(Vector2.zero);
 		for (int j = 0; j < sd; j++)
 		{
-			B.tris.Add(c0); B.tris.Add(first + j + 1); B.tris.Add(first + j);
-			B.tris.Add(c1); B.tris.Add(last + j); B.tris.Add(last + j + 1);
+			B.tris.Add(c);
+			B.tris.Add(far ? ring + j : ring + j + 1);
+			B.tris.Add(far ? ring + j + 1 : ring + j);
 		}
 	}
 
 	static Vector3 Unit(Vector3 v) => v.sqrMagnitude > 1e-14f ? v.normalized : Vector3.zero;
+
+	static Vector2 Unit2(Vector2 v, Vector2 otherwise)
+	{
+		float m = v.magnitude;
+		return m > 1e-6f ? v / m : otherwise;
+	}
 
 	// ---------------------------------------------------------------------------------------
 	// Lookups
@@ -1487,6 +1917,7 @@ public class BondRopes : MonoBehaviour
 	void ResolveRig()
 	{
 		if (rig != null && rig.isHuman) return;
+		fromRest.Clear();
 		rig = GetComponentInChildren<Animator>();
 		if (rig == null || !rig.isHuman)
 		{
@@ -1499,24 +1930,6 @@ public class BondRopes : MonoBehaviour
 			}
 		}
 		if (rig != null && !rig.isHuman) rig = null;
-	}
-
-	/// <summary>Her facing frame, the same way CassieHandsDriver gets it: hips to knees,
-	/// flattened.</summary>
-	bool Facing(out Vector3 right, out Vector3 up, out Vector3 fwd)
-	{
-		up = Vector3.up;
-		right = fwd = Vector3.zero;
-		Transform hl = rig.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-		Transform hr = rig.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-		Transform kl = rig.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
-		Transform kr = rig.GetBoneTransform(HumanBodyBones.RightLowerLeg);
-		if (hl == null || hr == null || kl == null || kr == null) return false;
-		Vector3 f = Vector3.ProjectOnPlane((kl.position + kr.position - hl.position - hr.position) * 0.5f, up);
-		if (f.sqrMagnitude < 1e-6f) return false;
-		fwd = f.normalized;
-		right = Vector3.Cross(up, fwd);
-		return true;
 	}
 
 	Material Fallback()
