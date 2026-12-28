@@ -56,6 +56,9 @@ public class TutorialPrompts : MonoBehaviour
 
 	[Header("Lines — {0} = the key on the last-touched device. Empty = skip that line.")]
 	public string struggleLine = "{0}: struggle. Follow her rhythm.";
+	[Tooltip("Day 263 prototype (BondStruggle.feelForTheGive): the struggle line, on the pad and on keys.")]
+	public string feelLinePad = "Hold {0}. Feel for the give with both sticks, then rub along it.";
+	public string feelLineKeys = "Hold {0}. Feel for the give with the mouse, then rub along it.";
 	public string chooseLine = "{0}: choose a bond";
 	public string moveLine = "Hold {0}: move the chair";
 	public string untieLine = "{0}: untie. Follow the loop.";
@@ -139,6 +142,7 @@ public class TutorialPrompts : MonoBehaviour
 	bool lastUsingPad;
 
 	int hits;
+	bool lastFeel;
 	int lastSelected = -1;
 	int lastCatches;
 	bool pickUpInReach;
@@ -164,6 +168,7 @@ public class TutorialPrompts : MonoBehaviour
 		struggle.OnDuelTug += OnDuelTug;   // Day 240
 		lastSelected = struggle.Selected;
 		lastCatches = struggle.Catches;
+		lastFeel = struggle.feelForTheGive;
 	}
 
 	void OnDestroy()
@@ -225,6 +230,15 @@ public class TutorialPrompts : MonoBehaviour
 
 	void TrackDone()
 	{
+		// Day 263 prototype: a different way to struggle has to be learned again.
+		if (struggle.feelForTheGive != lastFeel)
+		{
+			lastFeel = struggle.feelForTheGive;
+			hits = 0;
+			done[(int)Step.Struggle] = retired[(int)Step.Struggle] = false;
+			if (phase == Phase.Showing && current == (int)Step.Struggle) Retext(lastUsingPad);
+		}
+
 		// Choose: the selection moved while the old bond still held her (a freed bond or a
 		// catch moves it too; those aren't her choosing).
 		int sel = struggle.Selected;
@@ -433,7 +447,7 @@ public class TutorialPrompts : MonoBehaviour
 
 	string LineFor(Step s) => s switch
 	{
-		Step.Struggle => struggleLine,
+		Step.Struggle => !struggle.feelForTheGive ? struggleLine : lastUsingPad ? feelLinePad : feelLineKeys,
 		Step.Choose => chooseLine,
 		Step.Move => moveLine,
 		Step.Untie => struggle.CanCut(struggle.Selected) ? cutLine : untieLine,

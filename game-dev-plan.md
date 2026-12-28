@@ -69,7 +69,10 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   yanking at it (Day 263). Glass sweep (Day 263, Jack's calls): he grumbles, goes off for a broom, and
   sweeps on his next visit, eyes on the floor. Swept glass is gone for good. Found down in it,
   or seen taking a piece: he clears it on the spot. Left for the freeze: SFX pass (the broom,
-  the glass and the rope drop have stand-in sounds).
+  the glass, the rope drop and the rope rubbing have stand-in sounds).
+- **On trial (Day 263):** "feel for the give", another way to struggle, behind a switch next to the
+  beat (F5). Jack plays it from Dec 30 and judges it at the Jan 2 review. The beat ships on Jan 30
+  unless this clearly beats it.
 
 **Checkpoints (confirmed Day 235):**
 

@@ -415,6 +415,47 @@ throwing her head at about 11 g.
 - [ ] Clean-day timing runs on the wriggle. If in-window drops well under the yank's 99%, make her
       sweep through the middle faster before touching the window.
 
+### Feel for the give (PROTOTYPE, Rara Day 263, judged Jan 2)
+
+**Jack:** "I'm starting to wonder if we need some kind of wrinkle in the system to keep struggling
+from becoming too monotonous, rote... controller players would feel around for a sweet spot on each
+of the sticks, then rubbing back and forth along said sweet spot would wear down the bond... I'm a
+simulationist trying to capture the feel of escaping when tied up."
+
+It sits beside the beat behind one switch: **Feel For The Give** on `BondStruggle`, or **F5** while
+playing (editor and Development builds). Off by default, so it can sit on main. The rules are in
+`BondFeel.cs`. If the beat wins on Jan 2, that file and what calls it go. If this wins, the beat's
+timing work goes with it.
+
+- **Hold RT and the sticks are her two hands.** Along one line through the middle of each stick the
+  rope gives. Everywhere else it's dead. Nothing on screen shows the line (F1 does, for tuning).
+- **Three things say "here":** the pad purrs in that hand, the rope rubs, and she moves further.
+- **A stroke is a push through the middle.** It's judged by how true it runs to the line. There is no
+  timing. Rolling the stick round its edge is feeling for it, and free. There and back with both hands
+  is one pull. Clean, full strokes make a Perfect, so tiers and streak work as they do on the beat.
+- **The bond slips a notch every 20%.** The rope jumps, she cranes round to look, the line has moved.
+- **Speed is noise.** One push across every half second or slower is silent, and up close he sees
+  nothing (half the gain, like any covert Perfect). Flat out saves a quarter to a third of the time,
+  and he calls out after a couple of seconds of it.
+- **Hauling hard on dead rope bites:** a miss in every way, and it tightens a little.
+- **Each bond has its own move.** Wrists: a different line for each hand. Elbows: squeeze them
+  together, so the lines mirror. Ankles: rub them past each other, one up as the other goes down.
+  Doing a pair the wrong way round still works, at half the rate.
+- **Something sharp finds it for her:** the table edge saws side to side, a blade up and down, and the
+  line stays put.
+- **Mouse:** hold Space and rub the mouse. One line for both hands.
+- **Left alone:** the cinch duel, catches, untying and his ears. RT held when he takes the rope doesn't
+  count as a brace until it's let go.
+
+**Checked outside Unity** by two simulated thumbs on the real scripts, with him coming and going.
+Tight to off, bare hands: wrists about 31 s, elbows and ankles about 20 s, and about 40% longer
+done quietly. That's a little quicker than a good player on the beat, but the thumbs find the line faster
+than people will. Rubbing at a guessed angle gets nowhere.
+
+**To judge on Jan 2:** is finding it the good part or the chore? Does the pad say enough without
+looking? Is there still a reason to watch her, now that she isn't the metronome? Each notch logs how
+long it took and how much of that was looking for it (`[BondFeel]` in the console).
+
 ### Struggle on demand (Rara Day 211)
 
 **She sits still until the player starts her.** The always-on idle sway (Day 202,
@@ -480,6 +521,7 @@ dies when this lands. **In the demo** (decided Day 207).
 | Job | Channel | Status |
 |---|---|---|
 | Beat | Her sway (Wriggle since Day 263; YankOnBeat before) | Done. Timing runs to redo |
+| Give (prototype) | The pad's purr, the rope rubbing, how far she moves. Replaces Beat if it wins | Prototype Day 263, judged Jan 2 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
 | **Progress** | The rope gives: slack and slide with progress, snap on free. Strain on that limb grows | Next. Needs ankle ropes: only the wrists have rope today |
@@ -1069,4 +1111,4 @@ rara-v0/
 - Hands-behind as Pick Up range modifier — pickup cone limited to behind the player; combos with chair-tipping for emergent puzzle solutions.
 - Stealth-between-escapes — guard AI segments where capture transitions to a new escape state instead of game over. Probably v1.0 or sequel. **→ Promoted: Loop-Refine pillars 1–2 (captor AI, free state). In progress; post-demo.**
 - Double-cuffed escape — wrists AND elbows cuffed; freeing wrists from a pole still leaves elbows bound.
-- **Struggle as a real mechanical verb (v1).** v0's choice to make barehand Struggle do nothing is correct given the current Space-spam implementation — but it tacitly admits Struggle has no mechanical body to it. A previous prototype involved feeling around for "sweet spots" on dual thumbsticks and rubbing across both simultaneously to work bonds loose. A fleshed-out Struggle of that kind could re-justify universal barehand struggle as a meaningful verb in its own right — and would change the puzzle grammar significantly (bonds become a real time/effort cost rather than a tool-presence binary). Park for v1 / sequel. **→ No longer parked: prototyped Day 197–201 as rhythm Struggle. See Loop-Refine Pillars.**
+- **Struggle as a real mechanical verb (v1).** v0's choice to make barehand Struggle do nothing is correct given the current Space-spam implementation — but it tacitly admits Struggle has no mechanical body to it. A previous prototype involved feeling around for "sweet spots" on dual thumbsticks and rubbing across both simultaneously to work bonds loose. A fleshed-out Struggle of that kind could re-justify universal barehand struggle as a meaningful verb in its own right — and would change the puzzle grammar significantly (bonds become a real time/effort cost rather than a tool-presence binary). Park for v1 / sequel. **→ No longer parked: prototyped Day 197–201 as rhythm Struggle. See Loop-Refine Pillars.** **→ Day 263: the sweet-spot version itself is a prototype next to the beat. See Feel for the give.**

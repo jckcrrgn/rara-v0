@@ -105,6 +105,7 @@ public static class RaraInput
 	static bool moveLayerHeld;            // Day 252: LT hysteresis (press 0.2, release 0.1)
 	static float ltPeak;                  // Day 252: diagnostic, the furthest a short press got
 	static bool rockWasOut;               // Day 249: right-stick flick edge (the chair rock)
+	static float rumbleL, rumbleR;        // Day 263: what the pad was last told
 #else
 	static bool axesChecked, hasRT, hasLT, hasDpad;
 	static bool rtHeld, dpadHeld;
@@ -264,6 +265,34 @@ public static class RaraInput
 		catch (System.InvalidOperationException) { return false; }   // Input System only
 	}
 #endif
+
+	/// <summary>Day 263: how far the mouse moved this frame, in pixels.</summary>
+	public static Vector2 MouseMove()
+	{
+#if ENABLE_INPUT_SYSTEM
+		var mouse = UnityEngine.InputSystem.Mouse.current;
+		return mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
+#else
+		return new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 20f;
+#endif
+	}
+
+	/// <summary>Day 263: shake the pad, 0..1 for each hand. The heavy motor sits in the left grip and the
+	/// light one in the right. It keeps shaking until told otherwise, so whoever starts it stops it.</summary>
+	public static void Rumble(float left, float right)
+	{
+#if ENABLE_INPUT_SYSTEM
+		left = Mathf.Clamp01(left);
+		right = Mathf.Clamp01(right);
+		bool stop = left <= 0.01f && right <= 0.01f;
+		if (stop) left = right = 0f;
+		if (stop ? rumbleL == 0f && rumbleR == 0f : Mathf.Abs(left - rumbleL) + Mathf.Abs(right - rumbleR) < 0.03f) return;
+		rumbleL = left;
+		rumbleR = right;
+		var pads = UnityEngine.InputSystem.Gamepad.all;
+		for (int i = 0; i < pads.Count; i++) pads[i].SetMotorSpeeds(left, right);
+#endif
+	}
 
 	/// <summary>Empty when the pad is fully usable; otherwise what's missing. HUD shows it.</summary>
 	public static string Status()

@@ -640,6 +640,30 @@ public class BondStruggleHUD : MonoBehaviour
 			GUI.Label(new Rect(340, barY + 54, 300, 22), $"BOOST  {struggle.LastBoost}");
 			GUI.color = prev;
 		}
+		if (struggle.feelForTheGive && struggle.feel.Working) DrawFeel(new Vector2(70f, barY + 150f));
+	}
+
+	// Day 263 prototype, F1 only: both sticks, and the answer. Green = the line, brighter the more the
+	// rope is giving. White = the stick. Yellow = how far she got.
+	void DrawFeel(Vector2 at)
+	{
+		const float R = 42f;
+		var prev = GUI.color;
+		void Dot(Vector2 p, float size) =>
+			GUI.DrawTexture(new Rect(at.x + p.x * R - size * 0.5f, at.y - p.y * R - size * 0.5f, size, size), Texture2D.whiteTexture);
+		for (int hand = 0; hand < 2; hand++, at.x += R * 2.6f)
+		{
+			GUI.color = new Color(1f, 1f, 1f, 0.35f);
+			for (int i = 0; i < 36; i++) { float a = i * Mathf.PI / 18f; Dot(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 2f); }
+			float line = struggle.feel.LineNow(hand) * Mathf.Deg2Rad;
+			GUI.color = new Color(0.4f, 1f, 0.4f, 0.3f + 0.7f * struggle.feel.Give(hand));
+			for (int i = -8; i <= 8; i++) Dot(new Vector2(Mathf.Cos(line), Mathf.Sin(line)) * (i / 8f), 3f);
+			GUI.color = Color.yellow;
+			Dot(struggle.feel.At(hand), 5f);
+			GUI.color = Color.white;
+			Dot(struggle.feel.Stick(hand), 7f);
+		}
+		GUI.color = prev;
 	}
 
 	// Day 218: the card's way back. Bottom-right and dim: top-right is where "Holding:" sits.
@@ -663,12 +687,13 @@ public class BondStruggleHUD : MonoBehaviour
 	{
 		bool pad = RaraInput.Read().usingPad;
 		string L(RaraInput.Button b) => RaraInput.Label(b);
+		bool feel = struggle.feelForTheGive;   // Day 263 prototype
 		string[,] rows = pad
 			? new string[,] {
 				{ "Choose bond", "Right stick" },
 				{ "Rock chair", "Left stick, flick left / right" },
 				{ "Move chair", $"hold {L(RaraInput.Button.LT)} + left stick" },
-				{ "Struggle", $"{L(RaraInput.Button.RT)}  (with her rhythm)" },
+				{ "Struggle", feel ? $"hold {L(RaraInput.Button.RT)}, rub both sticks" : $"{L(RaraInput.Button.RT)}  (with her rhythm)" },
 				{ "Brace (he re-ties)", $"hold {L(RaraInput.Button.RT)} on his yank" },
 				{ "Untie", "D-pad  (follow the loop)" },
 				{ "Hide hands", L(RaraInput.Button.LB) },
@@ -680,7 +705,7 @@ public class BondStruggleHUD : MonoBehaviour
 				{ "Choose bond", "Arrow keys" },
 				{ "Rock chair", "A / D" },
 				{ "Move chair", "hold Shift + W A S D" },
-				{ "Struggle", "Space  (with her rhythm)" },
+				{ "Struggle", feel ? "hold Space, rub the mouse" : "Space  (with her rhythm)" },
 				{ "Brace (he re-ties)", "hold Space on his yank" },
 				{ "Untie", "I J K L  (follow the loop)" },
 				{ "Hide hands", "G" },
