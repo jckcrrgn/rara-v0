@@ -350,6 +350,14 @@ public class CassieStruggleDriver : CassieRigLayer
 	private Vector3 _lookSpine;
 	private float _headBeatScale = 1f;
 
+	// Day 263: what her legs need to move with her (CassieLegsDriver runs after this layer).
+	/// <summary>How hard she's struggling right now, 0..1: the same number that scales her torso.</summary>
+	public float Effort => _intensity;
+	/// <summary>The duel: how far into the brace she is, 0..1.</summary>
+	public float BraceAmount => _brace;
+	/// <summary>The duel: his pull on her. x = toward her right, y = forward; 1 = a full yank.</summary>
+	public Vector2 TugPull { get; private set; }
+
 	protected override void DeclareBones()
 	{
 		Declare(HumanBodyBones.Spine);
@@ -490,6 +498,8 @@ public class CassieStruggleDriver : CassieRigLayer
 		float pullSpine = windupPitch * wind + tugPitch * tug;
 		float pullChest = windupChest * wind + tugPitch * 0.5f * tug;
 		float roll = -ropeRollSign * sx;
+		float pull = Mathf.Max(tug, 0.4f * wind);
+		TugPull = new Vector2(pull * sx, pull * fz);
 		float spine = pullSpine * fz + sag;
 		float chest = pullChest * fz - bChest * _brace + tremor + sag * 0.5f;
 		float head = -windupHead * wind - tugHead * tug - bHead * _brace;
@@ -554,6 +564,7 @@ public class CassieStruggleDriver : CassieRigLayer
 
 	public override void Contribute(float dt)
 	{
+		TugPull = Vector2.zero;   // set again below while he has the rope
 		// Tuning mode: pose follows the sliders, the envelope doesn't run. On untick,
 		// _energy is wherever the live path left it (normally 0) and _intensity eases
 		// back to it over `attack` — so leaving scrub mode is smooth, not a pop.

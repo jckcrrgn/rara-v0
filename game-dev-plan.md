@@ -1,14 +1,15 @@
 # Rara — Plan
-**Status Rara Day 254 / 2026-12-19:** free demo live on itch since Sat Nov 21 (donations).
+**Status Rara Day 263 / 2026-12-28:** free demo live on itch since Sat Nov 21 (donations).
 **Progress:** A done in code (Day 241); the perfect-pull GIF is left. B done Day 248 (cap
 met: the guard's breath in Jack's voice, a missed brace re-ties fully). Lamp + chair tip
 joined the slice early (Day 248–249): bump the table to walk the lamp off, the crash
-brings him; tip without breaking, he finds her down and hauls her up; pad scheme Day 251.
+brings him; tip without breaking, he finds her down and hauls her up; pad scheme Day 251. Room pass done
+Day 258, the visible tip fall Day 261, rope and the cloth gag on her body Day 262.
 **Feature freeze Sat Jan 16 (Day 254).** Then fixes + the cold test only.
 **Active milestone: slice 2, A + B + lamp + tip in L7** (the demo room; L6 call, Day 233).
 **First public build Sat Jan 30 2027** (confirmed at the weekly review, Day 235).
 Patreon opens with that build.
-*Refreshed Day 235, progress Day 254. The Day 205 demo plan is collapsed to a record below.*
+*Refreshed Day 235, progress Day 263. The Day 205 demo plan is collapsed to a record below.*
 
 ---
 
@@ -62,6 +63,10 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   shard survives; if he watched, he takes it all), SFX pass (table bump, lamp crash,
   rock, tip). IF TIME: the guard tracks her while she hops; Cass's tip animation.
   NEXT SLICE: hop/scoot animation, the kick, anything new.
+- **Where that stands (Day 263):** room pass ✓ (Day 258). Visible rope joined the slice Dec 27
+  and is done ✓ (Day 262, 13 days before its cutoff). Animation: the tip falls instead of
+  snapping ✓ (Day 261), her legs drive the struggle (Day 263), the gag comes down when she
+  wins (Day 263). Left for the freeze: glass sweep, SFX pass.
 
 **Checkpoints (confirmed Day 235):**
 
