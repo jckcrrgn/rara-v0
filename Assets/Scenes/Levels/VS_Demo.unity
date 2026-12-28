@@ -11613,11 +11613,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 016f86d9be774292a64d1592c08582f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  wood: {r: 0.52, g: 0.38, b: 0.24, a: 1}
-  straw: {r: 0.82, g: 0.68, b: 0.4, a: 1}
-  tin: {r: 0.45, g: 0.47, b: 0.5, a: 1}
+  wood: {r: 0.66, g: 0.46, b: 0.27, a: 1}
+  straw: {r: 0.9, g: 0.74, b: 0.4, a: 1}
+  tin: {r: 0.62, g: 0.67, b: 0.73, a: 1}
   outline: 0.008
-  ambient: 0.2
   reachSeconds: 0.36
   dragSeconds: 0.46
   flickSeconds: 0.16

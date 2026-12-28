@@ -29,13 +29,13 @@ using UnityEngine;
 public class GuardBroom : MonoBehaviour
 {
 	[Header("Look")]
-	[SerializeField] private Color wood = new Color(0.52f, 0.38f, 0.24f);
-	[SerializeField] private Color straw = new Color(0.82f, 0.68f, 0.40f);
-	[SerializeField] private Color tin = new Color(0.45f, 0.47f, 0.50f);
+	[Tooltip("Colours, and the outlines too: where the lamp was is the dark end of the room, so out there " +
+		"he's a line drawing and so is his broom.")]
+	[SerializeField] private Color wood = new Color(0.66f, 0.46f, 0.27f);
+	[SerializeField] private Color straw = new Color(0.90f, 0.74f, 0.40f);
+	[SerializeField] private Color tin = new Color(0.62f, 0.67f, 0.73f);
 	[Tooltip("Outline on the props (m). His own is 0.015, too heavy for a stick.")]
 	[Range(0f, 0.02f)] [SerializeField] private float outline = 0.008f;
-	[Tooltip("How much they show where no light falls. He's 0.")]
-	[Range(0f, 1f)] [SerializeField] private float ambient = 0.2f;
 
 	[Header("One stroke")]
 	[Tooltip("Seconds to swing the brush out past the glass.")]
@@ -889,7 +889,7 @@ public class GuardBroom : MonoBehaviour
 		var m = new Material(src) { name = src.name + " (broom)" };
 		m.SetColor("_BaseColor", c);
 		if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", outline);
-		if (m.HasProperty("_AmbientStrength")) m.SetFloat("_AmbientStrength", ambient);
+		if (m.HasProperty("_OutlineColor")) m.SetColor("_OutlineColor", c);
 		return m;
 	}
 
