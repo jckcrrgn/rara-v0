@@ -40,7 +40,7 @@ using UnityEngine;
 /// Legs (Jack, Dec 27, second look): no open air between the rope and her legs, and tight cinches.
 /// The turns hug each leg nearly all the way round, then dive into the gap between them, where the
 /// cinch pulls them in (cinchPull) and squeezes them together (cinchSqueeze). Fitted to her legs as
-/// cassie_legs_nose.py rounds them, four sides to eight: on the old boxy legs the corners would show.
+/// cassie_legs_nose.py shapes them, eight sides instead of four: on the old legs the corners would show.
 ///
 /// Chest (Jack, Dec 27, third look): each turn runs level around her and climbs to the next under the
 /// cinch at her back. A turn that climbs all the way round sits higher on one arm than the other, and
@@ -148,7 +148,7 @@ public class BondRopes : MonoBehaviour
 		new Tie { bond = "Ankles", shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftFoot, jointB = HumanBodyBones.RightFoot,
 			aboveA = HumanBodyBones.LeftLowerLeg, aboveB = HumanBodyBones.RightLowerLeg,
-			upLimb = 0.06f, limbOutline = Eight(Box(0.0405f, 0.0475f)), turns = 4, cinches = 2, tail = 0.05f },
+			upLimb = 0.06f, limbOutline = Eight(0.2929f, Box(0.0405f, 0.0475f)), turns = 4, cinches = 2, tail = 0.05f },
 		new Tie { bond = "Elbows", shape = TieShape.Pair,
 			jointA = HumanBodyBones.LeftLowerArm, jointB = HumanBodyBones.RightLowerArm,
 			aboveA = HumanBodyBones.LeftUpperArm, aboveB = HumanBodyBones.RightUpperArm,
@@ -173,29 +173,29 @@ public class BondRopes : MonoBehaviour
 		new Tie { bond = "Ankles", fromCatch = 1, shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftUpperLeg, aboveB = HumanBodyBones.RightUpperLeg,
-			upLimb = 0.085f, limbOutline = Eight(new Vector2(-0.052f, 0.059f), new Vector2(0.04f, 0.059f),
-					new Vector2(0.029f, -0.042f), new Vector2(-0.051f, -0.048f)),
+			upLimb = 0.085f, limbOutline = Eight(0.2f, new Vector2(-0.059f, 0.0685f), new Vector2(0.048f, 0.068f),
+					new Vector2(0.0355f, -0.0505f), new Vector2(-0.058f, -0.058f)),
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, tailsAlongLimb = true },
 		new Tie { bond = "Ankles", fromCatch = 2, shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftFoot, aboveB = HumanBodyBones.RightFoot,
-			upLimb = 0.07f, limbOutline = Eight(Box(0.0405f, 0.0475f)),
+			upLimb = 0.08f, limbOutline = Eight(0.255f, Box(0.0433f, 0.051f)),
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, slideToJoint = false },
 	};
 
 	static Vector2[] Box(float x, float y) =>
 		new[] { new Vector2(-x, -y), new Vector2(x, -y), new Vector2(x, y), new Vector2(-x, y) };
 
-	/// Four corners cut to eight, the way ArtSource/Characters/cassie_legs_nose.py rounds her legs.
-	static Vector2[] Eight(params Vector2[] c)
+	/// Four corners cut to eight, `corner` of the way along the sides either way: how
+	/// ArtSource/Characters/cassie_legs_nose.py rounds her legs.
+	static Vector2[] Eight(float corner, params Vector2[] c)
 	{
-		const float Corner = 0.2929f;
 		var r = new Vector2[c.Length * 2];
 		for (int i = 0; i < c.Length; i++)
 		{
 			Vector2 before = c[(i + c.Length - 1) % c.Length], after = c[(i + 1) % c.Length];
-			r[i * 2] = c[i] + (before - c[i]) * Corner;
-			r[i * 2 + 1] = c[i] + (after - c[i]) * Corner;
+			r[i * 2] = c[i] + (before - c[i]) * corner;
+			r[i * 2 + 1] = c[i] + (after - c[i]) * corner;
 		}
 		return r;
 	}

@@ -1,7 +1,8 @@
 # cassie_legs_nose.py -- Rara Day 262
-# Rounds Cassie's legs (four sides to eight) and slims her nose, on Cassie_Mesh
-# in Cassie_Blockout.blend. Assets/Scratch/Cassie_D136.fbx was exported from the
-# result, so run this once before the next export or the old legs and nose return.
+# Rounds Cassie's legs (four sides to eight, no thinner than they were), slims her
+# nose and gives it an underside, on Cassie_Mesh in Cassie_Blockout.blend.
+# Assets/Scratch/Cassie_D136.fbx was exported from the result, so run this once
+# before the next export or the old legs and nose return.
 #
 # HOW: open Cassie_Blockout.blend, Object Mode, Scripting tab, open this file, Run.
 # Run it a second time and it stops without changing anything.
@@ -15,29 +16,33 @@ import bmesh
 
 # --- legs -------------------------------------------------------------------
 # Her left leg's rings from hip to foot, each: outer back, outer front, inner
-# front, inner back. The first and last stay as they are; each corner of the
-# rest becomes two points, FRACTION of the way along the sides either way.
-RINGS = [
-    ((5, 4, 18, 22), None),            # hip
-    ((125, 126, 127, 124), 0.24),      # top of the thigh, easing in
-    ((108, 110, 111, 109), 0.2929),    # 0.2929 = an even eight sides
-    ((240, 241, 242, 243), 0.2929),
-    ((25, 24, 26, 27), 0.2929),        # knee
-    ((247, 245, 244, 246), 0.2929),
-    ((171, 170, 169, 168), 0.2929),    # hem
-    ((173, 175, 174, 172), 0.2929),
-    ((29, 28, 30, 31), None),          # foot
+# front, inner back. The first and last stay as they are. On the rest each corner
+# becomes two points, `cut` of the way along the sides either way (0.2929 = an even
+# eight sides), then the ring grows `fuller` times about its middle: a corner cut
+# off is thickness lost, and her thighs have to stay as thick as they were.
+RINGS = [                               # cut, fuller
+    ((5, 4, 18, 22), None, 1.0),        # hip
+    ((125, 126, 127, 124), 0.15, 1.08),
+    ((108, 110, 111, 109), 0.15, 1.17), # thigh
+    ((240, 241, 242, 243), 0.22, 1.18),
+    ((25, 24, 26, 27), 0.18, 1.12),     # knee
+    ((247, 245, 244, 246), 0.25, 1.08),
+    ((171, 170, 169, 168), 0.2929, 1.0),    # hem
+    ((173, 175, 174, 172), 0.2929, 1.0),
+    ((29, 28, 30, 31), None, 1.0),      # foot
 ]
 
 # --- nose -------------------------------------------------------------------
 # Half-widths from the middle of her face, in metres. It was 0.018 on top and its
-# sides ran out to 0.0435, halfway across her cheeks.
+# sides ran out to 0.0435, halfway across her cheeks. Under the tip it ran on down
+# to her mouth in one slope; now it goes back to her face there, so it has an
+# underside and she has an upper lip.
 # row: (middle, edge of the nose, cheek), new edge x, where its side meets the
-# cheek (x, y)
+# cheek (x, y), and where the middle and edge go (y, z) if they move
 NOSE = [
-    ((222, 233, 219), 0.0060, (0.0125, -0.1163)),   # between her eyes
-    ((95, 232, 62), 0.0080, (0.0165, -0.1125)),     # tip
-    ((230, 234, 226), 0.0095, (0.0170, -0.1090)),   # under it
+    ((222, 233, 219), 0.0060, (0.0125, -0.1163), None),             # between her eyes
+    ((95, 232, 62), 0.0080, (0.0165, -0.1125), None),               # tip
+    ((230, 234, 226), 0.0085, (0.0165, -0.1105), (-0.1165, 1.5190)),    # under it
 ]
 LIP_MID, LIP, LIP_CORNER = 96, 238, 66
 
@@ -94,7 +99,7 @@ def new_face(bm, uv, like, points):
 
 def round_legs(bm, uv):
     v = list(bm.verts)
-    rings = [([v[i] for i in idx], frac) for idx, frac in RINGS]
+    rings = [([v[i] for i in idx], cut) for idx, cut, _ in RINGS]
     old = [[c.co.copy() for c in ring] for ring, _ in rings]
 
     # Side faces and their UVs, before anything moves. side[k][i] runs from corner i
@@ -111,19 +116,22 @@ def round_legs(bm, uv):
     # Two points per corner: toward the corner before (the old point, moved) and
     # toward the one after (a new point with the same weights).
     before, after = [], []
-    for (ring, frac), co in zip(rings, old):
-        if frac is None:
+    for (ring, cut), (_, _, fuller), co in zip(rings, RINGS, old):
+        if cut is None:
             before.append(ring)
             after.append(ring)
             continue
         b, a = [], []
         for i in range(4):
             n = bm.verts.new(ring[i].co, ring[i])
-            n.co = co[i].lerp(co[(i + 1) % 4], frac)
+            n.co = co[i].lerp(co[(i + 1) % 4], cut)
             a.append(n)
             b.append(ring[i])
         for i in range(4):
-            ring[i].co = co[i].lerp(co[(i - 1) % 4], frac)
+            ring[i].co = co[i].lerp(co[(i - 1) % 4], cut)
+        mid = sum(co, co[0] * 0) / 4
+        for p in b + a:
+            p.co = mid + (p.co - mid) * fuller
         before.append(b)
         after.append(a)
 
@@ -177,30 +185,43 @@ def round_legs(bm, uv):
                             f.normal_flip()
 
 
+def across(row, px):
+    _, xe, xc, um, ue, uc = row
+    return um.lerp(ue, px / xe) if px < xe else ue.lerp(uc, (px - xe) / (xc - xe))
+
+
 def slim_nose(bm, uv):
     bm.verts.ensure_lookup_table()
     v = list(bm.verts)
-    side = []
-    for (mid, edge, cheek), x, (sx, sy) in NOSE:
+    side, rows = [], []
+    for (mid, edge, cheek), x, (sx, sy), to in NOSE:
         m, e, c = v[mid], v[edge], v[cheek]
-        # Where a point sits on the painted face, across this row as it was.
+        # Where a point sits on the painted face: across this row as it was, and part
+        # of the way to the row above if it moves up.
         faces = {l.face for l in e.link_loops}
         um = next(l[uv].uv.copy() for l in m.link_loops if l.face in faces)
         ue = e.link_loops[0][uv].uv.copy()
         uc = next(l[uv].uv.copy() for l in c.link_loops if l.face in faces)
-        xe, xc = e.co.x, c.co.x
+        rows.append((e.co.z, e.co.x, c.co.x, um, ue, uc))
+        z = to[1] if to else e.co.z
+        up = (z - rows[-1][0]) / (rows[-2][0] - rows[-1][0]) if to else 0.0
 
         def paint(px):
-            return um.lerp(ue, px / xe) if px < xe else ue.lerp(uc, (px - xe) / (xc - xe))
+            here = across(rows[-1], px)
+            return here.lerp(across(rows[-2], px), up) if to else here
 
         # A new point on the way to the cheek, where the side of the nose now ends.
         _, n = bmesh.utils.edge_split(bm.edges.get((e, c)), e, 0.5)
-        n.co = (sx, sy, e.co.z)
-        for l in n.link_loops:
-            l[uv].uv = paint(sx)
+        n.co = (sx, sy, z)
         e.co.x = x
-        for l in e.link_loops:
-            l[uv].uv = paint(x)
+        moved = [(n, sx), (e, x)]
+        if to:
+            m.co.y = e.co.y = to[0]
+            m.co.z = e.co.z = z
+            moved.append((m, 0.0))
+        for p, px in moved:
+            for l in p.link_loops:
+                l[uv].uv = paint(px)
         side.append((m, e, n, c))
 
     def split(a, b):
