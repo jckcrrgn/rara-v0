@@ -72,6 +72,22 @@ using UnityEngine;
 /// at the knot. Hiding the hands brings her head back up. Values are set by eye in the
 /// scene: the signs on this rig are unverified, so flip any that look wrong.
 /// Day 208 playtest: her ankles are tied together: one Ankles bond, one look.
+///
+/// DAY 263
+/// -------
+/// Jack, on the yank: "too violent. It's too much of a jerk, each peak. She should look like she's
+/// struggling against ropes that are giving oh-so-gradually, dipping her head in concentration or
+/// craning her neck to look back at her progress when she finds purchase. She wants to wiggle whatever
+/// bound limbs she's focused on out of the bonds, but said bonds are stopping her, so she's wiggling
+/// them back and forth until the bonds give way." (The yank had been throwing her head at 11 g.)
+///
+/// SwayShape.Wriggle: one slow swing a beat, side to side, no cusp anywhere. The beat is where she
+/// crosses the middle, because that's her fastest moment and Day 203 showed players press on that. At
+/// the end of each swing the rope stops her and she strains on, gaining a little. Which limb she's
+/// working decides how her body moves; it grows as that bond comes loose. The arms and legs layers
+/// read Swing / Working / Effort from here so the whole of her moves on one clock.
+/// Her ribcage bone isn't mapped on her avatar, so CassieRig can't drive it: this layer turns it
+/// itself, in PostApply, before the arms are solved. That's what bends her in the middle.
 /// </summary>
 public class CassieStruggleDriver : CassieRigLayer
 {
@@ -136,13 +152,14 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Range(0f, 1f)]
 	[SerializeField] private float idleIntensity = 0.4f;
 
-	public enum SwayShape { CosineHold, YankOnBeat }
+	public enum SwayShape { CosineHold, YankOnBeat, Wriggle }
 
 	[Tooltip("CosineHold = the Day 202 sway: extreme on the beat, but it ARRIVES there at " +
 		"zero speed and the fastest motion is the snap through neutral on the half-beat — " +
 		"the eye locks onto the snap (Day 203 playtest). YankOnBeat = lingers at neutral, " +
 		"accelerates into a sharp peak exactly on the beat and recoils. The reversal is the " +
-		"event, and it's on the pulse.")]
+		"event, and it's on the pulse. Wriggle (Day 263) = a slow swing that crosses the middle on the " +
+		"beat, with its own settings below.")]
 	[SerializeField] private SwayShape swayShape = SwayShape.YankOnBeat;   // Day 204: won the runs
 
 	[Tooltip("CosineHold only. 1 = pure sine. Lower = dwells at the extreme, crosses fast.")]
@@ -291,6 +308,42 @@ public class CassieStruggleDriver : CassieRigLayer
 	[SerializeField] private float sitUpRise = 0.35f;
 	[SerializeField] private float sitUpFall = 0.6f;
 
+	[Header("Wriggle (Day 263, Jack): Sway Shape = Wriggle")]
+	[Tooltip("Her shoulders, side to side at full effort (deg): one goes down as she works that arm, then the other.")]
+	[Range(0f, 25f)] [SerializeField] private float shoulderRoll = 13f;
+	[Tooltip("How far they turn with it (deg).")]
+	[Range(0f, 25f)] [SerializeField] private float shoulderTurn = 9f;
+	[Tooltip("Her waist bends the other way by this share. This is what makes it a wriggle and not a rock.")]
+	[Range(0f, 1f)] [SerializeField] private float waistCounter = 0.6f;
+	[Tooltip("How far she hunches over the work (deg).")]
+	[Range(0f, 20f)] [SerializeField] private float hunch = 12f;
+	[Tooltip("Her head dips this far in concentration (deg). It lifts a little now and then.")]
+	[Range(0f, 40f)] [SerializeField] private float headDip = 24f;
+	[Tooltip("At the end of a swing the rope stops her and she strains on: how much of the swing she " +
+		"gains in that time. 0 = she stops dead.")]
+	[Range(0f, 0.4f)] [SerializeField] private float strainOn = 0.22f;
+	[Tooltip("The swing grows as the bond she's on comes loose: this big when it's tight, this big when it's nearly off.")]
+	[SerializeField] private Vector2 swingTightToLoose = new Vector2(0.8f, 1.25f);
+	[Tooltip("How much of the wriggle shows while he's watching up close.")]
+	[Range(0f, 1f)] [SerializeField] private float watchedShare = 0.7f;
+
+	[Header("Wriggle: she cranes round to look (a Perfect, a good bit of rope won, a new bond)")]
+	[SerializeField] private LookPose craneWrists =
+		new LookPose { head = new Vector3(24f, 54f, -8f), spine = new Vector3(-3f, 15f, 0f) };
+	[SerializeField] private LookPose craneElbows =
+		new LookPose { head = new Vector3(15f, 54f, -8f), spine = new Vector3(-3f, 15f, 0f) };
+	[Tooltip("Her ankles are in front of her: she leans down for a closer look.")]
+	[SerializeField] private LookPose craneAnkles =
+		new LookPose { head = new Vector3(26f, 0f, 10f), spine = new Vector3(12f, 0f, 0f) };
+	[Tooltip("Seconds to turn, to look, and to turn back.")]
+	[SerializeField] private Vector3 craneTime = new Vector3(0.85f, 0.9f, 0.9f);
+	[Tooltip("At least this long between looks (s), so a run of Perfects doesn't spin her head.")]
+	[SerializeField] private float craneGap = 3.5f;
+	[Tooltip("She also looks each time she's won this much of the rope.")]
+	[Range(0.05f, 1f)] [SerializeField] private float craneProgress = 0.2f;
+	[Tooltip("Share of a head turn her neck takes.")]
+	[Range(0f, 1f)] [SerializeField] private float neckShare = 0.4f;
+
 	[System.Serializable]
 	public struct LookPose
 	{
@@ -357,11 +410,41 @@ public class CassieStruggleDriver : CassieRigLayer
 	public float BraceAmount => _brace;
 	/// <summary>The duel: his pull on her. x = toward her right, y = forward; 1 = a full yank.</summary>
 	public Vector2 TugPull { get; private set; }
+	/// <summary>The covert Perfect: how far one shoulder is down, -1..1. + is the side she swings to after an even beat.</summary>
+	public float ShoulderDrop { get; private set; }
+	/// <summary>She's on the slow wriggle (not one of the older sways).</summary>
+	public bool Wriggling => struggle != null && swayShape == SwayShape.Wriggle;
+	/// <summary>Which limb she's working, eased: x = wrists, y = elbows, z = ankles. Adds up to 1.</summary>
+	public Vector3 Working { get; private set; } = new Vector3(1f, 0f, 0f);
+	/// <summary>How big the swing is now: grows as the rope gives, small while he watches.</summary>
+	public float SwingSize { get; private set; } = 1f;
+	/// <summary>Where she is in the swing, -1..1, `lag` beats behind her shoulders.</summary>
+	public float Swing(float lag = 0f)
+	{
+		if (struggle == null) return 0f;
+		float x = Mathf.PI * (Clock - lag), s = Mathf.Sin(x), c = Mathf.Cos(x);
+		// A sine with its ends held (the rope stops her), leaning late (she strains on). Smooth all the
+		// way round: no cusp, no jerk.
+		return (s + 0.1f * Mathf.Sin(3f * x) - strainOn * c * s * s) / (0.9f + 0.2f * strainOn + 0.25f * strainOn * strainOn);
+	}
+	/// <summary>0 on the beat, 1 halfway between: how hard the rope is stopping her.</summary>
+	public float Strain => struggle == null ? 0f : 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * Clock);
+	private float Clock => debugScrubEnabled ? debugPhase01 * 2f : struggle.Beats;
+
+	// Day 263: the wriggle.
+	private Transform _ribs;                 // the bone her neck and shoulders grow out of. Not mapped on her avatar
+	private Quaternion _ribsRest;
+	private Vector3 _ribsTurn;               // this frame's turn of it (deg), applied in PostApply
+	private float _intensityVel, _give, _lookShare = 1f;
+	private float _craneT = -1f, _craneSide = -1f, _cranedAt = -99f;
+	private int _workedOn = -1;              // the bond she was last working
+	private float _seenProgress;             // how far it had come when she last looked
 
 	protected override void DeclareBones()
 	{
 		Declare(HumanBodyBones.Spine);
 		Declare(HumanBodyBones.Chest);          // optional — skipped if absent
+		Declare(HumanBodyBones.Neck);           // Day 263: shares a head turn
 		Declare(HumanBodyBones.Head);
 		Declare(HumanBodyBones.LeftLowerArm);   // forearm roll = wrist twist
 		Declare(HumanBodyBones.RightLowerArm);
@@ -375,6 +458,15 @@ public class CassieStruggleDriver : CassieRigLayer
 			Debug.LogWarning("[CassieStruggleDriver] No PlayerController — struggle beats " +
 				"won't fire.");
 		if (struggle == null && player != null) struggle = player.GetComponent<BondStruggle>();
+
+		// Same moment CassieRig captures rest: the authored seated pose.
+		Animator body = GetComponent<Animator>();
+		if (body != null && body.isHuman && body.GetBoneTransform(HumanBodyBones.Chest) == null)
+		{
+			Transform neck = body.GetBoneTransform(HumanBodyBones.Neck);
+			if (neck != null && neck.parent != body.GetBoneTransform(HumanBodyBones.Spine)) _ribs = neck.parent;
+			if (_ribs != null) _ribsRest = _ribs.localRotation;
+		}
 	}
 
 	protected override void OnEnable()
@@ -389,6 +481,7 @@ public class CassieStruggleDriver : CassieRigLayer
 		base.OnDisable();
 		if (player != null) player.OnStruggleAttempt -= OnStruggle;
 		if (struggle != null) { struggle.OnPerfectPull -= OnPerfect; struggle.OnConPayoff -= OnConPayoff; }
+		if (_ribs != null) _ribs.localRotation = _ribsRest;
 	}
 
 	// Day 242: the exhale envelope. _exhaleT < 0 = idle.
@@ -522,28 +615,29 @@ public class CassieStruggleDriver : CassieRigLayer
 	private float _streakLean, _streakLeanVel;
 	// Day 255: a covert Perfect starts the shimmy instead (one shoulder drop, on the sway's
 	// side). A heave already running finishes.
-	private float _shimmyT = -1f;
-	private float _shimmySide = 1f;
+	// Day 263: a clock per shoulder. Slowed down, Perfects a beat apart overlap.
+	private float _dropA = -1f, _dropB = -1f;
 	private float _sitUp, _sitUpVel;   // 0..1, eased toward "he's watching"
 	private void OnPerfect(int streak)
 	{
 		if (struggle != null && struggle.LastPerfectCovert)
 		{
-			_shimmyT = 0f;
-			_shimmySide = (Mathf.RoundToInt(struggle.Beats) & 1) == 0 ? 1f : -1f;   // same side as the sway
+			if ((Mathf.RoundToInt(struggle.Beats) & 1) == 0) _dropA = 0f; else _dropB = 0f;   // same side as the sway
 		}
-		else _heaveT = 0f;
+		else if (Wriggling) Crane();   // Day 263: she's found purchase. She looks, she doesn't heave
+		else _heaveT = 0f;   // the older sways
 	}
 
 	// 0..1..0: eased into the drop over shoulderIn, out over shoulderOut.
-	private float ShimmyEnvelope()
+	private float ShimmyEnvelope(ref float t, float dt)
 	{
-		if (_shimmyT < 0f) return 0f;
+		if (t < 0f) return 0f;
+		t += Wriggling ? dt * 0.55f : dt;   // Day 263: eased, like the rest of the wriggle
 		float tin = Mathf.Max(0.001f, shoulderIn), tout = Mathf.Max(0.001f, shoulderOut);
-		if (_shimmyT < tin) return Mathf.SmoothStep(0f, 1f, _shimmyT / tin);
-		if (_shimmyT < tin + shoulderHold) return 1f;
-		float u = (_shimmyT - tin - shoulderHold) / tout;
-		if (u >= 1f) { _shimmyT = -1f; return 0f; }
+		if (t < tin) return Mathf.SmoothStep(0f, 1f, t / tin);
+		if (t < tin + shoulderHold) return 1f;
+		float u = (t - tin - shoulderHold) / tout;
+		if (u >= 1f) { t = -1f; return 0f; }
 		return Mathf.SmoothStep(1f, 0f, u);
 	}
 
@@ -565,6 +659,8 @@ public class CassieStruggleDriver : CassieRigLayer
 	public override void Contribute(float dt)
 	{
 		TugPull = Vector2.zero;   // set again below while he has the rope
+		ShoulderDrop = 0f;
+		_ribsTurn = Vector3.zero;
 		// Tuning mode: pose follows the sliders, the envelope doesn't run. On untick,
 		// _energy is wherever the live path left it (normally 0) and _intensity eases
 		// back to it over `attack` — so leaving scrub mode is smooth, not a pop.
@@ -576,6 +672,7 @@ public class CassieStruggleDriver : CassieRigLayer
 		{
 			_intensity = debugIntensity;
 			_phase     = debugPhase01 * Mathf.PI * 2f;
+			if (Wriggling) { ApplyWriggle(dt); return; }
 			ApplyPose(Mathf.Sin(_phase));
 			return;
 		}
@@ -595,6 +692,7 @@ public class CassieStruggleDriver : CassieRigLayer
 				if (struggle.InDuel)
 				{
 					_energy = 0f;
+					if (Wriggling) { ApplyWriggle(dt); return; }   // eases out
 					_intensity = Mathf.MoveTowards(_intensity, 0f, dt / Mathf.Max(0.01f, attack));
 					if (_intensity > 0.0001f) ApplyPose(0f, 1f);   // her lean eases out, no pop
 					return;
@@ -602,6 +700,7 @@ public class CassieStruggleDriver : CassieRigLayer
 			}
 
 			_energy = Mathf.MoveTowards(_energy, 0f, dt / Mathf.Max(0.01f, sustain));
+			if (Wriggling) { ApplyWriggle(dt); return; }
 			float floor = struggle.AnyBound && struggle.InBout ? idleIntensity : 0f;
 			_intensity = Mathf.MoveTowards(_intensity, Mathf.Max(_energy, floor),
 				dt / Mathf.Max(0.01f, attack));
@@ -658,18 +757,7 @@ public class CassieStruggleDriver : CassieRigLayer
 				AddLocalEuler(HumanBodyBones.Head, heaveHeadDip * heave * _intensity, 0f, 0f);
 			}
 
-			// Day 255: the covert Perfect. One shoulder drops with a bit of twist; the head
-			// holds still on him.
-			if (_shimmyT >= 0f) _shimmyT += dt;
-			float sh = ShimmyEnvelope() * _shimmySide * _intensity;
-			if (Mathf.Abs(sh) > 0.0001f)
-			{
-				float drop = shoulderDrop * shoulderDropSign * sh;
-				float turn = shoulderTwist * sh;
-				AddLocalEuler(HumanBodyBones.Spine, 0f, turn,        drop * 0.5f);
-				AddLocalEuler(HumanBodyBones.Chest, 0f, turn * 0.5f, drop);
-				AddLocalEuler(HumanBodyBones.Head,  0f, -turn * 1.5f * shoulderHeadHold, -drop * 1.5f * shoulderHeadHold);
-			}
+			ApplyShimmy(dt);
 			return;
 		}
 
@@ -688,6 +776,153 @@ public class CassieStruggleDriver : CassieRigLayer
 
 		_phase += dt * (Mathf.PI * 2f) / Mathf.Max(0.01f, cyclePeriod);
 		ApplyPose(Mathf.Sin(_phase));   // -1..1, the grind oscillation
+	}
+
+	// Day 255: the covert Perfect. One shoulder drops with a bit of twist; the head holds still on him.
+	private void ApplyShimmy(float dt)
+	{
+		float sh = ShoulderDrop = (ShimmyEnvelope(ref _dropA, dt) - ShimmyEnvelope(ref _dropB, dt)) * _intensity;
+		if (Mathf.Abs(sh) <= 0.0001f) return;
+		float drop = shoulderDrop * shoulderDropSign * sh;
+		float turn = shoulderTwist * sh;
+		if (Wriggling)
+		{
+			// Her waist gives the other way, so the shoulder goes down and her head stays where it was.
+			AddLocalEuler(HumanBodyBones.Spine, 0f, turn * 0.5f, -drop * 0.3f);
+			Ribs(new Vector3(0f, turn * 0.5f, drop * 1.2f));
+			AddLocalEuler(HumanBodyBones.Head, 0f, -turn * shoulderHeadHold, -drop * 0.9f * shoulderHeadHold);
+			return;
+		}
+		AddLocalEuler(HumanBodyBones.Spine, 0f, turn,        drop * 0.5f);
+		AddLocalEuler(HumanBodyBones.Chest, 0f, turn * 0.5f, drop);
+		AddLocalEuler(HumanBodyBones.Head,  0f, -turn * 1.5f * shoulderHeadHold, -drop * 1.5f * shoulderHeadHold);
+	}
+
+	// ---- The wriggle (Day 263) ----------------------------------------------------------
+
+	private void ApplyWriggle(float dt)
+	{
+		int sel = struggle.Selected;
+		BondStruggle.StruggleBond bond = sel >= 0 && sel < struggle.bonds.Length && struggle.bonds[sel].Bound
+			? struggle.bonds[sel] : null;
+		bool busy = debugScrubEnabled || (struggle.InBout && struggle.AnyBound && !struggle.InDuel);
+		bool watched = sitUpWhenWatched && GuardController.Instance != null
+			&& GuardController.Instance.WatchingClosely;
+
+		// How hard she's at it. A pull tops it up, so the swing you just made is the bigger one.
+		if (!debugScrubEnabled)
+		{
+			float goal = busy ? Mathf.Max(idleIntensity, _energy) : 0f;
+			_intensity = Mathf.SmoothDamp(_intensity, goal, ref _intensityVel, goal > _intensity ? 0.18f : 0.3f, Mathf.Infinity, dt);
+		}
+		_sitUp = Mathf.SmoothDamp(_sitUp, watched ? 1f : 0f, ref _sitUpVel, watched ? sitUpRise : sitUpFall, Mathf.Infinity, dt);
+		float deeper = busy && !watched ? Mathf.Min(streakLeanMax, streakLeanPerPerfect * struggle.PerfectStreak) * 0.5f : 0f;
+		_streakLean = Mathf.SmoothDamp(_streakLean, deeper, ref _streakLeanVel,
+			deeper > _streakLean ? streakLeanRise : streakLeanFall, Mathf.Infinity, dt);
+
+		// Which limb she's on, and how far its rope has come.
+		float ease = 1f - Mathf.Exp(-dt / 0.25f);
+		if (bond != null)
+		{
+			bool elbows = (bond.limb & BoundLimbs.Elbows) != 0, wrists = (bond.limb & BoundLimbs.Wrists) != 0;
+			Working = Vector3.Lerp(Working, new Vector3(wrists ? 1f : 0f, elbows ? 1f : 0f, wrists || elbows ? 0f : 1f), ease);
+			_give = Mathf.Lerp(_give, bond.progress, ease);
+
+			// She looks round at it when she's won a good bit of rope, or she's only just turned to it.
+			if (sel != _workedOn) { if (_workedOn >= 0 && busy) { _cranedAt = -99f; Crane(); } _workedOn = sel; _seenProgress = bond.progress; }
+			else if (!busy || bond.progress < _seenProgress) _seenProgress = bond.progress;   // at rest, or he tightened it
+			else if (bond.progress - _seenProgress >= craneProgress) Crane();
+		}
+		float calm = 1f - _sitUp, e = _intensity;
+		SwingSize = Mathf.Lerp(swingTightToLoose.x, swingTightToLoose.y, _give) * Mathf.Lerp(1f, watchedShare, _sitUp);
+
+		// At rest her head turns to the bond she's chosen (ApplyBondLook). Working, it's down in
+		// concentration instead, and she cranes round to look only when there's something to see.
+		_lookShare = Mathf.MoveTowards(_lookShare, busy && !struggle.HandsOut ? 0f : 1f, dt / 0.6f);
+		float crane = CraneEnvelope(dt) * calm * Mathf.Clamp01(e / Mathf.Max(0.1f, idleIntensity));
+		if (e <= 0.0005f) return;
+
+		// Folded over a knot with her hands on it, she hardly wriggles: that pose belongs to CassieHandsDriver.
+		float work = 1f - Mathf.SmoothStep(0f, 1f, _lookShare);
+		calm *= work;
+		crane *= work;
+
+		Vector3 on = Working;
+		float w = Swing(), late = Swing(0.12f), size = e * SwingSize * (1f - 0.25f * crane) * Mathf.Lerp(0.35f, 1f, work);
+
+		// Wrists: one shoulder down, then the other. Elbows: she turns them more than she drops them.
+		// Ankles: her legs do the work (CassieLegsDriver) and her back only goes along with it.
+		float roll = shoulderRoll * (on.x + 0.6f * on.y + 0.35f * on.z) * size;
+		float turn = shoulderTurn * (on.x + 1.8f * on.y + 0.4f * on.z) * size;
+		// No two swings the same: she leans on the twist for a while, then on the shoulders.
+		float drift = 0.6f * Mathf.Sin(Time.time * 0.83f) + 0.4f * Mathf.Sin(Time.time * 0.37f + 1.3f);
+		roll *= 1f + 0.25f * drift;
+		turn *= 1f - 0.35f * drift;
+		float lean = (hunch * (on.x + 0.5f * on.y + 1.6f * on.z) + _streakLean) * e * calm - sitUpPitch * 0.4f * _sitUp * e
+			+ 0.12f * hunch * Strain * size;
+		Vector3 look = craneWrists.spine * on.x + craneElbows.spine * on.y + craneAnkles.spine * on.z;
+		look.y *= _craneSide; look.z *= _craneSide;
+		look *= crane;
+
+		// Her waist goes one way and her ribs the other: that's what bends her in the middle.
+		AddLocalEuler(HumanBodyBones.Spine, lean * 0.55f + look.x * 0.5f, turn * 0.35f * w + look.y * 0.4f,
+			-roll * waistCounter * w + look.z * 0.5f);
+		Ribs(new Vector3(lean * 0.45f + look.x * 0.5f, turn * 0.65f * w + look.y * 0.6f,
+			roll * (1f + waistCounter) * w + look.z * 0.5f));
+
+		// Her head stays quieter than her shoulders: it gives back most of what they do, a little behind.
+		float hold = Mathf.Lerp(0.55f, 0.9f, _sitUp);
+		float breath = 0.75f + 0.25f * Mathf.Sin(Time.time * 0.9f) * Mathf.Sin(Time.time * 0.37f + 1f);
+		Vector3 head = new Vector3(headDip * breath * e * calm, 0f, 0f);
+		Vector3 round = craneWrists.head * on.x + craneElbows.head * on.y + craneAnkles.head * on.z;
+		round.y *= _craneSide; round.z *= _craneSide;
+		head = Vector3.Lerp(head, round, crane) + new Vector3(0f, -turn * hold * late, -roll * hold * late);
+		AddLocalEuler(HumanBodyBones.Neck, head.x * neckShare, head.y * neckShare, head.z * neckShare);
+		AddLocalEuler(HumanBodyBones.Head, head.x * (1f - neckShare), head.y * (1f - neckShare), head.z * (1f - neckShare));
+
+		// Her forearms roll against each other inside the rope.
+		float twist = struggle.HandsFree ? 0f : wristTwistAmplitude * (on.x + 0.3f * on.y) * w * size;
+		if (Mathf.Abs(twist) > 0.0001f)
+		{
+			Vector3 axis = wristTwistAxis.sqrMagnitude > 0.0001f ? wristTwistAxis.normalized : Vector3.up;
+			AddOffset(HumanBodyBones.LeftLowerArm,  Quaternion.AngleAxis( twist, axis));
+			AddOffset(HumanBodyBones.RightLowerArm, Quaternion.AngleAxis(-twist, axis));
+		}
+		ApplyShimmy(dt);
+	}
+
+	/// <summary>She looks round at the rope, the other way from last time. Not while she's already
+	/// looking, and not again straight after.</summary>
+	private void Crane()
+	{
+		if (_craneT >= 0f || Time.time - _cranedAt < craneGap) return;
+		_craneT = 0f;
+		_craneSide = -_craneSide;
+		int sel = struggle.Selected;
+		if (sel >= 0 && sel < struggle.bonds.Length) _seenProgress = struggle.bonds[sel].progress;
+	}
+
+	private float CraneEnvelope(float dt)
+	{
+		if (_craneT < 0f) return 0f;
+		_craneT += dt;
+		_cranedAt = Time.time;   // the gap runs from the end of a look
+		if (_craneT < craneTime.x) return Mathf.SmoothStep(0f, 1f, _craneT / craneTime.x);
+		float t = _craneT - craneTime.x - craneTime.y;
+		if (t < 0f) return 1f;
+		if (t >= craneTime.z) { _craneT = -1f; return 0f; }
+		return Mathf.SmoothStep(1f, 0f, t / Mathf.Max(0.01f, craneTime.z));
+	}
+
+	private void Ribs(Vector3 euler)
+	{
+		if (_ribs != null) _ribsTurn += euler;
+		else AddLocalEuler(HumanBodyBones.Chest, euler.x, euler.y, euler.z);   // an avatar that maps a Chest
+	}
+
+	public override void PostApply(float dt)
+	{
+		if (_ribs != null && Wriggling) _ribs.localRotation = _ribsRest * Quaternion.Euler(_ribsTurn);
 	}
 
 	/// <summary>
@@ -755,9 +990,11 @@ public class CassieStruggleDriver : CassieRigLayer
 		_headBeatScale = Mathf.Lerp(_headBeatScale, looking ? headBeatWhileLooking : 1f, k);
 
 		if (_lookHead.sqrMagnitude < 1e-6f && _lookSpine.sqrMagnitude < 1e-6f) return;
-		AddLocalEuler(HumanBodyBones.Spine, _lookSpine.x,        _lookSpine.y,        _lookSpine.z);
-		AddLocalEuler(HumanBodyBones.Chest, _lookSpine.x * 0.5f, _lookSpine.y * 0.5f, _lookSpine.z * 0.5f);
-		AddLocalEuler(HumanBodyBones.Head,  _lookHead.x,         _lookHead.y,         _lookHead.z);
+		float share = Wriggling ? Mathf.SmoothStep(0f, 1f, _lookShare) : 1f;   // Day 263: only at rest
+		Vector3 h = _lookHead * share, s = _lookSpine * share;
+		AddLocalEuler(HumanBodyBones.Spine, s.x,        s.y,        s.z);
+		AddLocalEuler(HumanBodyBones.Chest, s.x * 0.5f, s.y * 0.5f, s.z * 0.5f);
+		AddLocalEuler(HumanBodyBones.Head,  h.x,        h.y,        h.z);
 	}
 
 	/// <summary>Day 162 — recording aid. Tops up effort from script exactly as a press

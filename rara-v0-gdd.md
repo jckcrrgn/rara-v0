@@ -384,6 +384,37 @@ not the peak itself.
 - [x] ~~`noisePerMiss` 0.15 → 0.08.~~ **Day 206.** Reasoning re-derived in **Noise
       thresholds**, below. Feel check pending a clean day.
 
+### The calm wriggle (Rara Day 263)
+
+**Jack, on the yank:** "too violent... too much of a jerk, each peak. She should look like she's
+struggling against ropes that are giving oh-so-gradually, dipping her head in concentration or
+craning her neck to look back at her progress when she finds purchase. She wants to wiggle whatever
+bound limbs she's focused on out of the bonds, but said bonds are stopping her." The yank had been
+throwing her head at about 11 g.
+
+**`SwayShape.Wriggle`**, set in the demo room. One slow swing a beat, side to side, no cusp anywhere.
+- **The beat is where she crosses the middle.** That's her fastest moment, so the Day 203 rule holds.
+  Measured on screen, her fastest motion is 10–30 ms from the beat for every bond. It's a softer cue
+  than the yank: the speed rises and falls about 85% as much.
+- **At each end the rope stops her** and she strains on, gaining a little.
+- **The bond she's on decides how she moves.** Wrists: one shoulder down, then the other, her
+  wrists working past each other. Elbows: she twists, and the pair of them shift behind her.
+  Ankles: she leans over them, knees swing, one heel lifts and then the other.
+- **It grows as the rope gives**, from 0.8 when it's tight to 1.25 when it's nearly off.
+- **Her head** stays down on the work. On a Perfect, on every 20% won, or when she turns to another
+  bond, she cranes round to look (at least 3.5 s between looks).
+- **Under his eye** she sits up, holds his gaze and does less of it. The covert Perfect's shoulder
+  drop stays, eased.
+- **Legs** press and sway with her instead of driving off the floor.
+
+`YankOnBeat` is still there: Sway Shape on Cassie_D136's `CassieStruggleDriver`.
+
+**Voids the Day 237 numbers** (offset, R, and the −35 ms `judgeOffset` they set). Same test, new cue.
+
+**Open:**
+- [ ] Clean-day timing runs on the wriggle. If in-window drops well under the yank's 99%, make her
+      sweep through the middle faster before touching the window.
+
 ### Struggle on demand (Rara Day 211)
 
 **She sits still until the player starts her.** The always-on idle sway (Day 202,
@@ -448,7 +479,7 @@ dies when this lands. **In the demo** (decided Day 207).
 
 | Job | Channel | Status |
 |---|---|---|
-| Beat | Her sway (YankOnBeat) | Done |
+| Beat | Her sway (Wriggle since Day 263; YankOnBeat before) | Done. Timing runs to redo |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
 | **Progress** | The rope gives: slack and slide with progress, snap on free. Strain on that limb grows | Next. Needs ankle ropes: only the wrists have rope today |

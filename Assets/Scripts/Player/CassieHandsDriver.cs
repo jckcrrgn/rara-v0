@@ -72,6 +72,8 @@ public class CassieHandsDriver : CassieRigLayer
 	[SerializeField] private BondStruggle struggle;
 	[Tooltip("Empty = found on this object. Yields the arms to it while it plays or holds.")]
 	[SerializeField] private CassieStrikeDriver strike;
+	[Tooltip("Empty = found on this object. The wriggle's clock and size come from it.")]
+	[SerializeField] private CassieStruggleDriver torso;
 	[Tooltip("Cassie's Humanoid Animator. Empty = found on this object, parents, children.")]
 	[SerializeField] private Animator animator;
 
@@ -135,6 +137,12 @@ public class CassieHandsDriver : CassieRigLayer
 	[Tooltip("Seconds for her elbows to spring apart when the rope falls.")]
 	[SerializeField] private float elbowTime = 0.35f;
 
+	[Header("Wriggling in the rope (Day 263)")]
+	[Tooltip("Her wrists work past each other, one up as the other goes down (m each, at full effort).")]
+	[Range(0f, 0.03f)] [SerializeField] private float wristSaw = 0.018f;
+	[Tooltip("Working her elbows, the pair of them shift this far side to side behind her (m).")]
+	[Range(0f, 0.04f)] [SerializeField] private float elbowShift = 0.016f;
+
 	[Header("Work motion")]
 	[Tooltip("Tug distance per correct untie input, metres, along the pressed direction.")]
 	[SerializeField] private float workAmplitude = 0.035f;
@@ -184,6 +192,7 @@ public class CassieHandsDriver : CassieRigLayer
 	private Vector3 _chestUp;                      // up her back, in that bone's space
 	private Vector3 _midRest, _upRest, _fwdRest;   // between her shoulders, and her chest's up and front, in the rig's space
 	private bool _armsOk;
+	private float _shift;                          // Day 263: her tied elbows, off centre (m)
 	private float _side = -1f;                     // her wrists are side by side: 0 = crossed, 1 = side by side. Under 0 = not started
 	private float _elbows;                         // her elbows are pulled together: 1 = tight
 	private float _elbowNeat;                      // the elbow rope's progress when he last tightened it
@@ -211,6 +220,7 @@ public class CassieHandsDriver : CassieRigLayer
 		if (player == null) player = FindFirstObjectByType<PlayerController>();
 		if (struggle == null && player != null) struggle = player.GetComponent<BondStruggle>();
 		if (strike == null) strike = GetComponent<CassieStrikeDriver>();
+		if (torso == null) torso = GetComponent<CassieStruggleDriver>();
 		if (animator == null) animator = GetComponent<Animator>();
 		if (animator == null) animator = GetComponentInParent<Animator>();
 		if (animator == null) animator = GetComponentInChildren<Animator>();
@@ -433,7 +443,15 @@ public class CassieHandsDriver : CassieRigLayer
 		PinLegs();   // before anything reads the pose
 		float w = Ease(_weight);
 		// Day 262: fades out as her hands come round to a knot or her lap, back in as they go behind her.
-		TieElbows(Ease(_side) * (RealOut || AtKnot ? 1f - w : 1f));
+		float behind = RealOut || AtKnot ? 1f - w : 1f;
+		_shift = Wriggle(out float saw) * elbowShift;
+		TieElbows(Ease(_side) * behind);
+		if (Mathf.Abs(saw) * behind > 1e-5f)
+		{
+			// Day 263: along each forearm, one toward her hand and the other back.
+			Nudge(_armL, (_armL.hand.position - _armL.lo.position).normalized * (saw * behind));
+			Nudge(_armR, (_armR.hand.position - _armR.lo.position).normalized * (-saw * behind));
+		}
 		if (w <= 0.0001f || animator == null) return;
 		if (!Facing(out Vector3 right, out Vector3 up, out Vector3 fwd)) return;
 
@@ -534,6 +552,35 @@ public class CassieHandsDriver : CassieRigLayer
 		_elbows = Mathf.Lerp(_elbows, together, 1f - Mathf.Exp(-3f * dt / Mathf.Max(0.01f, elbowTime)));
 	}
 
+	/// <summary>Day 263: where the wriggle has her arms now. Returns how far her tied elbows are shifted, -1..1;
+	/// `saw` is how far her wrists have slid past each other (m). Timing and size are the torso's.</summary>
+	float Wriggle(out float saw)
+	{
+		saw = 0f;
+		if (!_armsOk || torso == null || !torso.Wriggling || (strike != null && strike.OwnsArms)) return 0f;
+		float size = torso.Effort * torso.SwingSize;
+		if (size <= 1e-4f) return 0f;
+		float w = torso.Swing(0.06f) * size;   // a touch behind her shoulders
+		Vector3 on = torso.Working;            // wrists, elbows, ankles
+		if (!struggle.HandsFree) saw = wristSaw * w * (on.x + 0.5f * on.y + 0.25f * on.z);
+		return struggle.ElbowsBound ? w * (0.35f * on.x + on.y + 0.15f * on.z) : 0f;
+	}
+
+	/// <summary>Moves her wrist by `by`. Her elbow stays on the side it's on, her hand keeps its turn.</summary>
+	static void Nudge(in ArmRest arm, Vector3 by)
+	{
+		Vector3 s = arm.up.position, e = arm.lo.position, to = arm.hand.position + by - s;
+		Quaternion hand = arm.hand.rotation;
+		float d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, (arm.a + arm.b) * 0.998f);
+		Vector3 n = to.normalized, side = Vector3.ProjectOnPlane(e - s, n);
+		if (side.sqrMagnitude < 1e-8f) return;
+		float at = (arm.a * arm.a - arm.b * arm.b + d * d) / (2f * d);
+		Vector3 elbow = s + n * at + side.normalized * Mathf.Sqrt(Mathf.Max(0f, arm.a * arm.a - at * at));
+		arm.up.rotation = Quaternion.FromToRotation(e - s, elbow - s) * arm.up.rotation;
+		arm.lo.rotation = Quaternion.FromToRotation(arm.hand.position - arm.lo.position, s + n * d - arm.lo.position) * arm.lo.rotation;
+		arm.hand.rotation = hand;
+	}
+
 	/// <summary>
 	/// Elbows pulled together behind her back, forearms straight down, hands flat together, by w. Runs on the
 	/// pose CassieRig has just written, so it follows her chest through every lean and yank.
@@ -566,8 +613,8 @@ public class CassieHandsDriver : CassieRigLayer
 
 		float gap = Mathf.Lerp(elbowGapFree, elbowGap, _elbows);
 		Vector3 wL = wrists - right * (wristGap * 0.5f), wR = wrists + right * (wristGap * 0.5f);
-		Vector3 eL = ElbowAt(_armL, -gap * 0.5f, mid, right, fwd, ref wL);
-		Vector3 eR = ElbowAt(_armR, gap * 0.5f, mid, right, fwd, ref wR);
+		Vector3 eL = ElbowAt(_armL, -gap * 0.5f + _shift, mid, right, fwd, ref wL);
+		Vector3 eR = ElbowAt(_armR, gap * 0.5f + _shift, mid, right, fwd, ref wR);
 		Vector3 along = (wL - eL).normalized + (wR - eR).normalized;
 		BendArm(_armL, eL, wL, along, w);
 		BendArm(_armR, eR, wR, along, w);

@@ -9474,7 +9474,7 @@ MonoBehaviour:
   wristTwistAmplitude: 15
   struggle: {fileID: 0}
   idleIntensity: 0.7
-  swayShape: 1
+  swayShape: 2
   beatSharpness: 0.6
   beatShape: 3
   beatSurge: 0.6
