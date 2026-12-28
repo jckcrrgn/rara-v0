@@ -210,6 +210,9 @@ public class BondRopes : MonoBehaviour
 	public float cornerPress = 0.007f;
 	[Tooltip("How round the chest wraps take her torso: 2 = an oval, higher = boxier.")]
 	[Range(2f, 8f)] public float torsoRoundness = 3f;
+	[Tooltip("How far the chest wraps settle into the hollow between her chest and each arm (m), instead of " +
+		"standing off her there. They stop where they touch her.")]
+	public float bandSettle = 0.025f;
 	[Tooltip("How far a cinch pulls the turns in between the two limbs (m). They stop where they touch her.")]
 	public float cinchPull = 0.03f;
 	[Tooltip("How much a cinch squeezes the turns together where it crosses them: 0 = not at all, 0.3 = by a third.")]
@@ -303,7 +306,8 @@ public class BondRopes : MonoBehaviour
 		if (tuning == Tuning) return;
 		tuning = Tuning;
 		ropeTies = DefaultTies();
-		limbRound = 0.024f; cornerPress = 0.007f; torsoRoundness = 3f; cinchPull = 0.03f; cinchSqueeze = 0.42f;
+		limbRound = 0.024f; cornerPress = 0.007f; torsoRoundness = 3f; bandSettle = 0.025f;
+		cinchPull = 0.03f; cinchSqueeze = 0.42f;
 		spanClearance = 0.09f;
 		gagWidth = 0.037f; gagPinch = 0.01f; gagThickness = 0.008f; gagMouthHalfWidth = 0.017f;
 		gagFlare = 0.024f; gagBite = 0.008f; gagHeight = 0.029f; gagRise = 0.022f; gagFolds = 0.0012f;
@@ -1292,7 +1296,9 @@ public class BondRopes : MonoBehaviour
 			};
 			Cut(t.limbOutline, boxA, cutA, A, o, tUp, u, v, z);
 			Cut(t.limbOutline, boxB, cutB, B, o, tUp, u, v, z);
-			RingAround(end == 0 ? ringLo : ringHi, spt, torso.across, 0f, off, Vector2.zero, toKnot);
+			Ring r = end == 0 ? ringLo : ringHi;
+			RingAround(r, spt, torso.across, 0f, off, Vector2.zero, toKnot);
+			Settle(r, spt, off, bandSettle * (1f - loose));
 		}
 		torso.a = 0f;
 		KnotAt(o, tUp, u, v, z0 + length * 0.5f, out Vector3 knot, out Vector3 out3, out Vector3 tangent);
@@ -1442,6 +1448,55 @@ public class BondRopes : MonoBehaviour
 			rawN[i] = n;
 		}
 		Resample(r, points, centre, from);
+	}
+
+	/// <summary>A tight band runs straight from her chest to each arm, over the hollow between them, and with
+	/// her arms pulled behind her that's open air. This lets it sink in there, up to `most`, never into her.
+	/// Behind her it stays straight from arm to arm. Uses what RingAround has just laid out.</summary>
+	void Settle(Ring r, int points, float off, float most)
+	{
+		if (most <= 0f) return;
+		for (int i = 0; i < Normals; i++)
+		{
+			Vector2 from = rawP[i], run = rawP[i + 1] - from, n = Unit2(rawN[i] + rawN[(i + 1) % Normals], rawN[i]);
+			float length = run.magnitude;
+			if (length < 0.03f || n.y < -0.5f) continue;   // v is her front
+			run *= 1f / length;
+			n = Unit2(new Vector2(run.y, -run.x), n);
+			if (Dot2(n, rawN[i]) < 0f) n = n * -1f;
+			float level = Dot2(from, n), x0 = Dot2(from, run), depth = most;
+			for (int k = 1; k < 10; k++)
+			{
+				float f = k / 10f, x = x0 + length * f;
+				float skin = Mathf.Max(TorsoAt(run, n, x, off),
+					Mathf.Max(HeightAt(cutA, run, n, x, round + off), HeightAt(cutB, run, n, x, round + off)));
+				depth = Mathf.Min(depth, Mathf.Max(0f, level - skin) / Dip(f));
+			}
+			for (int j = 0; j <= points; j++)
+			{
+				float at = (Dot2(r.p[j], run) - x0) / length;
+				if (at <= 0f || at >= 1f || Mathf.Abs(Dot2(r.p[j], n) - level) > 5e-4f) continue;
+				r.p[j] -= n * (depth * Dip(at));
+			}
+		}
+
+		float Dip(float f)
+		{
+			float s = Mathf.Sin(Mathf.PI * f);
+			return s * s;
+		}
+	}
+
+	/// <summary>How far along n her torso reaches at x along `across`, `off` out from it.</summary>
+	float TorsoAt(Vector2 across, Vector2 n, float x, float off)
+	{
+		float h = float.MaxValue;
+		for (int i = 1; i < 16; i++)
+		{
+			float a = Mathf.PI * i / 16f, c = Mathf.Cos(a), s = Mathf.Sin(a);
+			h = Mathf.Min(h, (Support(torso, across * c + n * s, out _) + off - c * x) / s);
+		}
+		return h;
 	}
 
 	/// <summary>The same with a cinch between the two limbs: the rope hugs each limb, then dives into the gap
