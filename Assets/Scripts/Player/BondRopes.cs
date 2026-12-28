@@ -136,7 +136,7 @@ public class BondRopes : MonoBehaviour
 		new Tie { bond = "Ankles", shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftFoot, jointB = HumanBodyBones.RightFoot,
 			aboveA = HumanBodyBones.LeftLowerLeg, aboveB = HumanBodyBones.RightLowerLeg,
-			upLimb = 0.06f, limbOutline = Box(0.0405f, 0.0475f), turns = 4, cinches = 2, tail = 0.05f },
+			upLimb = 0.06f, limbOutline = Eight(Box(0.0405f, 0.0475f)), turns = 4, cinches = 2, tail = 0.05f },
 		new Tie { bond = "Elbows", shape = TieShape.Pair,
 			jointA = HumanBodyBones.LeftLowerArm, jointB = HumanBodyBones.RightLowerArm,
 			aboveA = HumanBodyBones.LeftUpperArm, aboveB = HumanBodyBones.RightUpperArm,
@@ -160,18 +160,32 @@ public class BondRopes : MonoBehaviour
 		new Tie { bond = "Ankles", fromCatch = 1, shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftUpperLeg, aboveB = HumanBodyBones.RightUpperLeg,
-			upLimb = 0.085f, limbOutline = new[] { new Vector2(-0.052f, 0.059f), new Vector2(0.04f, 0.059f),
-					new Vector2(0.029f, -0.042f), new Vector2(-0.051f, -0.048f) },
+			upLimb = 0.085f, limbOutline = Eight(new Vector2(-0.052f, 0.059f), new Vector2(0.04f, 0.059f),
+					new Vector2(0.029f, -0.042f), new Vector2(-0.051f, -0.048f)),
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, tailsAlongLimb = true },
 		new Tie { bond = "Ankles", fromCatch = 2, shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftFoot, aboveB = HumanBodyBones.RightFoot,
-			upLimb = 0.07f, limbOutline = Box(0.0405f, 0.0475f),
+			upLimb = 0.07f, limbOutline = Eight(Box(0.0405f, 0.0475f)),
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, slideToJoint = false },
 	};
 
 	static Vector2[] Box(float x, float y) =>
 		new[] { new Vector2(-x, -y), new Vector2(x, -y), new Vector2(x, y), new Vector2(-x, y) };
+
+	/// Four corners cut to eight, the way ArtSource/Characters/cassie_legs_nose.py rounds her legs.
+	static Vector2[] Eight(params Vector2[] c)
+	{
+		const float Corner = 0.2929f;
+		var r = new Vector2[c.Length * 2];
+		for (int i = 0; i < c.Length; i++)
+		{
+			Vector2 before = c[(i + c.Length - 1) % c.Length], after = c[(i + 1) % c.Length];
+			r[i * 2] = c[i] + (before - c[i]) * Corner;
+			r[i * 2 + 1] = c[i] + (after - c[i]) * Corner;
+		}
+		return r;
+	}
 
 	[Header("Rope")]
 	[Tooltip("Mat_Rope_Cel, the room's rope (thin outline already).")]
@@ -188,8 +202,10 @@ public class BondRopes : MonoBehaviour
 	public float cornerPress = 0.007f;
 	[Tooltip("How round the chest wraps take her torso: 2 = an oval, higher = boxier.")]
 	[Range(2f, 8f)] public float torsoRoundness = 3f;
-	[Tooltip("Two limbs in one bundle: 0 = the rope pulls straight across the gap between them, 1 = one oval around both.")]
-	[Range(0f, 1f)] public float bundleOval = 0.5f;
+	[Tooltip("How far a cinch pulls the turns in between the two limbs (m). They stop where they touch her.")]
+	public float cinchPull = 0.03f;
+	[Tooltip("How much a cinch squeezes the turns together where it crosses them: 0 = not at all, 0.3 = by a third.")]
+	[Range(0f, 0.6f)] public float cinchSqueeze = 0.25f;
 
 	[Header("Neat to loose (her progress since he last tied it, 0 to 1)")]
 	[Tooltip("How that progress maps to looseness. Under 1 shows early work sooner.")]
@@ -279,7 +295,7 @@ public class BondRopes : MonoBehaviour
 		if (tuning == Tuning) return;
 		tuning = Tuning;
 		ropeTies = DefaultTies();
-		limbRound = 0.024f; cornerPress = 0.007f; torsoRoundness = 3f; bundleOval = 0.5f;
+		limbRound = 0.024f; cornerPress = 0.007f; torsoRoundness = 3f; cinchPull = 0.03f; cinchSqueeze = 0.25f;
 		spanClearance = 0.09f;
 		gagWidth = 0.037f; gagPinch = 0.01f; gagThickness = 0.008f; gagMouthHalfWidth = 0.017f;
 		gagFlare = 0.024f; gagBite = 0.008f; gagHeight = 0.029f; gagRise = 0.022f; gagFolds = 0.0012f;
@@ -981,17 +997,27 @@ public class BondRopes : MonoBehaviour
 		float zMid = z0 + length * 0.5f;
 		Vector2 toKnot = Unit2(new Vector2(Vector3.Dot(knotSide, u), Vector3.Dot(knotSide, v)), new Vector2(0f, 1f));
 
-		// 1. The turns: one coil around both limbs. It starts and ends under the knot, which goes on the
-		//    cinch if there is one.
+		// 1. The turns: one coil around both limbs, starting and ending under the knot. A cinch pulls them
+		//    into the gap between the limbs, front and back, so they hug each limb most of the way round.
 		int spt = Mathf.Max(12, samplesPerTurn * 3 / 2);
+		float band = Mathf.Max(0, t.cinches - 1) * rho * 1.03f;   // half the cinch's width, to its outer strands
 		Vector2 across = Vector2.zero, middle = Vector2.zero;
+		float front = 0f, behind = 0f;
 		for (int end = 0; end < 2; end++)
 		{
 			float z = z0 + length * end;
 			Vector2 cA = Cut(t.limbOutline, boxA, cutA, A, m, axis, u, v, z);
 			Vector2 cB = Cut(t.limbOutline, boxB, cutB, B, m, axis, u, v, z);
 			Vector2 c = (cA + cB) * 0.5f, e = Unit2(cB - cA, new Vector2(1f, 0f));
-			RingAround(end == 0 ? ringLo : ringHi, spt, e, bundleOval, off, c, t.cinches > 0 ? Toward(e, toKnot) : toKnot);
+			Ring r = end == 0 ? ringLo : ringHi;
+			if (t.cinches > 0)
+			{
+				RingCinched(r, spt, e, off, c, Toward(e, toKnot), band + rho * 0.4f, cinchPull * (1f - loose),
+					out float f, out float b);
+				front += f * 0.5f;
+				behind += b * 0.5f;
+			}
+			else RingAround(r, spt, e, 0.35f, off, c, toKnot);
 			across += e;
 			middle += c * 0.5f;
 		}
@@ -1007,37 +1033,40 @@ public class BondRopes : MonoBehaviour
 		{
 			Coil(L, m, axis, u, v, z0, pitch, turns, loose, 0, spt);
 
-			// 2. The cinch: turns between the limbs, over the coil and back under it.
-			Vector2 thick = Toward(across, toKnot);
-			float top = -1f, bottom = 1f;
-			for (int j = 0; j <= spt; j++)
-			{
-				float h = Dot2((ringLo.p[j] + ringHi.p[j]) * 0.5f - middle, thick);
-				top = Mathf.Max(top, h);
-				bottom = Mathf.Min(bottom, h);
-			}
-			float slack = looseGap * 0.6f * loose;
-			float a = length * 0.5f + rho * 1.9f + slack;
-			float b = (top - bottom) * 0.5f + rho * 2f + slack;
-			out3 = u * thick.x + v * thick.y;
+			// 2. The cinch: between the limbs, round the turns where they dip, hard against them.
+			Vector2 ahead = new Vector2(-across.y, across.x);
+			bool knotAhead = Dot2(ahead, toKnot) >= 0f;
+			float near = knotAhead ? front : behind, far = knotAhead ? behind : front;
+			if (!knotAhead) ahead = ahead * -1f;
+			out3 = u * ahead.x + v * ahead.y;
 			tangent = Vector3.Cross(axis, out3);
-			Vector2 mid2 = middle + thick * ((top + bottom) * 0.5f);
-			Vector3 mid = m + u * mid2.x + v * mid2.y + axis * zMid, side = u * across.x + v * across.y;
+			float grip = 1f - cinchSqueeze * (1f - loose);
+			float hNear = length * 0.5f * grip, hFar = (length - pitch) * 0.5f * grip;   // to the outer turns there
+			float bend = rho * 1.85f + looseGap * 0.6f * loose;   // biting into them a little
+			Vector3 mid = m + u * middle.x + v * middle.y + axis * zMid, side = u * across.x + v * across.y;
 			for (int c = 0; c < t.cinches; c++)
 			{
-				Vector3 c3 = mid + side * ((c - (t.cinches - 1) * 0.5f) * rho * 2.1f);
+				Vector3 c3 = mid + side * ((c - (t.cinches - 1) * 0.5f) * rho * 2.06f);
 				pts.Clear();
-				const int cn = 48;
-				for (int i = 0; i <= cn; i++)
+				for (int q = 0; q < 4; q++)
 				{
-					float ang = (float)i / cn * Mathf.PI * 2f;
-					Vector2 q = SuperEllipse(ang, a, b, 4.5f);
-					Vector3 o = (axis * Mathf.Cos(ang) + out3 * Mathf.Sin(ang)).normalized;
-					pts.Add(Sag(c3 + axis * q.x + out3 * q.y, o, loose));
+					// Round each corner in turn: over the outermost turn there, then straight to the next.
+					bool isNear = q == 0 || q == 3, top = q < 2;
+					Vector3 corner = c3 + out3 * (isNear ? near : -far) + axis * (top ? hNear : -hNear) * (isNear ? 1f : hFar / hNear);
+					Vector3 a0 = q == 0 ? out3 : q == 1 ? axis : q == 2 ? -out3 : -axis;
+					Vector3 a1 = q == 0 ? axis : q == 1 ? -out3 : q == 2 ? -axis : out3;
+					const int steps = 6;
+					for (int i = 0; i <= steps; i++)
+					{
+						float ang = (float)i / steps * Mathf.PI * 0.5f;
+						Vector3 o = a0 * Mathf.Cos(ang) + a1 * Mathf.Sin(ang);
+						pts.Add(Sag(corner + o * bend, o, loose));
+					}
 				}
+				pts.Add(pts[0]);
 				Tube(L.buf, pts, rho);
 			}
-			knot = Sag(mid + out3 * (b + rho * 1.6f), out3, loose);
+			knot = Sag(mid + out3 * (near + bend + rho * 1.6f), out3, loose);
 		}
 
 		// 3. The knot and its two tails: hanging from it, or lying along her thighs either side of it.
@@ -1325,6 +1354,7 @@ public class BondRopes : MonoBehaviour
 	class Ring
 	{
 		public Vector2[] p = new Vector2[0], n = new Vector2[0];
+		public float[] grip = new float[0];   // how hard a cinch holds it there, 0 to 1
 	}
 
 	const int Normals = 96;
@@ -1373,12 +1403,107 @@ public class BondRopes : MonoBehaviour
 		Resample(r, points, centre, from);
 	}
 
+	/// <summary>The same with a cinch between the two limbs: the rope hugs each limb, then dives into the gap
+	/// between them, front and back, to where the cinch holds it. `wide` is half the cinch's width and `pull`
+	/// how far in it draws the rope; it stops where it touches her. Returns how far in front of and behind
+	/// `centre` the rope is at the cinch.</summary>
+	void RingCinched(Ring r, int points, Vector2 across, float off, Vector2 centre, Vector2 from, float wide,
+		float pull, out float front, out float behind)
+	{
+		Vector2 ahead = new Vector2(-across.y, across.x);
+		float skin = round + off, x0 = Dot2(centre, across);
+		float yF = Dip(ahead), yB = Dip(ahead * -1f);
+		front = yF - Dot2(centre, ahead);
+		behind = yB + Dot2(centre, ahead);
+
+		// Round from the front of the cinch: limb A, the back of the cinch, limb B.
+		const int Flat = 4, Limb = (Normals - 2 * Flat) / 2;
+		int k = 0;
+		Held(ahead, yF, 1f);
+		Hug(cutA, across * -1f, yF, yB, false);
+		Held(ahead * -1f, yB, -1f);
+		Hug(cutB, across, yF, yB, true);
+		Resample(r, points, centre, from);
+		for (int j = 0; j <= points; j++)
+			r.grip[j] = 1f - Smooth(Mathf.Clamp01((Mathf.Abs(Dot2(r.p[j], across) - x0) - wide) / 0.025f));
+
+		// How far out along n the rope sits at the cinch: pulled in from the straight line across, but not into her.
+		float Dip(Vector2 n)
+		{
+			float a = SupportPoly(cutA, n, out Vector2 pA), b = SupportPoly(cutB, n, out Vector2 pB);
+			float xa = Dot2(pA, across), xb = Dot2(pB, across);
+			float line = Mathf.Lerp(a, b, xb - xa > 1e-4f ? Mathf.Clamp01((x0 - xa) / (xb - xa)) : 0.5f) + skin;
+			float touch = Mathf.Max(HeightAt(cutA, across, n, x0 - wide, skin), HeightAt(cutB, across, n, x0 + wide, skin));
+			return Mathf.Min(line, Mathf.Max(line - pull, touch));
+		}
+
+		void Held(Vector2 n, float y, float dir)
+		{
+			for (int i = 0; i < Flat; i++)
+			{
+				rawP[k] = across * (x0 + dir * wide * (1f - 2f * i / (Flat - 1f))) + n * y;
+				rawN[k++] = n;
+			}
+		}
+
+		// One limb's outline, from where the rope from the cinch meets it in front to where it leaves it behind.
+		void Hug(Vector2[] limb, Vector2 outside, float yFront, float yBack, bool backwards)
+		{
+			Vector2 held = across * (x0 + (backwards ? wide : -wide));
+			float t0 = -Meet(limb, outside, ahead, held + ahead * yFront, skin);
+			float t1 = Mathf.PI + Meet(limb, outside, ahead * -1f, held - ahead * yBack, skin);
+			for (int i = 0; i < Limb; i++)
+			{
+				float f = (float)i / (Limb - 1), t = Mathf.Lerp(t0, t1, backwards ? 1f - f : f);
+				Vector2 n = ahead * Mathf.Cos(t) + outside * Mathf.Sin(t);
+				SupportPoly(limb, n, out Vector2 p);
+				rawP[k] = p + n * skin;
+				rawN[k++] = n;
+			}
+		}
+	}
+
+	/// <summary>How far past straight ahead (radians, toward the other limb) a limb's outline still holds a rope
+	/// that runs from it to `point`.</summary>
+	static float Meet(Vector2[] limb, Vector2 outside, Vector2 ahead, Vector2 point, float skin)
+	{
+		const int steps = 48;
+		float best = float.MaxValue, bestT = 0f, last = 0f;
+		for (int i = 0; i <= steps; i++)
+		{
+			float t = ((float)i / steps - 0.5f) * Mathf.PI * 0.98f;
+			Vector2 n = ahead * Mathf.Cos(t) - outside * Mathf.Sin(t);
+			float g = SupportPoly(limb, n, out _) + skin - Dot2(n, point);
+			if (g <= 0f) return i == 0 ? t : t - Mathf.PI * 0.98f / steps * (g / (g - last));
+			if (g < best) { best = g; bestT = t; }
+			last = g;
+		}
+		return bestT;
+	}
+
+	/// <summary>How far along n a limb's outline reaches at x along `across`, `skin` out from it.</summary>
+	static float HeightAt(Vector2[] limb, Vector2 across, Vector2 n, float x, float skin)
+	{
+		float h = float.MaxValue;
+		for (int i = 1; i < 24; i++)
+		{
+			float a = Mathf.PI * i / 24f, c = Mathf.Cos(a), s = Mathf.Sin(a);
+			h = Mathf.Min(h, (SupportPoly(limb, across * c + n * s, out _) + skin - c * x) / s);
+		}
+		return h;
+	}
+
 	/// <summary>Spaces the outline in rawP evenly, starting where the line from `centre` toward `from`
 	/// comes out of it. (By direction, not by which way the rope faces: along a straight run every
 	/// point faces the same way, and a knot found like that jumps from limb to limb.)</summary>
 	void Resample(Ring r, int points, Vector2 centre, Vector2 from)
 	{
-		if (r.p.Length != points + 1) { r.p = new Vector2[points + 1]; r.n = new Vector2[points + 1]; }
+		if (r.p.Length != points + 1)
+		{
+			r.p = new Vector2[points + 1];
+			r.n = new Vector2[points + 1];
+			r.grip = new float[points + 1];
+		}
 		rawP[Normals] = rawP[0];
 		rawN[Normals] = rawN[0];
 		rawAt[0] = 0f;
@@ -1405,6 +1530,7 @@ public class BondRopes : MonoBehaviour
 			float f = len > 1e-9f ? Mathf.Clamp01((at - rawAt[k]) / len) : 0f;
 			r.p[j] = rawP[k] * (1f - f) + rawP[k + 1] * f;
 			r.n[j] = Unit2(rawN[k] * (1f - f) + rawN[k + 1] * f, rawN[k]);
+			r.grip[j] = 0f;
 		}
 	}
 
@@ -1421,7 +1547,8 @@ public class BondRopes : MonoBehaviour
 			int turn = Mathf.Min(i / spt, turns - 1), j = i - turn * spt;
 			float frac = (float)j / spt;
 			float up = (turn + frac) * pitch + Slop(L, Mathf.Min(seed + turn, Seeds - 2), frac, loose);
-			float w = up / length;
+			float w = up / length, held = ringLo.grip[j] * (1f - w) + ringHi.grip[j] * w;
+			up = length * 0.5f + (up - length * 0.5f) * (1f - cinchSqueeze * (1f - loose) * held);
 			Vector2 p = ringLo.p[j] * (1f - w) + ringHi.p[j] * w, n = ringLo.n[j] * (1f - w) + ringHi.n[j] * w;
 			pts.Add(Sag(m + u * p.x + v * p.y + axis * (z0 + up), Unit(u * n.x + v * n.y), loose));
 		}

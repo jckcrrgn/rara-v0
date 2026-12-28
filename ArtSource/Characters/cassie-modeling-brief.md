@@ -3,6 +3,10 @@
 *Last read against `Cassie_Blockout.blend`: Rara Day 126 / 2026-08-12.*
 *Amended Rara Day 153 / 2026-09-08 — rope section added, finger-notch deferral reopened.
 No new file read; the Day 126 state snapshot is still historical and the vert cap is 248.*
+*Amended Rara Day 262 / 2026-12-27 — legs go from four sides to eight (hip to hem) and the
+nose is slimmer. Vert cap is now **279**; every 248 below is superseded. Bones, rolls and existing
+weights are untouched. The edit is a script, `cassie_legs_nose.py`: `Cassie_D136.fbx` already has it,
+`Cassie_Blockout.blend` doesn't. **Run it once in Blender before the next export.***
 
 **Status (Rara Day 205): SHIPPED for the Sep 19 launch. Maintenance only — not critical
 path.** The refine pass below is the record of how she was built, and its invariants
