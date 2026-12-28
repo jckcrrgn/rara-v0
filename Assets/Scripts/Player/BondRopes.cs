@@ -26,9 +26,11 @@ using UnityEngine;
 /// Shapes:
 ///   Bundle   turns around both limbs together, cinched between them, the knot and its two tails
 ///            on the cinch (ankles, knees).
-///   Lash     for limbs that cross: turns around the crossing both ways (her wrists).
-///   Pair     a loop around each limb, joined by two strands across her back (elbows).
+///   Lash     for limbs that cross: turns around the crossing both ways (her wrists, first tie).
+///   Pair     a loop around each limb, joined by two strands across her back (elbows left apart).
 ///   Band     turns around her chest and both upper arms, knot at her back (chest wraps).
+/// Once her elbows are tied, CassieHandsDriver pulls them together and lays her wrists side by side.
+/// A Lash or a Pair then goes on as a cinched Bundle (Abreast).
 ///
 /// Fit (Jack, Dec 27): "rounded and snug". Her body is boxy, so the rope doesn't trace it. Every
 /// turn follows a rounded version of what it goes around, her corners pressing a little way into
@@ -60,9 +62,9 @@ public class BondRopes : MonoBehaviour
 	public enum TieShape
 	{
 		Bundle,   // both limbs inside the same turns, cinch between them
-		Pair,     // a loop on each limb, a span between them
+		Pair,     // a loop on each limb, a span between them. Limbs pulled together: a cinched bundle
 		Band,     // around her chest and both upper arms
-		Lash,     // crossed limbs: turns around the crossing both ways
+		Lash,     // crossed limbs: turns around the crossing both ways. Side by side: a cinched bundle
 	}
 
 	[System.Serializable]
@@ -92,7 +94,7 @@ public class BondRopes : MonoBehaviour
 		public int turns = 4;
 		[Tooltip("Most turns a re-tie adds (one per tightnessPerTurn of tightness).")]
 		public int maxExtraTurns = 3;
-		[Tooltip("Bundle only: cinch turns between the limbs. 0 = none.")]
+		[Tooltip("Cinch turns between the limbs. 0 = none. Lash and Pair use them once the limbs are side by side.")]
 		public int cinches = 2;
 		[Tooltip("Length of the two tails hanging from the knot when tight (m).")]
 		public float tail = 0.045f;
@@ -132,11 +134,11 @@ public class BondRopes : MonoBehaviour
 
 	static Tie[] DefaultTies() => new[]
 	{
-		// Her wrists cross behind her.
+		// Her wrists cross behind her in the first tie; with her elbows tied they're side by side.
 		new Tie { bond = "Wrists", shape = TieShape.Lash,
 			jointA = HumanBodyBones.LeftHand, jointB = HumanBodyBones.RightHand,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
-			upLimb = 0.03f, limbOutline = Box(0.028f, 0.028f), turns = 4, cinches = 0, tail = 0.045f,
+			upLimb = 0.03f, limbOutline = Box(0.028f, 0.028f), turns = 4, cinches = 2, tail = 0.045f,
 			knotSide = Vector3.back },
 		new Tie { bond = "Ankles", shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftFoot, jointB = HumanBodyBones.RightFoot,
@@ -145,8 +147,8 @@ public class BondRopes : MonoBehaviour
 		new Tie { bond = "Elbows", shape = TieShape.Pair,
 			jointA = HumanBodyBones.LeftLowerArm, jointB = HumanBodyBones.RightLowerArm,
 			aboveA = HumanBodyBones.LeftUpperArm, aboveB = HumanBodyBones.RightUpperArm,
-			upLimb = 0.04f, limbOutline = Box(0.037f, 0.037f), limbRadius = 0.048f,
-			turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f, knotSide = Vector3.back },
+			upLimb = 0.02f, limbOutline = Box(0.037f, 0.037f), limbRadius = 0.048f,
+			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.04f, knotSide = Vector3.back },
 		// Jack, Dec 27: a couple of wraps under her bust with the elbows, a couple over it on the
 		// second catch (0.16 and 0.24 up her spine are his numbers); above her knees on the first
 		// catch, below them on the second.
@@ -159,8 +161,9 @@ public class BondRopes : MonoBehaviour
 		new Tie { bond = "Elbows", fromCatch = 2, shape = TieShape.Band,
 			jointA = HumanBodyBones.LeftUpperArm, jointB = HumanBodyBones.RightUpperArm,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
-			limbOutline = Box(0.037f, 0.037f), turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f,
-			knotSide = Vector3.back,
+			limbOutline = new[] { new Vector2(-0.037f, -0.037f), new Vector2(0.037f, -0.037f),   // the front outer
+				new Vector2(0.037f, 0.02f), new Vector2(0.002f, 0.037f), new Vector2(-0.037f, 0.037f) },   // corner thins into her shoulder
+			turns = 2, maxExtraTurns = 0, cinches = 0, tail = 0.04f, knotSide = Vector3.back,
 			bandHeight = 0.24f, torsoHalfWidth = 0.164f, torsoFront = 0.108f, torsoBack = 0.085f, torsoSlope = -0.7f },
 		new Tie { bond = "Ankles", fromCatch = 1, shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
@@ -290,7 +293,7 @@ public class BondRopes : MonoBehaviour
 
 	/// Bump this whenever the defaults above change, once Jack's own saved numbers are folded in. A
 	/// scene saved with an older set keeps its old numbers otherwise, and the new ones never show.
-	const int Tuning = 4;
+	const int Tuning = 5;
 	[SerializeField, HideInInspector] private int tuning;   // 0 in a scene saved before this existed
 
 	void OnValidate() => Retune();
@@ -340,7 +343,7 @@ public class BondRopes : MonoBehaviour
 		public MeshRenderer mr;
 		public readonly Buf buf = new Buf();
 		public float loose, looseVel;
-		public bool shown;
+		public bool shown, abreast;
 		public float[] jitter, phase, amp;   // per turn, seeded: the same sloppiness every frame
 	}
 
@@ -925,6 +928,7 @@ public class BondRopes : MonoBehaviour
 	{
 		public Vector3 c, d;          // its bone at the rope; along it, toward the tie's joint
 		public Vector3 away, front;   // away from her other limb, and its own front, square to it
+		public float end;             // how far along d it runs straight. Past that it carries on beside the other limb
 	}
 
 	bool GetLimb(Transform joint, Transform above, Tie t, float outSide, out Limb l)
@@ -946,6 +950,7 @@ public class BondRopes : MonoBehaviour
 		l.front = l.front.sqrMagnitude > 1e-8f ? l.front.normalized : AnyPerp(l.d);
 		l.away = Vector3.Cross(inward, l.front) * outSide;
 		l.c = joint.position - l.d * t.upLimb;
+		l.end = float.MaxValue;
 		return true;
 	}
 
@@ -974,8 +979,19 @@ public class BondRopes : MonoBehaviour
 		B.c += nudge;
 		RoundOff(t.limbOutline);
 
+		TieShape shape = t.shape;
+		if (shape == TieShape.Lash || shape == TieShape.Pair)
+		{
+			L.abreast = Abreast(L.abreast, shape, A.c - B.c, jB.position - jA.position, aB.position - aA.position);
+			if (L.abreast)
+			{
+				shape = TieShape.Bundle;
+				A.end = B.end = t.upLimb;   // past her wrists her hands lie side by side, past her elbows her forearms do
+			}
+		}
+
 		L.buf.Begin();
-		switch (t.shape)
+		switch (shape)
 		{
 			case TieShape.Bundle: BuildBundle(L, t, loose, turns, A, B, knotSide); break;
 			case TieShape.Lash: BuildLash(L, t, loose, turns, A, B, knotSide); break;
@@ -984,6 +1000,15 @@ public class BondRopes : MonoBehaviour
 		}
 		End(L.buf);
 		return true;
+	}
+
+	/// <summary>Are the two limbs side by side? Then one cinched bundle holds them. Crossed: her hands are the
+	/// other way round from her elbows. A pair: close enough to pull together. `was` keeps it from flickering.</summary>
+	static bool Abreast(bool was, TieShape shape, Vector3 gap, Vector3 joints, Vector3 aboves)
+	{
+		if (shape == TieShape.Pair) return gap.magnitude < (was ? 0.24f : 0.2f);
+		float apart = Vector3.Dot(joints, Unit(aboves));   // under 0 = crossed
+		return apart > (was ? -0.01f : 0.01f);
 	}
 
 	void BuildBundle(Live L, Tie t, float loose, int turns, in Limb A, in Limb B, Vector3 knotSide)
@@ -1311,6 +1336,7 @@ public class BondRopes : MonoBehaviour
 		float along = Vector3.Dot(l.d, axis);
 		if (Mathf.Abs(along) < Flat) along = along < 0f ? -Flat : Flat;
 		Vector3 dir = l.d;
+		float end = l.end;
 		for (int i = 0; i < corners.Length; i++)
 		{
 			box[i] = Cross(l.c + l.away * outline[i].x + l.front * outline[i].y);
@@ -1321,7 +1347,7 @@ public class BondRopes : MonoBehaviour
 		Vector2 Cross(Vector3 p)
 		{
 			p -= m;
-			p += dir * ((z - Vector3.Dot(p, axis)) / along);
+			p += dir * Mathf.Min((z - Vector3.Dot(p, axis)) / along, end);
 			return new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v));
 		}
 	}
