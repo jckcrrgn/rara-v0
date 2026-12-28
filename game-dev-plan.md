@@ -66,7 +66,10 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
 - **Where that stands (Day 263):** room pass ✓ (Day 258). Visible rope joined the slice Dec 27
   and is done ✓ (Day 262, 13 days before its cutoff). Animation: the tip falls instead of
   snapping ✓ (Day 261), her legs drive the struggle (Day 263), the gag comes down when she
-  wins (Day 263). Left for the freeze: glass sweep, SFX pass.
+  wins (Day 263). Glass sweep (Day 263, Jack's calls): he grumbles, goes off for a broom, and
+  sweeps on his next visit, eyes on the floor. Swept glass is gone for good. Found down in it,
+  or seen taking a piece: he clears it on the spot. Left for the freeze: SFX pass (the broom,
+  the glass and the rope drop have stand-in sounds).
 
 **Checkpoints (confirmed Day 235):**
 

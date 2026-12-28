@@ -267,7 +267,8 @@ public class TutorialPrompts : MonoBehaviour
 		if (g == null) return false;
 		var s = g.CurrentState;
 		return s == GuardController.GuardState.Approaching || s == GuardController.GuardState.AtDoor ||
-			s == GuardController.GuardState.LeanIn || s == GuardController.GuardState.Checking;
+			s == GuardController.GuardState.LeanIn || s == GuardController.GuardState.Checking ||
+			s == GuardController.GuardState.Sweeping;
 	}
 
 	/// <summary>The moment for this line is now.</summary>

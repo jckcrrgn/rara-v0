@@ -613,6 +613,7 @@ public class BondStruggleHUD : MonoBehaviour
 				GuardController.GuardState.Caught => "CAUGHT",
 				GuardController.GuardState.Downed => "down",
 				GuardController.GuardState.Checking => "CHECKING YOUR BONDS",
+				GuardController.GuardState.Sweeping => guard.Attention >= guard.SeenAttention ? "WATCHING" : "SWEEPING, eyes on the floor",
 				_ => "",
 			};
 			if (looking && struggle.HandsOut) GUI.color = Color.red;   // the only danger

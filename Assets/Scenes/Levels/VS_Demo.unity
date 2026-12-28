@@ -11507,6 +11507,7 @@ GameObject:
   - component: {fileID: 1299264752}
   - component: {fileID: 1299264751}
   - component: {fileID: 1299264756}
+  - component: {fileID: 1299264757}
   m_Layer: 0
   m_Name: Guard
   m_TagString: Untagged
@@ -11600,6 +11601,35 @@ MonoBehaviour:
   fadeTime: 0.4
   stillSpeed: 0.05
   stillTurn: 10
+--- !u!114 &1299264757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1299264750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 016f86d9be774292a64d1592c08582f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wood: {r: 0.52, g: 0.38, b: 0.24, a: 1}
+  straw: {r: 0.82, g: 0.68, b: 0.4, a: 1}
+  tin: {r: 0.45, g: 0.47, b: 0.5, a: 1}
+  outline: 0.008
+  ambient: 0.2
+  reachSeconds: 0.36
+  dragSeconds: 0.46
+  flickSeconds: 0.16
+  brushLift: 0.1
+  bend: {x: 9, y: 25}
+  twist: {x: 30, y: 18}
+  weightShift: {x: -0.025, y: 0.055}
+  bodyLead: 0.07
+  plantSeconds: 0.4
+  sweepClip: {fileID: 0}
+  glassClip: {fileID: 0}
+  volume: 0.6
 --- !u!114 &1333935372 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4118337886289226959, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
@@ -11744,6 +11774,15 @@ MonoBehaviour:
   - Where do you think you're going?
   crashArrivalLine: Making a mess, sweetheart?
   haulFadeDuration: 0.35
+  fetchBroomLine: Man, I *liked* that lamp. Now I gotta clean up after some...
+  fetchBroomSeconds: 4.2
+  sweepLine: Just watch the girl, they said...
+  sawShardLine: What have you got there?
+  sweepAttention: 0.5
+  lookUpSeconds: 1.2
+  tidyStrokes: 1
+  glassNearHer: 2.5
+  glassUnderFade: 1.1
   caughtCheckGuardLine: I knew it. Let's just tighten these.
   caughtBumpGuardLine: Whoa whoa whoa! What are you doin'? You know what? Come here.
   edgeWarningLine: What are you up to?
