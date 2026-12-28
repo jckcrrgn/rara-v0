@@ -28,8 +28,8 @@ using UnityEngine;
 ///            on the cinch (ankles, knees).
 ///   Lash     for limbs that cross: turns around the crossing both ways (her wrists, first tie).
 ///   Pair     a loop around each limb, joined by two strands across her back (elbows left apart).
-///   Band     turns around her chest and both upper arms, cinched at each armpit and at the
-///            middle of her back, where the knot is (chest wraps).
+///   Band     turns around her chest and both upper arms, the knot and a cinch at the middle of
+///            her back (chest wraps). Under her bust, a cinch at each armpit too.
 /// Once her elbows are tied, CassieHandsDriver pulls them together and lays her wrists side by side.
 /// A Lash or a Pair then goes on as a cinched Bundle (Abreast).
 ///
@@ -44,7 +44,9 @@ using UnityEngine;
 ///
 /// Chest (Jack, Dec 27, third look): each turn runs level around her and climbs to the next under the
 /// cinch at her back. A turn that climbs all the way round sits higher on one arm than the other, and
-/// that reads as crooked. Taut rope runs straight, so only a cinch bends it in toward her (bandPull).
+/// that reads as crooked. Fourth look: no open air here either. Under her bust the turns hug her chest and
+/// her arms like the leg ropes, held in the crease between the two by a cinch at each armpit. Over her bust
+/// that crease is too high up for a cinch to go under her arm: there they only ease into it (armpitBend).
 ///
 /// Which way each part of her faces comes from the avatar's rest pose (PartFrame), not from where
 /// her knees point: her legs swing about 23 degrees off her chest in the chair, and her head turns
@@ -58,7 +60,8 @@ using UnityEngine;
 /// are switched off at Start while hideOldRopes is on; nothing is deleted.
 ///
 /// Sizes come from Cassie_D136.fbx, her model in VS_Demo, cut where each rope sits in the pose the
-/// scene gives her. Her avatar has no Chest bone mapped, so chest wraps measure from her Spine.
+/// scene gives her. Her avatar has no Chest bone mapped, so chest wraps measure from her Spine. Move one
+/// (bandHeight) and it needs her outline at the new height (torsoOutline), or it won't be snug.
 /// The rope is 1.5 cm across because real 6-8 mm rope is 2-3 pixels at VS_Demo's camera.
 /// </summary>
 [DefaultExecutionOrder(10000)]   // after CassieRig.LateUpdate (order 0) has written the pose
@@ -116,16 +119,17 @@ public class BondRopes : MonoBehaviour
 		[Header("Band only")]
 		[Tooltip("Height above her Spine bone, along her back (m).")]
 		public float bandHeight;
-		[Tooltip("Her torso where the band sits, measured from her spine (m). The band rounds it off, so the " +
-			"half-width is a little more than her mesh.")]
-		public float torsoHalfWidth = 0.121f;
-		public float torsoFront = 0.1f;
-		public float torsoBack = 0.07f;
-		[Tooltip("How far her torso sits to her right of her chest bone there (m). Her legs swing to one side in " +
-			"the chair, and her skin follows them a little way up.")]
-		public float torsoShift = 0.008f;
-		[Tooltip("How much further out her chest comes per metre going up there: + under her bust, - over it.")]
-		public float torsoSlope;
+		[Tooltip("Corners of her torso at that height, as modelled (m), going round: x = her right, y = her front, " +
+			"from her spine. It sits a little to her right: her legs swing that way in the chair, and her skin follows.")]
+		public Vector2[] torsoOutline = new Vector2[0];
+		[Tooltip("How much further out it comes per metre going up there: x = each side, y = her front, z = her back.")]
+		public Vector3 torsoGrow;
+		[Tooltip("limbOutline at the top turn, where her arm thins into her shoulder (same number of corners). Empty = the same.")]
+		public Vector2[] limbOutlineTop = new Vector2[0];
+		[Tooltip("Cinch turns at each armpit, holding the wrap in the crease between her chest and her arm. 0 = none.")]
+		public int armpitCinches;
+		[Tooltip("With no cinch there, how tightly the wrap bends into that crease: a radius (m). Bigger = straighter across.")]
+		public float armpitBend = 0.14f;
 	}
 
 	[Header("Sources")]
@@ -161,15 +165,20 @@ public class BondRopes : MonoBehaviour
 			jointA = HumanBodyBones.LeftUpperArm, jointB = HumanBodyBones.RightUpperArm,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
 			limbOutline = Box(0.037f, 0.037f), turns = 2, maxExtraTurns = 0, cinches = 2, tail = 0.04f,
-			knotSide = Vector3.back,
-			bandHeight = 0.16f, torsoHalfWidth = 0.119f, torsoFront = 0.0965f, torsoBack = 0.07f, torsoSlope = 1f },
+			knotSide = Vector3.back, bandHeight = 0.16f, armpitCinches = 2, torsoGrow = new Vector3(0.73f, 1f, 0.44f),
+			torsoOutline = new[] { new Vector2(-0.0927f, -0.057f), new Vector2(0.108f, -0.056f), new Vector2(0.1005f, 0.0855f),
+				new Vector2(0.008f, 0.0925f), new Vector2(-0.0862f, 0.0835f) } },
 		new Tie { bond = "Elbows", fromCatch = 2, shape = TieShape.Band,
 			jointA = HumanBodyBones.LeftUpperArm, jointB = HumanBodyBones.RightUpperArm,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
-			limbOutline = new[] { new Vector2(-0.037f, -0.037f), new Vector2(0.037f, -0.037f),   // the front outer
-				new Vector2(0.037f, 0.02f), new Vector2(0.002f, 0.037f), new Vector2(-0.037f, 0.037f) },   // corner thins into her shoulder
+			limbOutline = new[] { new Vector2(-0.037f, -0.037f), new Vector2(0.037f, -0.037f),
+				new Vector2(0.037f, 0.045f), new Vector2(-0.037f, 0.041f) },
+			limbOutlineTop = new[] { new Vector2(-0.037f, -0.037f), new Vector2(0.037f, -0.037f),
+				new Vector2(0.037f, 0.01f), new Vector2(-0.037f, 0.033f) },
 			turns = 2, maxExtraTurns = 0, cinches = 2, tail = 0.04f, knotSide = Vector3.back,
-			bandHeight = 0.24f, torsoHalfWidth = 0.164f, torsoFront = 0.108f, torsoBack = 0.085f, torsoSlope = -0.7f },
+			bandHeight = 0.24f, torsoGrow = new Vector3(0.5f, -0.8f, 0.14f),
+			torsoOutline = new[] { new Vector2(-0.14f, -0.076f), new Vector2(0.153f, -0.075f), new Vector2(0.148f, 0.084f),
+				new Vector2(0.019f, 0.108f), new Vector2(-0.019f, 0.108f), new Vector2(-0.136f, 0.084f) } },
 		new Tie { bond = "Ankles", fromCatch = 1, shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftUpperLeg, aboveB = HumanBodyBones.RightUpperLeg,
@@ -213,10 +222,6 @@ public class BondRopes : MonoBehaviour
 	public float limbRound = 0.024f;
 	[Tooltip("The furthest her corners may press into the rope (m). Past half the rope, they show between the turns.")]
 	public float cornerPress = 0.007f;
-	[Tooltip("How round the chest wraps take her torso: 2 = an oval, higher = boxier.")]
-	[Range(2f, 8f)] public float torsoRoundness = 3f;
-	[Tooltip("How far the cinch at each armpit draws the chest wraps in (m).")]
-	public float bandPull = 0.014f;
 	[Tooltip("How far a cinch pulls the turns in between the two limbs (m). They stop where they touch her.")]
 	public float cinchPull = 0.03f;
 	[Tooltip("How much a cinch squeezes the turns together where it crosses them: 0 = not at all, 0.3 = by a third.")]
@@ -300,7 +305,7 @@ public class BondRopes : MonoBehaviour
 
 	/// Bump this whenever the defaults above change, once Jack's own saved numbers are folded in. A
 	/// scene saved with an older set keeps its old numbers otherwise, and the new ones never show.
-	const int Tuning = 6;
+	const int Tuning = 7;
 	[SerializeField, HideInInspector] private int tuning;   // 0 in a scene saved before this existed
 
 	void OnValidate() => Retune();
@@ -310,8 +315,7 @@ public class BondRopes : MonoBehaviour
 		if (tuning == Tuning) return;
 		tuning = Tuning;
 		ropeTies = DefaultTies();
-		limbRound = 0.024f; cornerPress = 0.007f; torsoRoundness = 3f; bandPull = 0.014f;
-		cinchPull = 0.03f; cinchSqueeze = 0.42f;
+		limbRound = 0.024f; cornerPress = 0.007f; cinchPull = 0.03f; cinchSqueeze = 0.42f;
 		spanClearance = 0.09f;
 		gagWidth = 0.037f; gagPinch = 0.01f; gagThickness = 0.008f; gagMouthHalfWidth = 0.017f;
 		gagFlare = 0.024f; gagBite = 0.008f; gagHeight = 0.029f; gagRise = 0.022f; gagFolds = 0.0012f;
@@ -386,8 +390,8 @@ public class BondRopes : MonoBehaviour
 	readonly List<Vector3> pts2 = new List<Vector3>();
 	Vector2[] limbInset = new Vector2[0], cutA = new Vector2[0], cutB = new Vector2[0];
 	Vector2[] boxA = new Vector2[0], boxB = new Vector2[0];
+	Vector2[] torsoBox = new Vector2[0], torsoCut = new Vector2[0];
 	float round;
-	Oval torso;
 	readonly Vector2[] rawP = new Vector2[Normals + 1], rawN = new Vector2[Normals + 1];
 	readonly float[] rawAt = new float[Normals + 1];
 	readonly Ring ringLo = new Ring(), ringHi = new Ring(), gagRing = new Ring();
@@ -1277,47 +1281,61 @@ public class BondRopes : MonoBehaviour
 	}
 
 	/// <summary>A few turns around her chest and both upper arms at `o`, bandHeight up her spine. Her torso
-	/// there comes from the tie's torso numbers; each arm is cut where it crosses the band, so the turns bind
+	/// there comes from the tie's own outline; each arm is cut where it crosses the band, so the turns bind
 	/// her arms to her sides. Each turn runs level, and climbs to the next one under the cinch at the middle
-	/// of her back, where the knot is. In front, a cinch at each armpit draws them in where her chest and her
-	/// arm part.</summary>
+	/// of her back, where the knot is. The turns hug her chest and her arms. In the crease between the two a
+	/// cinch holds them, or with armpitCinches at 0 they ease into it and out again.</summary>
 	void BuildBand(Live L, Tie t, float loose, int turns, in Limb A, in Limb B, Vector3 o,
 		Vector3 u, Vector3 tUp, Vector3 v, Vector3 knotSide)
 	{
-		float rho = ropeRadius, tight = 1f - loose;
+		float rho = ropeRadius;
 		float off = rho * 1.05f + looseGap * loose;
-		float pitch = 2f * rho * (1.05f + looseSpread * loose);
+		float pitch = 2f * rho * (0.97f + looseSpread * loose);
 		float length = turns * pitch;
 		float z0 = -length * 0.5f - looseSlide * loose;   // a loose band slips down her
 		float zMid = z0 + length * 0.5f;
 		Vector2 toKnot = Unit2(new Vector2(Vector3.Dot(knotSide, u), Vector3.Dot(knotSide, v)), new Vector2(0f, -1f));
-		float wide = Mathf.Max(0, t.cinches - 1) * rho * 1.03f + rho * 0.4f;
+		float Wide(int cinches) => Mathf.Max(0, cinches - 1) * rho * 1.03f + rho * 0.4f;   // half their width
 
+		// As round as her corners allow: a square one sticks out of its own rounding by 0.414 of the radius.
+		round = Mathf.Min(round, cornerPress / 0.414f);
 		int spt = Mathf.Max(24, samplesPerTurn * 4);
+		bool chest = t.torsoOutline.Length > 2, pits = chest && t.armpitCinches > 0;
+		float wide = Wide(t.armpitCinches), pay = 0.02f * loose;   // a loose cinch pays out, and the turns come out of the crease
 		Vector2 pitA = Vector2.zero, pitB = Vector2.zero, nA = Vector2.zero, nB = Vector2.zero, back = Vector2.zero, nBack = Vector2.zero;
-		float deepA = 0f, deepB = 0f;
 		for (int end = 0; end < 2; end++)
 		{
 			float z = z0 + length * end;
-			torso = new Oval
-			{
-				c = new Vector2(t.torsoShift, 0f), across = new Vector2(1f, 0f), a = t.torsoHalfWidth,
-				front = t.torsoFront + t.torsoSlope * z, back = t.torsoBack, e = torsoRoundness,
-			};
-			Vector2 cA = Cut(t.limbOutline, boxA, cutA, A, o, tUp, u, v, z);
-			Vector2 cB = Cut(t.limbOutline, boxB, cutB, B, o, tUp, u, v, z);
+			Vector2[] arm = end == 1 && t.limbOutlineTop.Length == t.limbOutline.Length ? t.limbOutlineTop : t.limbOutline;
+			Inset(arm, round, limbInset);
+			Cut(arm, boxA, cutA, A, o, tUp, u, v, z);
+			Cut(arm, boxB, cutB, B, o, tUp, u, v, z);
 			Ring r = end == 0 ? ringLo : ringHi;
-			RingAround(r, spt, torso.across, 0f, off, Vector2.zero, toKnot);
+			if (chest)
+			{
+				CutTorso(t, z);
+				RingHugged(r, spt, off, toKnot, Front(A), Front(B), pits ? wide + pay : 0f, pits ? 0f : t.armpitBend,
+					out Vector2 inA, out Vector2 outA, out Vector2 inB, out Vector2 outB);
+				if (pits)
+				{
+					Grip(r, inA, wide);
+					Grip(r, inB, wide);
+					pitA += inA * 0.5f;
+					pitB += inB * 0.5f;
+					nA += outA * 0.5f;
+					nB += outB * 0.5f;
+				}
+			}
+			else RingAround(r, spt, new Vector2(1f, 0f), 0f, off, Vector2.zero, toKnot);
 			if (t.cinches <= 0) continue;
+			Vector2 run = r.p[1] - r.p[spt - 1];
 			back += r.p[0] * 0.5f;
-			nBack += r.n[0] * 0.5f;
-			Grip(r, r.p[0], r.n[0], wide, 0f);
-			Armpit(r, cA, -1f, ref pitA, ref nA, ref deepA);
-			Armpit(r, cB, 1f, ref pitB, ref nB, ref deepB);
+			nBack += new Vector2(run.y, -run.x);   // the knot sits flat on the rope across her back
+			Grip(r, r.p[0], Wide(t.cinches));
 		}
-		torso.a = 0f;
 
 		Vector3 knot, out3, tangent;
+		float half = (length - pitch) * 0.5f * (1f - cinchSqueeze), bend = rho * Mathf.Lerp(1.5f, 1.75f, loose);
 		if (t.cinches <= 0)
 		{
 			KnotAt(o, tUp, u, v, zMid, out knot, out out3, out tangent);
@@ -1326,41 +1344,55 @@ public class BondRopes : MonoBehaviour
 		else
 		{
 			Coil(L, o, tUp, u, v, z0, pitch, turns, loose, 0, spt, 0f, default, default, 0.02f);
-			float half = (length - pitch) * 0.5f * (1f - cinchSqueeze), bend = rho * Mathf.Lerp(1.5f, 1.75f, loose);
-			Cinch(pitA, nA, deepA);
-			Cinch(pitB, nB, deepB);
-			out3 = Cinch(back, nBack, 0f);
+			out3 = Cinch(back, nBack, 0f, t.cinches);
 			tangent = Vector3.Cross(tUp, out3).normalized;
 			knot = Sag(o + u * back.x + v * back.y + tUp * zMid + out3 * (bend + rho), out3, loose);
-
-			Vector3 Cinch(Vector2 p, Vector2 n, float deep)
-			{
-				n = Unit2(n, toKnot);
-				Vector3 n3 = Unit(u * n.x + v * n.y), mid = o + u * p.x + v * p.y + tUp * zMid;
-				Vector3 side = Vector3.Cross(tUp, n3).normalized;
-				for (int c = 0; c < t.cinches; c++)
-					RoundTurns(L.buf, mid + side * ((c - (t.cinches - 1) * 0.5f) * rho * 2.06f), n3, tUp, half, bend, deep, loose);
-				return n3;
-			}
+		}
+		if (pits)
+		{
+			Cinch(pitA, nA, pay, t.armpitCinches);
+			Cinch(pitB, nB, pay, t.armpitCinches);
 		}
 		KnotLump(L.buf, knot, tUp, tangent, out3, rho, rho * 1.7f);
 		float tail = t.tail + looseTail * loose;
 		Tail(L.buf, knot, tangent, tail, 0.3f, rho);
 		Tail(L.buf, knot, -tangent, tail * 0.8f, 0.2f, rho);
 
-		// Where her chest and an arm part in front, and the turns drawn in there. `side` = -1 for her left.
-		void Armpit(Ring r, Vector2 arm, float side, ref Vector2 at, ref Vector2 n, ref float deep)
+		Vector2 Front(in Limb l) => Unit2(new Vector2(Vector3.Dot(l.front, u), Vector3.Dot(l.front, v)), new Vector2(0f, 1f));
+
+		Vector3 Cinch(Vector2 p, Vector2 n, float deep, int count)
 		{
-			Vector2 pit = new Vector2(t.torsoShift + side * (t.torsoHalfWidth - 0.01f),
-				Mathf.Clamp(arm.y + 0.045f, 0.01f - t.torsoBack, t.torsoFront * 0.5f));
-			Nearest(r, spt, pit, out Vector2 p, out Vector2 np);
-			float room = Mathf.Max(0f, Dot2(p - pit, np));
-			float pull = Mathf.Min(bandPull, room * 0.5f) * tight;
-			Grip(r, p, np, wide, pull);
-			at += (p - np * pull) * 0.5f;
-			n += np * 0.5f;
-			deep += (room - pull + 0.01f) * 0.5f;
+			n = Unit2(n, toKnot);
+			Vector3 n3 = Unit(u * n.x + v * n.y), mid = o + u * p.x + v * p.y + tUp * zMid;
+			Vector3 side = Vector3.Cross(tUp, n3).normalized;
+			for (int c = 0; c < count; c++)
+				RoundTurns(L.buf, mid + side * ((c - (count - 1) * 0.5f) * rho * 2.06f), n3, tUp, half, bend, deep, loose);
+			return n3;
 		}
+	}
+
+	/// <summary>Her torso where a turn of a chest wrap passes, z up from the wrap's own height: its corners as
+	/// modelled (torsoBox) and moved in for rounding (torsoCut).</summary>
+	void CutTorso(Tie t, float z)
+	{
+		Vector2[] c = t.torsoOutline;
+		if (torsoBox.Length != c.Length)
+		{
+			torsoBox = new Vector2[c.Length];
+			torsoCut = new Vector2[c.Length];
+		}
+		float lo = c[0].x, hi = c[0].x;
+		foreach (Vector2 p in c)
+		{
+			lo = Mathf.Min(lo, p.x);
+			hi = Mathf.Max(hi, p.x);
+		}
+		float mid = (lo + hi) * 0.5f, half = Mathf.Max(0.01f, (hi - lo) * 0.5f);
+		z = Mathf.Clamp(z, -0.035f, 0.035f);   // she doesn't go on widening for ever
+		for (int i = 0; i < c.Length; i++)
+			torsoBox[i] = new Vector2(mid + (c[i].x - mid) * (1f + t.torsoGrow.x * z / half),
+				c[i].y + (c[i].y >= 0f ? t.torsoGrow.y : -t.torsoGrow.z) * z);
+		Inset(torsoBox, round, torsoCut);
 	}
 
 	/// <summary>One loop of a cinch around a wrap's turns at `mid`: over the outside of them, and `deep`
@@ -1387,35 +1419,11 @@ public class BondRopes : MonoBehaviour
 		Tube(B, pts, ropeRadius);
 	}
 
-	/// <summary>A cinch holds the turns at `at`: they squeeze together there, drawn in by `pull` along n.</summary>
-	static void Grip(Ring r, Vector2 at, Vector2 n, float wide, float pull)
+	/// <summary>A cinch holds the turns at `at`: they squeeze together there.</summary>
+	static void Grip(Ring r, Vector2 at, float wide)
 	{
 		for (int j = 0; j < r.p.Length; j++)
-		{
-			float g = 1f - Smooth(Mathf.Clamp01(((r.p[j] - at).magnitude - wide) / 0.032f));
-			if (g <= 0f) continue;
-			r.grip[j] = Mathf.Max(r.grip[j], g);
-			r.p[j] -= n * (pull * g);
-		}
-	}
-
-	/// <summary>The point of a ring nearest to `to`, and which way is out there.</summary>
-	static void Nearest(Ring r, int points, Vector2 to, out Vector2 p, out Vector2 n)
-	{
-		float best = float.MaxValue;
-		p = r.p[0];
-		n = r.n[0];
-		for (int j = 0; j < points; j++)
-		{
-			Vector2 d = r.p[j + 1] - r.p[j];
-			float f = Mathf.Clamp01(Dot2(to - r.p[j], d) / Mathf.Max(1e-12f, Dot2(d, d)));
-			Vector2 q = r.p[j] + d * f;
-			float m = Dot2(to - q, to - q);
-			if (m >= best) continue;
-			best = m;
-			p = q;
-			n = Unit2(r.n[j] * (1f - f) + r.n[j + 1] * f, r.n[j]);
-		}
+			r.grip[j] = Mathf.Max(r.grip[j], 1f - Smooth(Mathf.Clamp01(((r.p[j] - at).magnitude - wide) / 0.032f)));
 	}
 
 	// ---------------------------------------------------------------------------------------
@@ -1489,16 +1497,13 @@ public class BondRopes : MonoBehaviour
 		return Dot2(s.c, n) + h;
 	}
 
-	/// <summary>The same for a rope pulled tight around the two limbs cut, and her torso if it's in there.</summary>
+	/// <summary>The same for a rope pulled tight around the two limbs cut.</summary>
 	float Around(Vector2 n, out Vector2 point)
 	{
 		float best = SupportPoly(cutA, n, out point), h = SupportPoly(cutB, n, out Vector2 p);
 		if (h > best) { best = h; point = p; }
 		best += round;
 		point += n * round;
-		if (torso.a <= 0f) return best;
-		h = Support(torso, n, out p);
-		if (h > best) { best = h; point = p; }
 		return best;
 	}
 
@@ -1619,6 +1624,124 @@ public class BondRopes : MonoBehaviour
 			}
 		}
 	}
+
+	/// <summary>One turn around her chest and both arms, hugging both: her chest from one armpit round to the other,
+	/// then her arms and across her back. In the crease at each armpit it's either held flat, `wide` either way,
+	/// or bends in and out again round a radius of `bend`. Returns where that is, and which way is out of the
+	/// crease. `frontA`, `frontB` = the way her arms' own fronts face.</summary>
+	void RingHugged(Ring r, int points, float off, Vector2 from, Vector2 frontA, Vector2 frontB, float wide, float bend,
+		out Vector2 pitA, out Vector2 nA, out Vector2 pitB, out Vector2 nB)
+	{
+		const int Pit = 6, Chest = 34, Arms = Normals - Chest - 2 * Pit;
+		const float Pi = Mathf.PI;
+		float skin = round + off;
+		pitA = Crease(cutA, -1f, frontA, skin + bend, wide, out nA, out Vector2 toA);
+		pitB = Crease(cutB, 1f, frontB, skin + bend, wide, out nB, out Vector2 toB);
+
+		// Which way is out where it leaves her chest and her arms for the crease (radians, 0 = her right, pi = her left).
+		float chestA = Leaves(torsoCut, pitA - toA, Pi, 1f), armA = Leaves(cutA, pitA + toA, Pi * 0.5f, -1f);
+		float chestB = Leaves(torsoCut, pitB - toB, 0f, -1f), armB = Leaves(cutB, pitB + toB, Pi * 2.5f, 1f);
+		int k = 0;
+		Hug(Chest, chestB, chestA, true);     // her chest, from her right armpit round the front to her left
+		Dip(pitA, nA, toA, chestA, armA);
+		Hug(Arms, armA, armB, false);         // her left arm, her back, her right arm
+		Dip(pitB, nB, toB * -1f, armB, chestB + Pi * 2f);
+		Resample(r, points, Vector2.zero, from);
+
+		float Leaves(Vector2[] part, Vector2 to, float near, float way) => bend > 0f
+			? Facing(part, to, near) - 0.01f * way   // 0.01 back: on a flat side, that's the corner it comes from
+			: LetsGo(part, to, skin, near, way);
+
+		void Hug(int count, float t0, float t1, bool chest)
+		{
+			for (int i = 0; i < count; i++)
+			{
+				float t = Mathf.Lerp(t0, t1, i / (count - 1f)), corner;
+				Vector2 n = new Vector2(Mathf.Cos(t), Mathf.Sin(t));
+				float h = SupportPoly(chest ? torsoCut : cutA, n, out Vector2 p);
+				if (chest) corner = SupportPoly(torsoBox, n, out _);
+				else
+				{
+					// Behind her, whichever arm is further back. At her sides, the arm on that side.
+					float hB = SupportPoly(cutB, n, out Vector2 q);
+					bool isB = t > Pi * 1.85f || (t > Pi * 1.15f && hB > h);
+					if (isB) { h = hB; p = q; }
+					corner = SupportPoly(isB ? boxB : boxA, n, out _);
+				}
+				rawP[k] = p + n * (skin + Mathf.Max(0f, corner - cornerPress - h - round));
+				rawN[k++] = n;
+			}
+		}
+
+		void Dip(Vector2 pit, Vector2 n, Vector2 to, float t0, float t1)
+		{
+			for (int i = 0; i < Pit; i++)
+			{
+				float t = Mathf.Lerp(t0, t1, (i + 0.5f) / Pit);
+				if (bend > 0f) n = new Vector2(Mathf.Cos(t), Mathf.Sin(t));
+				rawP[k] = bend > 0f ? pit - n * bend : pit + to * (2f * i / (Pit - 1f) - 1f);
+				rawN[k++] = n;
+			}
+		}
+	}
+
+	/// <summary>The crease between her chest and one arm (`side` = -1 for her left): the deepest that something flat,
+	/// `wide` either way, goes in before it touches both, `skin` out from their corners. n = which way is out of
+	/// it, `to` = from its middle to its end at her arm.</summary>
+	Vector2 Crease(Vector2[] arm, float side, Vector2 armFront, float skin, float wide, out Vector2 n, out Vector2 to)
+	{
+		n = Unit2(new Vector2(side, 0f) + armFront, new Vector2(0f, 1f));
+		Vector2 along = new Vector2(n.y, -n.x) * side;
+		to = along * wide;
+		// Somewhere from the middle of her chest (lo) to the middle of her arm (hi) it touches both at once.
+		float lo = 0f, hi = 0f, over = 1f, under = -1f, x, chestAt, armAt;
+		foreach (Vector2 p in torsoCut) lo += Dot2(p, along) / torsoCut.Length;
+		foreach (Vector2 p in arm) hi += Dot2(p, along) / arm.Length;
+		for (int i = 0; ; i++)
+		{
+			x = i < 8 ? (lo + hi) * 0.5f : Mathf.Lerp(lo, hi, over / (over - under));
+			chestAt = HeightAt(torsoCut, along, n, x - wide, skin);
+			armAt = HeightAt(arm, along, n, x + wide, skin);
+			if (i == 8) break;
+			if (chestAt > armAt) { lo = x; over = chestAt - armAt; }
+			else { hi = x; under = chestAt - armAt; }
+		}
+		return along * x + n * (Mathf.Max(chestAt, armAt) + 0.0001f);
+	}
+
+	/// <summary>Where a rope hugging part of her, `skin` out from its corners, lets go of it to run straight to
+	/// `to`: which way is out there (radians), near `near`. `way` = 1 if it goes round anticlockwise seen from
+	/// above to get there, -1 if clockwise.</summary>
+	static float LetsGo(Vector2[] part, Vector2 to, float skin, float near, float way)
+	{
+		float best = float.MinValue;
+		foreach (Vector2 c in part)
+		{
+			Vector2 d = to - c;
+			float a = Mathf.Atan2(d.y, d.x) - way * Mathf.Acos(Mathf.Clamp01(skin / Mathf.Max(1e-5f, d.magnitude)));
+			best = Mathf.Max(best, Near(a, near) * way);
+		}
+		return near + best * way;
+	}
+
+	/// <summary>Which way `to` is from the nearest place on part of her (radians), near `near`.</summary>
+	static float Facing(Vector2[] part, Vector2 to, float near)
+	{
+		float best = float.MaxValue;
+		Vector2 d = Vector2.zero;
+		for (int i = 0; i < part.Length; i++)
+		{
+			Vector2 a = to - part[i], e = part[(i + 1) % part.Length] - part[i];
+			Vector2 q = a - e * Mathf.Clamp01(Dot2(a, e) / Mathf.Max(1e-12f, Dot2(e, e)));
+			if (Dot2(q, q) >= best) continue;
+			best = Dot2(q, q);
+			d = q;
+		}
+		return near + Near(Mathf.Atan2(d.y, d.x), near);
+	}
+
+	/// <summary>From angle `near` to angle a the short way round (radians).</summary>
+	static float Near(float a, float near) => Mathf.Repeat(a - near + Mathf.PI, Mathf.PI * 2f) - Mathf.PI;
 
 	/// <summary>How far past straight ahead (radians, toward the other limb) a limb's outline still holds a rope
 	/// that runs from it to `point`.</summary>
