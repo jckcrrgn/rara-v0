@@ -34,6 +34,11 @@ using UnityEngine;
 /// turn follows a rounded version of what it goes around, her corners pressing a little way into
 /// the rope, so she reads as rounder than her mesh is.
 ///
+/// Legs (Jack, Dec 27, second look): no open air between the rope and her legs, and tight cinches.
+/// The turns hug each leg nearly all the way round, then dive into the gap between them, where the
+/// cinch pulls them in (cinchPull) and squeezes them together (cinchSqueeze). Fitted to her legs as
+/// cassie_legs_nose.py rounds them, four sides to eight: on the old boxy legs the corners would show.
+///
 /// Which way each part of her faces comes from the avatar's rest pose (PartFrame), not from where
 /// her knees point: her legs swing about 23 degrees off her chest in the chair, and her head turns
 /// up to 45 more. So knots stay put when she tips over, and the gag turns with her head.
@@ -205,7 +210,7 @@ public class BondRopes : MonoBehaviour
 	[Tooltip("How far a cinch pulls the turns in between the two limbs (m). They stop where they touch her.")]
 	public float cinchPull = 0.03f;
 	[Tooltip("How much a cinch squeezes the turns together where it crosses them: 0 = not at all, 0.3 = by a third.")]
-	[Range(0f, 0.6f)] public float cinchSqueeze = 0.25f;
+	[Range(0f, 0.6f)] public float cinchSqueeze = 0.42f;
 
 	[Header("Neat to loose (her progress since he last tied it, 0 to 1)")]
 	[Tooltip("How that progress maps to looseness. Under 1 shows early work sooner.")]
@@ -285,7 +290,7 @@ public class BondRopes : MonoBehaviour
 
 	/// Bump this whenever the defaults above change, once Jack's own saved numbers are folded in. A
 	/// scene saved with an older set keeps its old numbers otherwise, and the new ones never show.
-	const int Tuning = 3;
+	const int Tuning = 4;
 	[SerializeField, HideInInspector] private int tuning;   // 0 in a scene saved before this existed
 
 	void OnValidate() => Retune();
@@ -295,7 +300,7 @@ public class BondRopes : MonoBehaviour
 		if (tuning == Tuning) return;
 		tuning = Tuning;
 		ropeTies = DefaultTies();
-		limbRound = 0.024f; cornerPress = 0.007f; torsoRoundness = 3f; cinchPull = 0.03f; cinchSqueeze = 0.25f;
+		limbRound = 0.024f; cornerPress = 0.007f; torsoRoundness = 3f; cinchPull = 0.03f; cinchSqueeze = 0.42f;
 		spanClearance = 0.09f;
 		gagWidth = 0.037f; gagPinch = 0.01f; gagThickness = 0.008f; gagMouthHalfWidth = 0.017f;
 		gagFlare = 0.024f; gagBite = 0.008f; gagHeight = 0.029f; gagRise = 0.022f; gagFolds = 0.0012f;
@@ -741,8 +746,9 @@ public class BondRopes : MonoBehaviour
 					if (i + 1 < n) w += Vector3.Cross(d.from[at + i] - c, d.from[at + i + 1] - c);
 					far = Mathf.Max(far, (d.from[at + i] - c).sqrMagnitude);
 				}
-				// A circle scores 2 pi here, a straight piece 0.
-				if (far > 1e-10f && w.magnitude / far > 1.5f)
+				// A circle scores 2 pi here, a straight piece 0. A cinch pulled tight is long and thin.
+				bool closed = (d.from[at] - d.from[at + n - 1]).sqrMagnitude < 1e-6f;
+				if (far > 1e-10f && w.magnitude / far > (closed ? 0.1f : 1.5f))
 				{
 					Vector3 axis = w.normalized;
 					if (axis.y < 0f) axis = -axis;
@@ -1042,7 +1048,7 @@ public class BondRopes : MonoBehaviour
 			tangent = Vector3.Cross(axis, out3);
 			float grip = 1f - cinchSqueeze * (1f - loose);
 			float hNear = length * 0.5f * grip, hFar = (length - pitch) * 0.5f * grip;   // to the outer turns there
-			float bend = rho * 1.85f + looseGap * 0.6f * loose;   // biting into them a little
+			float bend = rho * Mathf.Lerp(1.5f, 2f, loose) + looseGap * 0.6f * loose;   // tight, it bites into them
 			Vector3 mid = m + u * middle.x + v * middle.y + axis * zMid, side = u * across.x + v * across.y;
 			for (int c = 0; c < t.cinches; c++)
 			{
@@ -1062,11 +1068,20 @@ public class BondRopes : MonoBehaviour
 						Vector3 o = a0 * Mathf.Cos(ang) + a1 * Mathf.Sin(ang);
 						pts.Add(Sag(corner + o * bend, o, loose));
 					}
+					if (q == 1 || q == 3) continue;
+					// From here it runs between her legs to the other side. Tight, it dives in behind the turns.
+					Vector3 start = pts[pts.Count - 1];
+					Vector3 other = c3 + out3 * (isNear ? -far : near) + a1 * ((isNear ? hFar : hNear) + bend);
+					for (int i = 1; i < 8; i++)
+					{
+						float f = i / 8f, edge = Mathf.Abs(2f * f - 1f);
+						pts.Add(Vector3.Lerp(start, other, f) - a1 * ((hFar + bend * 0.8f) * (1f - loose) * (1f - edge * edge * edge)));
+					}
 				}
 				pts.Add(pts[0]);
 				Tube(L.buf, pts, rho);
 			}
-			knot = Sag(mid + out3 * (near + bend + rho * 1.6f), out3, loose);
+			knot = Sag(mid + out3 * (near + bend + rho), out3, loose);
 		}
 
 		// 3. The knot and its two tails: hanging from it, or lying along her thighs either side of it.
@@ -1425,7 +1440,7 @@ public class BondRopes : MonoBehaviour
 		Hug(cutB, across, yF, yB, true);
 		Resample(r, points, centre, from);
 		for (int j = 0; j <= points; j++)
-			r.grip[j] = 1f - Smooth(Mathf.Clamp01((Mathf.Abs(Dot2(r.p[j], across) - x0) - wide) / 0.025f));
+			r.grip[j] = 1f - Smooth(Mathf.Clamp01((Mathf.Abs(Dot2(r.p[j], across) - x0) - wide) / 0.032f));
 
 		// How far out along n the rope sits at the cinch: pulled in from the straight line across, but not into her.
 		float Dip(Vector2 n)
