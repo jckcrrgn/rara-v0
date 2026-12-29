@@ -47,7 +47,7 @@ Rules from the page copy: lead with competence, not peril. She's been in worse.
 
 **Bottle win** — after the strike lands (`SliceCoordinator.victoryMutterLine`)
 - I've had worse. He hasn't.
-- → keep
+- → I've had worse. How about you? (Dec 28: she says it to him, on the floor)
 
 ---
 

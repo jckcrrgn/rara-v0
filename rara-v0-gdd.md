@@ -466,27 +466,38 @@ hanging loose round her neck.
 - Her hand comes up and her head tips to meet it. She hooks the cloth at the corner of her mouth.
 - Down past her chin. She lets go, tosses her head the other way, and the hand carries on out to her
   side and turns palm up.
-- She faces the camera and says it. The hand drops while she's talking.
+- She looks at who she's talking to and says it. The hand stays up until her last sentence is out.
 - It's her left hand: the bottle's in her right. Lying on her left side, she uses the right. On the
   floor her elbow rests on it instead of going through it.
 - The cloth is the gag she was wearing, the same length all the way. It hangs under her collar with
   the crease where she bit it, a bit fuller and with a dark edge so it shows in the light through the
   blinds. Knot at her nape.
 
+**Who she's talking to (Rara Day 265).** Jack: "It feels like she's talking to the camera, which I'm not
+sure about. In the event that she performs the strike, I want her to address HIM." She never looks at
+the camera now.
+- **After the strike:** the guard, on the floor. "I've had worse. How about you?" The coordinator hands
+  her his middle (`GuardController.Middle`), so it works wherever he fell. When he's behind her (he
+  usually is) her chest goes round 22 degrees and her head 55, and she says it over her shoulder. Any
+  further and the player sees the back of her head.
+- **Slipped out:** "Pathetic ropework." to the rope at her feet, "Not exactly a Boy Scout, is he?" to the
+  door he's behind. Claude's pick; Jack hasn't seen it yet.
+- Her head nods with her words. She has no mouth under the gag, modelled or painted, and nothing is
+  drawn there any more (the Day 263 stand-in smirk is gone).
+
 **While an ending plays, the ropes and the chair don't answer** (`BondStruggle.Ending`). Untying her
 ankles after the strike used to start the slipped-out ending on top of the strike's, with the wrong
 end card.
 
-**Stand-ins:** she has no mouth under the gag, modelled or painted. `CassieMouth` inks a smirk that
-opens with her words until her face gets one (untick Draw on `CassieGagDriver`).
-
 **Code:** `CassieGagDriver` (her head, arm and timing), `BondRopes.GagDown` (the cloth). Dev key F4 takes
-every rope off, to see it without playing up to it.
+every rope off, to see the slipped-out one without playing up to it.
 
 **Open:**
-- [ ] Jack's eye on the timing and the pose.
+- [x] Jack's eye on the timing and the pose: "I like the flourish; it gives her a lot of character."
+- [ ] Jack's eye on where she looks, both endings.
 - [ ] A cloth sound (SFX pass).
 - [ ] Her ponytail is stiff: it has no bone. One bone and it swings on the toss.
+- [ ] A ragdoll for the guard, with a guard model that looks less like a fridge (backlog, after Jan 30).
 
 ### Struggle on demand (Rara Day 211)
 

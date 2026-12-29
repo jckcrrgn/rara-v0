@@ -1977,9 +1977,6 @@ public class BondRopes : MonoBehaviour
 	}
 	float gagEdge = -1f;   // the line round it when she's gagged: the rope's
 
-	/// <summary>What the gag is made of. Null before Start.</summary>
-	public Material GagCloth => gagMaterial;
-
 	/// <summary>Day 263: the gag at her mouth as it is now, `side` metres round from the middle (+ = to her
 	/// left): where it is, the way it faces, and up across the cloth. Her fingers hook it there. Good any
 	/// time after CassieRig has posed her.</summary>

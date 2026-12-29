@@ -15,13 +15,16 @@ using UnityEngine;
 ///   pull    down past her chin, which lifts over it
 ///   flick   she lets go, and the hand carries on out to her left and turns palm up while her head
 ///           tosses the other way, chin up. The hair flip
-///   hold    she keeps it there, turns to the camera and starts talking
+///   hold    she keeps it there, looks at who she's talking to and starts talking
 ///   lower   the hand goes back where it was
 ///
 /// BondRopes draws the cloth. This tells it how far down the cloth is (GagDown) and puts her fingers
-/// on it (GagFront), so the two can't come apart. Both endings wait on BeforeHerLine: SliceCoordinator after
-/// the strike, BondStruggle when she's slipped every rope. No gag in the scene, or this switched off: they
-/// go straight to the line, as before.
+/// on it (GagFront), so the two can't come apart. Both endings wait on BeforeHerLine and say who she's
+/// talking to: SliceCoordinator after the strike (him, on the floor), BondStruggle when she's slipped every
+/// rope. No gag in the scene, or this switched off: they go straight to the line, as before.
+///
+/// Day 265, Jack: "it also feels like she's talking to the camera, which I'm not sure about... I want her to
+/// address HIM." So she never looks at the camera. Her head goes to a place in the room.
 ///
 /// Every angle and place here is on her body: x to her right, y up, z in front of her.
 /// </summary>
@@ -43,7 +46,7 @@ public class CassieGagDriver : CassieRigLayer
 	[Tooltip("She lets go and the hand carries on out: the flourish.")]
 	[SerializeField] private float flick = 0.34f;
 	[Tooltip("She keeps it there while she starts talking.")]
-	[SerializeField] private float hold = 0.9f;
+	[SerializeField] private float hold = 1.5f;
 	[Tooltip("The hand goes back where it was.")]
 	[SerializeField] private float lower = 0.8f;
 	[Tooltip("Her line starts this long after she lets go of the gag.")]
@@ -68,15 +71,23 @@ public class CassieGagDriver : CassieRigLayer
 	[SerializeField] private Vector3 over = new Vector3(-12f, -4f, 5f);
 	[Tooltip("The toss.")]
 	[SerializeField] private Vector3 toss = new Vector3(-22f, 26f, -14f);
-	[Tooltip("How she holds it to say her line, on top of facing the camera.")]
+	[Tooltip("How she holds it to say her line, on top of looking at them.")]
 	[SerializeField] private Vector3 talk = new Vector3(-10f, 0f, 9f);
-	[Tooltip("She turns her head to the camera to say it, as far as this (deg).")]
-	[Range(0f, 70f)] [SerializeField] private float faceCamera = 50f;
+	[Tooltip("What her last sentence adds to that.")]
+	[SerializeField] private Vector3 last = new Vector3(4f, 0f, -17f);
+	[Tooltip("How far she nods with her words (deg).")]
+	[Range(0f, 6f)] [SerializeField] private float nod = 2.5f;
 	[Tooltip("How far she sits up out of her slouch (deg).")]
 	[Range(0f, 20f)] [SerializeField] private float sitUp = 7f;
 
-	[Header("Her mouth: a stand-in until her face has one")]
-	[SerializeField] private CassieMouth mouth = new CassieMouth();
+	[Header("Who she says it to")]
+	[Tooltip("How far round her head goes from her chest to look at them (deg). Past about 55 the player sees the " +
+		"back of her head: if he's behind her, she says it over her shoulder.")]
+	[Range(0f, 90f)] [SerializeField] private float turnHead = 55f;
+	[Tooltip("How far her chest goes round with it when they're off to her side (deg).")]
+	[Range(0f, 40f)] [SerializeField] private float turnBody = 22f;
+	[Tooltip("How far down she bends her head to look at something on the floor (deg).")]
+	[Range(0f, 70f)] [SerializeField] private float lookDown = 38f;
 
 	const float NeckShare = 0.4f;
 	/// In her left hand's own space her fingers run along +y and her palm faces -x (her right hand's faces +x).
@@ -87,8 +98,11 @@ public class CassieGagDriver : CassieRigLayer
 
 	static CassieGagDriver _her;
 	private float _t = -1f;          // seconds since her hand started up. Under 0 = still gagged
-	private float _cam;              // eased turn to the camera (deg)
-	private float _camVel;
+	private System.Func<Vector3> _at, _then;   // who or what she's talking to, and where she looks for her last sentence
+	private Vector3 _look, _lookVel;           // which way that is from her chest, eased (deg: x = down, y = to her right, z = her last sentence, 0 to 1)
+	private float _turn, _turnVel;             // her chest going round with it
+	private float _jaw;                        // how open her mouth would be, 0 to 1
+	private bool _ending;                      // she's got to her last sentence
 
 	/// <summary>One of her arms, as the avatar has it standing with her arms out. Turned from there, it never
 	/// twists oddly.</summary>
@@ -115,11 +129,15 @@ public class CassieGagDriver : CassieRigLayer
 	private float Done => LetGo + flick + hold + lower;
 
 	/// <summary>The endings wait on this before her line. It ends at once if she has no gag to pull down,
-	/// or already has.</summary>
-	public static IEnumerator BeforeHerLine()
+	/// or already has. `at` is who or what she says it to, `then` where she looks for her last sentence
+	/// (empty = the same place).</summary>
+	public static IEnumerator BeforeHerLine(System.Func<Vector3> at, System.Func<Vector3> then = null)
 	{
 		CassieGagDriver her = _her;
-		if (her == null || !her.isActiveAndEnabled || !her.Begin()) yield break;
+		if (her == null || !her.isActiveAndEnabled) yield break;
+		her._at = at;
+		her._then = then;
+		if (!her.Begin()) yield break;
 		float giveUp = Time.time + her.LetGo + her.lineAfter + 2f;
 		while (her != null && her.isActiveAndEnabled && her._t < her.LetGo + her.lineAfter && Time.time < giveUp)
 			yield return null;
@@ -135,7 +153,9 @@ public class CassieGagDriver : CassieRigLayer
 		_side = _arm == _left ? 1f : -1f;
 		_floor = ropes.FloorUnder(_chest.position);
 		_t = 0f;
-		_cam = _camVel = 0f;
+		_look = _lookVel = Vector3.zero;
+		_turn = _turnVel = _jaw = 0f;
+		_ending = false;
 		_pick = true;
 		_letGoSpeed = Vector3.zero;
 		ropes.GagDown = Down;
@@ -147,7 +167,6 @@ public class CassieGagDriver : CassieRigLayer
 	{
 		_t = -1f;
 		if (ropes != null) ropes.GagDown = null;
-		mouth.Hide();
 		Begin();
 	}
 
@@ -186,10 +205,7 @@ public class CassieGagDriver : CassieRigLayer
 		if (_her == this) _her = null;
 		if (_t >= 0f) _t = Mathf.Max(_t, Done);   // the gag doesn't stop halfway down
 		if (torso != null) torso.Composed = 0f;
-		mouth.Hide();
 	}
-
-	private void OnDestroy() => mouth.Clear();
 
 	private bool FindArms()
 	{
@@ -262,37 +278,92 @@ public class CassieGagDriver : CassieRigLayer
 		Vector3 head = Track(t, 0f, Vector3.zero, reach, meet, LetGo - 0.06f, over, tossed, toss, settled, talk);
 		head.y *= _side;
 		head.z *= _side;
-		float turn = Ease((t - tossed + 0.1f) / 0.5f);
-		_cam = Mathf.SmoothDamp(_cam, CameraSide() * turn, ref _camVel, 0.12f, Mathf.Infinity, dt);
-		head.y += _cam;
-		head.x -= 2.5f * mouth.Jaw;   // it works with her words
 		AddLocalEuler(HumanBodyBones.Neck, head.x * NeckShare, head.y * NeckShare, head.z * NeckShare);
 		AddLocalEuler(HumanBodyBones.Head, head.x * (1f - NeckShare), head.y * (1f - NeckShare), head.z * (1f - NeckShare));
 
 		Vector3 back = Track(t, 0f, Vector3.zero, reach, new Vector3(-0.3f * sitUp, -2f, 1.5f), LetGo - 0.06f, new Vector3(-0.6f * sitUp, -3f, 1f),
 			tossed, new Vector3(-1.2f * sitUp, 7f, -3f), settled, new Vector3(-sitUp, 2f, -1f));
-		AddLocalEuler(HumanBodyBones.Spine, back.x, back.y * _side, back.z * _side);
+		Words(dt);
+		float round = _at != null && t > LetGo ? Toward(animator.transform.rotation).y * 0.4f : 0f;
+		_turn = Mathf.SmoothDamp(_turn, Mathf.Clamp(round, -turnBody, turnBody), ref _turnVel, 0.18f, Mathf.Infinity, dt);
+		AddLocalEuler(HumanBodyBones.Spine, back.x, back.y * _side + _turn, back.z * _side);
 	}
 
-	/// <summary>How far round her chest the camera is, + = to her right (deg), no further than she can turn.</summary>
-	private float CameraSide()
+	// ---- Who she's talking to -------------------------------------------------------------
+
+	/// <summary>Which way they are from her, in this frame (deg: x = down, y = to her right).</summary>
+	private Vector2 Toward(Quaternion frame)
 	{
-		Camera cam = Camera.main;
-		if (cam == null || _chest == null || !ropes.PartFrame(_chest, out Quaternion chest)) return 0f;
-		Vector3 to = cam.orthographic ? -cam.transform.forward : cam.transform.position - _chest.position;
-		to = Quaternion.Inverse(chest) * to;
-		to.y = 0f;
-		if (to.sqrMagnitude < 1e-6f) return 0f;
-		return Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -faceCamera, faceCamera);
+		Vector3 to = Quaternion.Inverse(frame) * ((_look.z > 0.5f && _then != null ? _then() : _at()) - _chest.position - frame * Vector3.up * 0.3f);
+		float flat = Mathf.Sqrt(to.x * to.x + to.z * to.z);
+		return flat + Mathf.Abs(to.y) < 1e-4f ? Vector2.zero
+			: new Vector2(Mathf.Atan2(-to.y, flat), Mathf.Atan2(to.x, to.z)) * Mathf.Rad2Deg;
+	}
+
+	/// <summary>Turns her face to them, as far as her neck goes. On top of the pose, so it's where they are
+	/// whatever the rest of her is doing.</summary>
+	private void Look(Quaternion chest, float dt)
+	{
+		float w = Ease((_t - LetGo - 0.08f) / 0.5f);
+		Transform head = animator.GetBoneTransform(HumanBodyBones.Head), neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+		if (w <= 0f || _at == null || head == null || neck == null || !ropes.PartFrame(head, out Quaternion face)) return;
+		Vector2 to = Toward(chest);
+		var aim = new Vector2(Mathf.Clamp(to.x, -20f, lookDown), Mathf.Clamp(to.y, -turnHead, turnHead));
+		if (_look.x == 0f && _look.y == 0f) { _look.x = aim.x; _look.y = aim.y; }
+		_look.x = Mathf.SmoothDamp(_look.x, aim.x, ref _lookVel.x, 0.14f, Mathf.Infinity, dt);
+		_look.y = Mathf.SmoothDamp(_look.y, aim.y, ref _lookVel.y, 0.14f, Mathf.Infinity, dt);
+		Vector3 how = talk + last * _look.z;
+		Quaternion goal = Quaternion.Slerp(face, chest * Quaternion.Euler(0f, _look.y + how.y * _side, 0f)
+			* Quaternion.Euler(_look.x + how.x - nod * _jaw, 0f, how.z * _side), w);
+		neck.rotation = Quaternion.Slerp(Quaternion.identity, goal * Quaternion.Inverse(face), NeckShare) * neck.rotation;
+		ropes.PartFrame(head, out face);
+		head.rotation = goal * Quaternion.Inverse(face) * head.rotation;
+	}
+
+	/// <summary>Her head works with her words, and changes for her last sentence.</summary>
+	private void Words(float dt)
+	{
+		float open = 0f;
+		if (MutterSystem.Instance != null && MutterSystem.Instance.Saying(MutterSystem.Speaker.Cassie, out string line, out float through)
+			&& !string.IsNullOrEmpty(line))
+		{
+			int at = Mathf.Clamp(Mathf.FloorToInt(through * line.Length), 0, line.Length - 1);
+			open = Shape(line[at]);
+			_ending = at >= LastSentence(line);
+		}
+		_jaw = Mathf.Lerp(_jaw, open, 1f - Mathf.Exp(-dt / 0.035f));
+		_look.z = Mathf.SmoothDamp(_look.z, _ending ? 1f : 0f, ref _lookVel.z, 0.12f, Mathf.Infinity, dt);
+	}
+
+	/// <summary>Where the last sentence of a line starts. Past the end of it if there's only the one.</summary>
+	private static int LastSentence(string line)
+	{
+		for (int i = line.Length - 3; i > 0; i--)
+			if ((line[i] == '.' || line[i] == '?' || line[i] == '!') && line[i + 1] == ' ') return i + 2;
+		return int.MaxValue;
+	}
+
+	/// <summary>How far a letter opens her mouth. Lips meet on m, b and p.</summary>
+	private static float Shape(char c)
+	{
+		switch (char.ToLowerInvariant(c))
+		{
+			case 'a': case 'o': return 1f;
+			case 'e': case 'i': case 'u': case 'y': return 0.7f;
+			case 'm': case 'b': case 'p': case '.': case ',': case '!': case '?': return 0f;
+			case 'f': case 'v': case 'w': return 0.15f;
+			case ' ': return 0.2f;
+			default: return 0.4f;
+		}
 	}
 
 	// ---- Her hand -----------------------------------------------------------------------
 
 	public override void PostApply(float dt)
 	{
-		if (_t < 0f) return;
-		DrawMouth(dt);
-		if (_t >= Done || _arm == null || !ropes.PartFrame(_chest, out Quaternion chest)) return;
+		if (_t < 0f || !ropes.PartFrame(_chest, out Quaternion chest)) return;
+		Look(chest, dt);
+		if (_t >= Done || _arm == null) return;
 		if (!ropes.GagFront(hookSide * _side, out Vector3 front, out _, out _)) return;
 		Quaternion toChest = Quaternion.Inverse(chest);
 		front = toChest * (front - _chest.position);
@@ -437,19 +508,6 @@ public class CassieGagDriver : CassieRigLayer
 	/// <summary>The hand she's using with its fingers this way and its palm that way.</summary>
 	private Quaternion Turned(Vector3 fingers, Vector3 palm) =>
 		Quaternion.LookRotation(Vector3.Cross(fingers, palm) * _side, fingers);
-
-	// ---- Her mouth ----------------------------------------------------------------------
-
-	private void DrawMouth(float dt)
-	{
-		Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
-		if (Down(0f) < 0.12f || head == null || !ropes.PartFrame(head, out Quaternion frame)) { mouth.Hide(); return; }
-		string line = null;
-		float through = 0f;
-		if (MutterSystem.Instance != null && !MutterSystem.Instance.Saying(MutterSystem.Speaker.Cassie, out line, out through))
-			line = null;
-		mouth.Show(head.position, frame, ropes.GagCloth, line, through, dt);
-	}
 
 	// ---- Shapes -------------------------------------------------------------------------
 

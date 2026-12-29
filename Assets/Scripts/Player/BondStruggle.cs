@@ -1664,7 +1664,14 @@ public class BondStruggle : MonoBehaviour
 		if (GuardController.Instance != null) GuardController.Instance.StandDown();
 		BringHandsOut();   // Day 263: nothing to hide them for now, and she needs one
 		yield return new WaitForSeconds(0.6f);
-		yield return CassieGagDriver.BeforeHerLine();   // Day 263: she pulls her gag down first
+		// Day 263: she pulls her gag down first. Day 265: she says it to the rope at her feet, then to the
+		// door he went out by.
+		int feet = System.Array.FindIndex(bonds, b => (b.limb & BoundLimbs.Ankles) != 0);
+		GuardController him = GuardController.Instance;
+		System.Func<Vector3> door = null;
+		if (him != null) door = () => him.Doorway;
+		yield return CassieGagDriver.BeforeHerLine(
+			() => TryAnchorWorld(feet, out Vector3 rope) ? rope : transform.position, door);
 
 		if (MutterSystem.Instance != null && !string.IsNullOrEmpty(slippedOutLine))
 		{

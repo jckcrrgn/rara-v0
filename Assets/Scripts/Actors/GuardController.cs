@@ -688,6 +688,19 @@ public class GuardController : MonoBehaviour
 	public float CheckEvidenceNow => Mathf.Max(0.05f, checkEvidence - warinessEvidenceStep * wariness);
 	/// <summary>Last thing he did in response to noise. HUD reads it.</summary>
 	public string ListenStatus => listenStatus;
+	/// <summary>Day 265: the middle of him, on his feet or on the floor. She talks to it after the strike.</summary>
+	public Vector3 Middle
+	{
+		get
+		{
+			GameObject model = leanModel != null && leanModel.activeInHierarchy ? leanModel : standingModel;
+			Renderer drawn = model != null ? model.GetComponentInChildren<Renderer>() : null;
+			if (drawn != null) return drawn.bounds.center;
+			return (guardBody != null ? guardBody.position : transform.position) + Vector3.up;
+		}
+	}
+	/// <summary>Day 265: the door he went out by, at head height.</summary>
+	public Vector3 Doorway => (doorAnchor != null ? doorAnchor.position : transform.position) + Vector3.up * 1.6f;
 
 	// -------------------------------------------------------------------------
 	// Unity Lifecycle

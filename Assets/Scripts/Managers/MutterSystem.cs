@@ -468,8 +468,8 @@ public class MutterSystem : MonoBehaviour
 	private Speaker activeSpeaker;
 
 	/// <summary>
-	/// Day 263: what `who` is saying right now and how far through it they are, 0 to 1, for a mouth that
-	/// moves with the words (CassieMouth). Paced by how long it takes to say, not how long it stays up.
+	/// Day 263: what `who` is saying right now and how far through it they are, 0 to 1, so their head can
+	/// move with the words (CassieGagDriver). Paced by how long it takes to say, not how long it stays up.
 	/// False when they're not talking. Ambient lines don't count.
 	/// </summary>
 	public bool Saying(Speaker who, out string line, out float through)

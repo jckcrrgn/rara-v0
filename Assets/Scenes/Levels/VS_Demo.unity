@@ -2369,7 +2369,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerController: {fileID: 1333935372}
   beatPause: 1.5
-  victoryMutterLine: I've had worse. He hasn't.
+  victoryMutterLine: I've had worse. How about you?
   verboseLogging: 1
 --- !u!4 &677440321
 Transform:
