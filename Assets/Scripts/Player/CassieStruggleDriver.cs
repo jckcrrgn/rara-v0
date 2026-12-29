@@ -86,6 +86,7 @@ using UnityEngine;
 /// the end of each swing the rope stops her and she strains on, gaining a little. Which limb she's
 /// working decides how her body moves; it grows as that bond comes loose. The arms and legs layers
 /// read Swing / Working / Effort from here so the whole of her moves on one clock.
+/// Day 265: the beat moved from the middle of the swing to the end of it (SwayShape.RopeCatches). See Caught.
 /// Her ribcage bone isn't mapped on her avatar, so CassieRig can't drive it: this layer turns it
 /// itself, in PostApply, before the arms are solved. That's what bends her in the middle.
 /// </summary>
@@ -152,14 +153,15 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Range(0f, 1f)]
 	[SerializeField] private float idleIntensity = 0.4f;
 
-	public enum SwayShape { CosineHold, YankOnBeat, Wriggle }
+	public enum SwayShape { CosineHold, YankOnBeat, Wriggle, RopeCatches }
 
 	[Tooltip("CosineHold = the Day 202 sway: extreme on the beat, but it ARRIVES there at " +
 		"zero speed and the fastest motion is the snap through neutral on the half-beat — " +
 		"the eye locks onto the snap (Day 203 playtest). YankOnBeat = lingers at neutral, " +
 		"accelerates into a sharp peak exactly on the beat and recoils. The reversal is the " +
 		"event, and it's on the pulse. Wriggle (Day 263) = a slow swing that crosses the middle on the " +
-		"beat, with its own settings below.")]
+		"beat, with its own settings below. RopeCatches (Day 265) = the wriggle, but the rope stops her on the " +
+		"beat: she speeds up into it, it catches her, she strains on.")]
 	[SerializeField] private SwayShape swayShape = SwayShape.YankOnBeat;   // Day 204: won the runs
 
 	[Tooltip("CosineHold only. 1 = pure sine. Lower = dwells at the extreme, crosses fast.")]
@@ -327,6 +329,26 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Tooltip("How much of the wriggle shows while he's watching up close.")]
 	[Range(0f, 1f)] [SerializeField] private float watchedShare = 0.7f;
 
+	[Header("The rope catches her on the beat (Day 265): Sway Shape = RopeCatches")]
+	[Tooltip("How long she strains against the rope before she swings back, as a share of a beat.")]
+	[Range(0.1f, 0.6f)] [SerializeField] private float catchHold = 0.3f;
+	[Tooltip("How late she picks up speed on the way across. 2 = steadily, like something falling. Higher = a " +
+		"slower start and a quicker finish.")]
+	[Range(1.5f, 4f)] [SerializeField] private float catchRush = 2.2f;
+	[Tooltip("How far she gains on the rope while she strains against it, as a share of the swing. Much of it " +
+		"blurs the stop.")]
+	[Range(0f, 0.4f)] [SerializeField] private float catchGain = 0.08f;
+	[Tooltip("How quickly it stops her (s). Shorter = a crisper beat and a harder stop.")]
+	[Range(0.03f, 0.2f)] [SerializeField] private float catchStop = 0.07f;
+	[Tooltip("How much it gives and springs back as it takes her weight. 0 = a dead stop.")]
+	[Range(0f, 0.8f)] [SerializeField] private float catchSpring = 0.35f;
+	[Tooltip("The size of the swing, against the plain wriggle's.")]
+	[Range(0.3f, 1.5f)] [SerializeField] private float catchSwing = 1.2f;
+	[Tooltip("She bows into it as it stops her (deg).")]
+	[Range(0f, 15f)] [SerializeField] private float catchBow = 5f;
+	[Tooltip("The rope stops her this long before the beat (s), so what you see lands on it.")]
+	[Range(0f, 0.08f)] [SerializeField] private float catchLead = 0.02f;
+
 	[Header("Feel for the give (Day 263 PROTOTYPE, BondStruggle.feelForTheGive): the sticks move her")]
 	[Tooltip("Both sticks to one side: she leans that way (deg).")]
 	[Range(0f, 25f)] [SerializeField] private float feelSway = 10f;
@@ -428,7 +450,9 @@ public class CassieStruggleDriver : CassieRigLayer
 	/// or struggle, while she takes her gag off and says her line.</summary>
 	public float Composed { get; set; }
 	/// <summary>She's on the slow wriggle (not one of the older sways).</summary>
-	public bool Wriggling => struggle != null && (swayShape == SwayShape.Wriggle || struggle.feelForTheGive);
+	public bool Wriggling => struggle != null && (swayShape == SwayShape.Wriggle || swayShape == SwayShape.RopeCatches || struggle.feelForTheGive);
+	/// <summary>Day 265: the wriggle with the beat where the rope stops her.</summary>
+	private bool Catching => swayShape == SwayShape.RopeCatches && !Feeling;
 	/// <summary>Day 263 prototype: the player's sticks move her, not the beat.</summary>
 	private bool Feeling => struggle != null && struggle.feelForTheGive && !debugScrubEnabled;
 	/// <summary>Which limb she's working, eased: x = wrists, y = elbows, z = ankles. Adds up to 1.</summary>
@@ -440,13 +464,53 @@ public class CassieStruggleDriver : CassieRigLayer
 	{
 		if (struggle == null) return 0f;
 		if (Feeling) return struggle.feel.Swing(lag * struggle.beatInterval);
+		// What trails behind her shoulders trails less: three stops one after another would blur the one on the beat.
+		if (Catching) return Caught(Clock - lag * 0.35f, out _);
 		float x = Mathf.PI * (Clock - lag), s = Mathf.Sin(x), c = Mathf.Cos(x);
 		// A sine with its ends held (the rope stops her), leaning late (she strains on). Smooth all the
 		// way round: no cusp, no jerk.
 		return (s + 0.1f * Mathf.Sin(3f * x) - strainOn * c * s * s) / (0.9f + 0.2f * strainOn + 0.25f * strainOn * strainOn);
 	}
-	/// <summary>0 on the beat, 1 halfway between: how hard the rope is stopping her.</summary>
-	public float Strain => struggle == null ? 0f : Feeling ? struggle.feel.Strain : 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * Clock);
+	/// <summary>How hard the rope is stopping her, 0 to 1. The wriggle: 0 on the beat, 1 halfway between.
+	/// RopeCatches: it comes on as it catches her, on the beat, and goes as she swings back.</summary>
+	public float Strain
+	{
+		get
+		{
+			if (struggle == null) return 0f;
+			if (Feeling) return struggle.feel.Strain;
+			if (!Catching) return 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * Clock);
+			Caught(Clock, out float held);
+			return held;
+		}
+	}
+	/// <summary>Day 265. Jack: "the beat is much harder to find... too much like guessing." In the plain wriggle
+	/// every change you can see (she slows, she stops, she turns) is halfway between two beats, and on the beat
+	/// she only passes through the middle. Here she swings across with nothing holding her, faster and faster,
+	/// and the rope stops her on the beat. It stretches a little and springs back, she strains on against it,
+	/// then she goes the other way. It's how a bouncing ball shows you when it'll land. `beats` since the bout
+	/// began; -1..1 (a little past, as she strains) and how hard the rope has her.</summary>
+	private float Caught(float beats, out float held)
+	{
+		float interval = Mathf.Max(0.05f, struggle.beatInterval);
+		beats += catchLead / interval;
+		int n = Mathf.FloorToInt(beats);
+		float side = (n & 1) == 0 ? 1f : -1f, p = beats - n, far = 1f + catchGain, across = 1f - catchHold;
+		if (p >= catchHold)
+		{
+			// Nothing holding her: faster and faster. She straightens as she sets off and bows into the end of it.
+			float u = (p - catchHold) / across;
+			held = u < BowFrom ? 1f - Mathf.SmoothStep(0f, 1f, u / BowFrom) : Mathf.Pow((u - BowFrom) / (1f - BowFrom), catchRush);
+			return side * (far - (1f + far) * Mathf.Pow(u, catchRush));
+		}
+		// Caught. All of her comes to a stop at once, on a spring, in about catchStop. Then she strains on.
+		float t = p * interval, w = 1.6f / Mathf.Max(0.01f, catchStop), z = 1f - catchSpring, wd = w * Mathf.Sqrt(Mathf.Max(0.01f, 1f - z * z));
+		float on = Mathf.SmoothStep(0f, 1f, p / catchHold);
+		float give = Mathf.Exp(-z * w * t) * Mathf.Sin(wd * t) * (1f - on) / wd * catchRush / (across * interval);   // from the speed she arrives at
+		held = 1f + give / (1f - BowFrom);
+		return side * (1f + catchGain * on + give * (1f + far));
+	}
+	private const float BowFrom = 0.4f;   // of the way across
 	private float Clock => debugScrubEnabled ? debugPhase01 * 2f : struggle.Beats;
 
 	// Day 263: the wriggle.
@@ -856,7 +920,7 @@ public class CassieStruggleDriver : CassieRigLayer
 			else if (bond.progress - _seenProgress >= craneProgress) Crane();
 		}
 		float calm = 1f - _sitUp, e = _intensity;
-		SwingSize = Mathf.Lerp(swingTightToLoose.x, swingTightToLoose.y, _give) * Mathf.Lerp(1f, watchedShare, _sitUp);
+		SwingSize = Mathf.Lerp(swingTightToLoose.x, swingTightToLoose.y, _give) * Mathf.Lerp(1f, watchedShare, _sitUp) * (Catching ? catchSwing : 1f);
 
 		// At rest her head turns to the bond she's chosen (ApplyBondLook). Working, it's down in
 		// concentration instead, and she cranes round to look only when there's something to see.
@@ -881,7 +945,7 @@ public class CassieStruggleDriver : CassieRigLayer
 		roll *= 1f + 0.25f * drift;
 		turn *= 1f - 0.35f * drift;
 		float lean = (hunch * (on.x + 0.5f * on.y + 1.6f * on.z) + _streakLean) * e * calm - sitUpPitch * 0.4f * _sitUp * e
-			+ 0.12f * hunch * Strain * size;
+			+ (Catching ? catchBow * Mathf.Lerp(1f, 0.35f, _sitUp) : 0.12f * hunch) * Strain * size;   // under his eye she hardly bows
 		Vector3 look = craneWrists.spine * on.x + craneElbows.spine * on.y + craneAnkles.spine * on.z;
 		look.y *= _craneSide; look.z *= _craneSide;
 		look *= crane;

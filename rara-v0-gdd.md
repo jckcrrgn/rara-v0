@@ -392,7 +392,7 @@ craning her neck to look back at her progress when she finds purchase. She wants
 bound limbs she's focused on out of the bonds, but said bonds are stopping her." The yank had been
 throwing her head at about 11 g.
 
-**`SwayShape.Wriggle`**, set in the demo room. One slow swing a beat, side to side, no cusp anywhere.
+**`SwayShape.Wriggle`** (the demo room uses its Day 265 version, below). One slow swing a beat, side to side, no cusp anywhere.
 - **The beat is where she crosses the middle.** That's her fastest moment, so the Day 203 rule holds.
   Measured on screen, her fastest motion is 10–30 ms from the beat for every bond. It's a softer cue
   than the yank: the speed rises and falls about 85% as much.
@@ -411,9 +411,37 @@ throwing her head at about 11 g.
 
 **Voids the Day 237 numbers** (offset, R, and the −35 ms `judgeOffset` they set). Same test, new cue.
 
+### The rope stops her on the beat (Rara Day 265)
+
+**Jack, after playing the wriggle:** "The animation itself looks good", but "the beat is much harder to
+find... we need more feedback of some kind. Looking for the beat feels too much like guessing."
+
+**Why it was hard.** The eye catches change: a stop, a turn. In the wriggle every one of those fell
+halfway between two beats, and on the beat she only passed through the middle. Measured on screen, its
+biggest change was 112 ms off the beat and barely bigger than the next one (1.2 times).
+
+**`SwayShape.RopeCatches`**, set in the demo room. The same wriggle, with the beat moved to where the
+rope stops her. His own brief had it: "she wants to wiggle out of the bonds, but said bonds are stopping
+her."
+- She swings across with nothing holding her, faster and faster, and bows into it.
+- **The rope stops all of her at once, on the beat.** It gives a little and springs back.
+- She strains on against it for about a third of a beat, straightens, and goes the other way.
+- It's how a bouncing ball shows you when it will land: you see it coming, and you see it hit.
+
+Measured the same way: the biggest change is within 15 ms of the beat for every bond, and about 3 times
+the next. Her head takes about a seventh of the jolt the yank gave it (16 against 106 m/s2). Under his
+eye she does less of it and hardly bows, and it still lands on the beat.
+
+Knobs on Cassie_D136's `CassieStruggleDriver`: **Catch Stop** (shorter = crisper and harder), **Catch
+Swing** (size), **Catch Bow**. Sway Shape = Wriggle is Monday's version.
+
+**Still her body only.** No sound and nothing on screen marks the beat.
+
 **Open:**
-- [ ] Clean-day timing runs on the wriggle. If in-window drops well under the yank's 99%, make her
-      sweep through the middle faster before touching the window.
+- [ ] Jack: can you find it without guessing? Is it still calm enough?
+- [ ] Clean-day timing runs on this cue, and `judgeOffset` again. If in-window is well under the yank's
+      99%, shorten Catch Stop before touching the window.
+- [ ] If it's still not enough: she visibly gains on a pull that lands and loses it on one that doesn't.
 
 ### Feel for the give (PROTOTYPE, Rara Day 263, judged Jan 2)
 
@@ -563,7 +591,7 @@ dies when this lands. **In the demo** (decided Day 207).
 
 | Job | Channel | Status |
 |---|---|---|
-| Beat | Her sway (Wriggle since Day 263; YankOnBeat before) | Done. Timing runs to redo |
+| Beat | Her sway: the rope stops her on it (RopeCatches, Day 265; Wriggle Day 263; YankOnBeat before) | Timing runs to redo |
 | Give (prototype) | The pad's purr, the rope rubbing, how far she moves. Replaces Beat if it wins | Prototype Day 263, judged Jan 2 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
