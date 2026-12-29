@@ -455,30 +455,41 @@ playing (editor and Development builds). Off by default, so it can sit on main. 
 `BondFeel.cs`. If the beat wins on Jan 2, that file and what calls it go. If this wins, the beat's
 timing work goes with it.
 
-- **Hold RT and the sticks are her two hands.** Along one line through the middle of each stick the
-  rope gives. Everywhere else it's dead. Nothing on screen shows the line (F1 does, for tuning).
-- **Three things say "here":** the pad purrs in that hand, the rope rubs, and she moves further.
-- **A stroke is a push through the middle.** It's judged by how true it runs to the line. There is no
-  timing. Rolling the stick round its edge is feeling for it, and free. There and back with both hands
-  is one pull. Clean, full strokes make a Perfect, so tiers and streak work as they do on the beat.
-- **The bond slips a notch every 20%.** The rope jumps, she cranes round to look, the line has moved.
-- **Speed is noise.** One push across every half second or slower is silent, and up close he sees
-  nothing (half the gain, like any covert Perfect). Flat out saves a quarter to a third of the time,
-  and he calls out after a couple of seconds of it.
-- **Hauling hard on dead rope bites:** a miss in every way, and it tightens a little.
-- **Each bond has its own move.** Wrists: a different line for each hand. Elbows: squeeze them
-  together, so the lines mirror. Ankles: rub them past each other, one up as the other goes down.
-  Doing a pair the wrong way round still works, at half the rate.
-- **Something sharp finds it for her:** the table edge saws side to side, a blade up and down, and the
-  line stays put.
-- **Mouse:** hold Space and rub the mouse. One line for both hands.
+**Version 2 (Rara Day 265), Jack after playing the first:** "Instead of sweeping back and forth on a sweet
+spot that cuts across the whole thumbstick, I want it to be a randomized point along the edge of each
+thumbstick, and rubbing back and forth (i.e. if the sweet spot is at 90 degrees, rubbing from 85 degrees
+to 95 and back to 85 would constitute a successful struggle, one that finds purchase)... Perhaps crossing
+both thumbsticks' sweet spots simultaneously constitutes a perfect."
+
+- **Hold RT and the sticks are her two hands.** Each has one spot on its rim where the rope gives. Nothing
+  on screen shows it (F1 does, for tuning).
+- **Finding it:** push a stick out and roll it round. Within about 50 degrees the pad starts to purr in that
+  hand, stronger as you get closer, and she moves further that way. Rolling round is free.
+- **Rubbing:** back and forth across the spot. A rub counts if it started close by, so tight ones are worth
+  the most and going right round is worth nothing. The pad ticks each time you cross it. Two rubs with each
+  hand make a pull.
+- **Both sticks crossing their spots at the same moment, every time, is a Perfect.** Tiers and streak work
+  as they do on the beat. One stick alone works, at half the rate, and never better than Good.
+- **The bond slips a notch every 20%.** The rope jumps, she cranes round to look, both spots have moved.
+- **Speed is noise.** Up to 2 or 3 rubs a second is silent, and up close he sees nothing (half the gain,
+  like any covert Perfect). Flat out is about a quarter quicker, and he calls out after a couple of seconds.
+- **Scrubbing hard where nothing gives bites:** a miss in every way, and it tightens a little.
+- **Each bond has its own move.** Wrists: a spot for each hand. Elbows: squeeze them together, so the spots
+  mirror. Ankles: rub them past each other, so the spots are opposite. Find one and you know the other.
+- **Something sharp finds it for her:** at the table edge the spots are at the top of both sticks, with a
+  blade they're on the outer sides, and they stay put.
+- **Mouse:** hold Space. The mouse turns one spot's dial: circle it to feel, rub it back and forth to work.
+  With one spot there's nothing to cross together, so a Perfect is keeping the rub close round it.
 - **Left alone:** the cinch duel, catches, untying and his ears. RT held when he takes the rope doesn't
   count as a brace until it's let go.
 
-**Checked outside Unity** by two simulated thumbs on the real scripts, with him coming and going.
-Tight to off, bare hands: wrists about 31 s, elbows and ankles about 20 s, and about 40% longer
-done quietly. That's a little quicker than a good player on the beat, but the thumbs find the line faster
-than people will. Rubbing at a guessed angle gets nowhere.
+**Checked outside Unity** by simulated thumbs on the real scripts, with him coming and going. Tight to off,
+bare hands: wrists about 34 s, elbows about 22 s, and about 50% longer done quietly. About a second of
+every notch is finding it. A thumb with better aim gets mostly Perfects and is about 20% quicker. Rubbing
+at a guess, or rolling round and round, gets nowhere.
+
+**Not settled yet:** both at once = Perfect was a "perhaps". Jack said he'd mull over how the two sticks
+interact.
 
 **To judge on Jan 2:** is finding it the good part or the chore? Does the pad say enough without
 looking? Is there still a reason to watch her, now that she isn't the metronome? Each notch logs how

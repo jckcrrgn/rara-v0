@@ -643,7 +643,7 @@ public class BondStruggleHUD : MonoBehaviour
 		if (struggle.feelForTheGive && struggle.feel.Working) DrawFeel(new Vector2(70f, barY + 150f));
 	}
 
-	// Day 263 prototype, F1 only: both sticks, and the answer. Green = the line, brighter the more the
+	// Day 263 prototype, F1 only: both sticks, and the answer. Green = the spot, brighter the more the
 	// rope is giving. White = the stick. Yellow = how far she got.
 	void DrawFeel(Vector2 at)
 	{
@@ -655,9 +655,9 @@ public class BondStruggleHUD : MonoBehaviour
 		{
 			GUI.color = new Color(1f, 1f, 1f, 0.35f);
 			for (int i = 0; i < 36; i++) { float a = i * Mathf.PI / 18f; Dot(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 2f); }
-			float line = struggle.feel.LineNow(hand) * Mathf.Deg2Rad;
-			GUI.color = new Color(0.4f, 1f, 0.4f, 0.3f + 0.7f * struggle.feel.Give(hand));
-			for (int i = -8; i <= 8; i++) Dot(new Vector2(Mathf.Cos(line), Mathf.Sin(line)) * (i / 8f), 3f);
+			float spot = struggle.feel.SpotNow(hand) * Mathf.Deg2Rad;
+			GUI.color = new Color(0.4f, 1f, 0.4f, 0.4f + 0.6f * struggle.feel.Give(hand));
+			Dot(new Vector2(Mathf.Cos(spot), Mathf.Sin(spot)), 11f);
 			GUI.color = Color.yellow;
 			Dot(struggle.feel.At(hand), 5f);
 			GUI.color = Color.white;

@@ -873,9 +873,9 @@ public class BondStruggle : MonoBehaviour
 			feelEdge = EdgeEngaged(i);
 			feelTool = ToolEngaged(i);
 		}
-		// Something sharp does the finding for her: the table edge saws side to side, a blade in her
-		// hands up and down, and the line stays where it is.
-		float? saw = feelEdge ? 0f : feelTool ? 90f : (float?)null;
+		// Something sharp does the finding for her, and the spot stays where it is. The table edge: the top
+		// of both sticks, so she saws side to side. A blade in her hands: their outer sides, up and down.
+		Vector2? saw = feelEdge ? new Vector2(90f, 90f) : feelTool ? new Vector2(180f, 0f) : (Vector2?)null;
 		bool mouse = !pad.pullHeld;
 		if (mouse && !feelMouse) { feelMouse = true; Cursor.lockState = CursorLockMode.Locked; }   // or it wanders off the window
 		Vector2 left = mouse ? feel.Mouse(RaraInput.MouseMove(), dt) : pad.stick;
@@ -883,7 +883,7 @@ public class BondStruggle : MonoBehaviour
 
 		if (feel.Hauled)
 		{
-			// Hard, on dead rope: it bites. A miss in every way, and it draws tighter.
+			// Scrubbing hard at dead rope: it bites. A miss in every way, and it draws tighter.
 			LastPullAtEdge = feelEdge;
 			PerfectStreak = 0;
 			LastTier = PullTier.None;
@@ -891,12 +891,12 @@ public class BondStruggle : MonoBehaviour
 			if (i == WristsIndex) player.NotifyStruggleProgress();
 			AddNoise(noisePerMiss);
 			PlayVoice(PickMiss(), missVolume);
-			LastResult = "hauling on dead rope: it bites";
+			LastResult = "scrubbing at dead rope: it bites";
 			OnPullResolved?.Invoke(PullKind.Miss, feelTool);
 		}
 		if (!feel.Pulled) return;
 
-		// Under his eye it isn't how true it runs, it's how slowly. Slow, he sees nothing (a covert
+		// Under his eye it isn't how neatly, it's how slowly. Slow, he sees nothing (a covert
 		// Perfect, at half the gain). Faster, he does.
 		PullTier tier = feel.Tier;
 		if (GuardController.Instance != null && GuardController.Instance.WatchingClosely)

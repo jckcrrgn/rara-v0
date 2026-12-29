@@ -57,8 +57,8 @@ public class TutorialPrompts : MonoBehaviour
 	[Header("Lines — {0} = the key on the last-touched device. Empty = skip that line.")]
 	public string struggleLine = "{0}: struggle. Follow her rhythm.";
 	[Tooltip("Day 263 prototype (BondStruggle.feelForTheGive): the struggle line, on the pad and on keys.")]
-	public string feelLinePad = "Hold {0}. Feel for the give with both sticks, then rub along it.";
-	public string feelLineKeys = "Hold {0}. Feel for the give with the mouse, then rub along it.";
+	public string feelLinePad = "Hold {0}. Roll both sticks round to feel where it gives, then rub back and forth there.";
+	public string feelLineKeys = "Hold {0}. Circle the mouse to feel where it gives, then rub back and forth there.";
 	public string chooseLine = "{0}: choose a bond";
 	public string moveLine = "Hold {0}: move the chair";
 	public string untieLine = "{0}: untie. Follow the loop.";
