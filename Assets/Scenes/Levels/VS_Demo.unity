@@ -9433,6 +9433,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22d31df2335b87a43ab5befae53c9344, type: 3}
       insertIndex: -1
       addedObject: {fileID: 979654078}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22d31df2335b87a43ab5befae53c9344, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 979654079}
   m_SourcePrefab: {fileID: 100100000, guid: 22d31df2335b87a43ab5befae53c9344, type: 3}
 --- !u!4 &979654069 stripped
 Transform:
@@ -9698,6 +9701,24 @@ MonoBehaviour:
   order: 3
   player: {fileID: 1333935372}
   struggle: {fileID: 1652804368}
+  torso: {fileID: 979654072}
+  animator: {fileID: 979654071}
+--- !u!114 &979654079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 979654070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 039f1da23bfe4e81bf5cbc07e39eb8a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rig: {fileID: 979654075}
+  order: 4
+  player: {fileID: 1333935372}
+  ropes: {fileID: 1652804380}
   torso: {fileID: 979654072}
   animator: {fileID: 979654071}
 --- !u!1 &1007953695

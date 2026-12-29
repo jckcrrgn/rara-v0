@@ -424,6 +424,9 @@ public class CassieStruggleDriver : CassieRigLayer
 	public Vector2 TugPull { get; private set; }
 	/// <summary>The covert Perfect: how far one shoulder is down, -1..1. + is the side she swings to after an even beat.</summary>
 	public float ShoulderDrop { get; private set; }
+	/// <summary>Set by CassieGagDriver, 0 to 1: she's done with her bonds. At 1 she doesn't look down at one,
+	/// or struggle, while she takes her gag off and says her line.</summary>
+	public float Composed { get; set; }
 	/// <summary>She's on the slow wriggle (not one of the older sways).</summary>
 	public bool Wriggling => struggle != null && (swayShape == SwayShape.Wriggle || struggle.feelForTheGive);
 	/// <summary>Day 263 prototype: the player's sticks move her, not the beat.</summary>
@@ -824,7 +827,7 @@ public class CassieStruggleDriver : CassieRigLayer
 		int sel = struggle.Selected;
 		BondStruggle.StruggleBond bond = sel >= 0 && sel < struggle.bonds.Length && struggle.bonds[sel].Bound
 			? struggle.bonds[sel] : null;
-		bool busy = debugScrubEnabled || (struggle.InBout && struggle.AnyBound && !struggle.InDuel);
+		bool busy = debugScrubEnabled || (struggle.InBout && struggle.AnyBound && !struggle.InDuel && Composed <= 0f);
 		bool watched = sitUpWhenWatched && GuardController.Instance != null
 			&& GuardController.Instance.WatchingClosely;
 
@@ -1033,6 +1036,7 @@ public class CassieStruggleDriver : CassieRigLayer
 
 		if (_lookHead.sqrMagnitude < 1e-6f && _lookSpine.sqrMagnitude < 1e-6f) return;
 		float share = Wriggling ? Mathf.SmoothStep(0f, 1f, _lookShare) : 1f;   // Day 263: only at rest
+		share *= 1f - Mathf.Clamp01(Composed);
 		Vector3 h = _lookHead * share, s = _lookSpine * share;
 		AddLocalEuler(HumanBodyBones.Spine, s.x,        s.y,        s.z);
 		AddLocalEuler(HumanBodyBones.Chest, s.x * 0.5f, s.y * 0.5f, s.z * 0.5f);

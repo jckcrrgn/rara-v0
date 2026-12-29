@@ -66,10 +66,12 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
 - **Where that stands (Day 263):** room pass ✓ (Day 258). Visible rope joined the slice Dec 27
   and is done ✓ (Day 262, 13 days before its cutoff). Animation: the tip falls instead of
   snapping ✓ (Day 261), and she wriggles slowly against the rope, legs and all, instead of
-  yanking at it (Day 263). Glass sweep (Day 263, Jack's calls): he grumbles, goes off for a broom, and
-  sweeps on his next visit, eyes on the floor. Swept glass is gone for good. Found down in it,
-  or seen taking a piece: he clears it on the spot. Left for the freeze: SFX pass (the broom,
-  the glass, the rope drop and the rope rubbing have stand-in sounds).
+  yanking at it (Day 263). Free, she hooks her gag down with a flourish before her line, in both
+  endings; it hangs round her neck (Day 263, her mouth is a stand-in). Glass sweep (Day 263,
+  Jack's calls): he grumbles, goes off for a broom, and sweeps on his next visit, eyes on the
+  floor. Swept glass is gone for good. Found down in it, or seen taking a piece: he clears it on
+  the spot. Left for the freeze: SFX pass (the broom, the glass, the rope drop and the rope
+  rubbing have stand-in sounds, the gag has none).
 - **On trial (Day 263):** "feel for the give", another way to struggle, behind a switch next to the
   beat (F5). Jack plays it from Dec 30 and judges it at the Jan 2 review. The beat ships on Jan 30
   unless this clearly beats it.

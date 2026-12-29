@@ -305,7 +305,7 @@ public class TutorialPrompts : MonoBehaviour
 	bool Suppressed()
 	{
 		if (!player.enabled) return true;                                   // caught sequence
-		if (struggle.SlippedOut) return true;
+		if (struggle.Ending) return true;
 		if (EndCard.Instance != null && EndCard.Instance.IsShowing) return true;
 		return false;
 	}

@@ -523,7 +523,7 @@ public class ChairRestraint : RestraintBase
 	{
 		// Day 253 (Jack): once every bond is off she's out of the chair in the fiction,
 		// so the chair stops hopping, scooting and rocking.
-		if (bs.SlippedOut) return;
+		if (bs.Ending) return;
 
 		// Day 249: rocking is its own gesture (right stick / arrows), not on the move layer.
 		if (rockingEnabled && bs.RockTap != 0 && player.IsGrounded && !bs.InDuel)
@@ -547,7 +547,7 @@ public class ChairRestraint : RestraintBase
 	private bool BackScootStillHeld(PlayerController player)
 	{
 		BondStruggle bs = player.Struggle;
-		if (bs != null) return !bs.SlippedOut && bs.MoveLayerHeld && bs.MoveBackHeld;
+		if (bs != null) return !bs.Ending && bs.MoveLayerHeld && bs.MoveBackHeld;
 		bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 		return !shiftHeld && Input.GetKey(KeyCode.S);
 	}
@@ -1284,7 +1284,7 @@ public class ChairRestraint : RestraintBase
 	private void HandleTippedWiggle(PlayerController player)
 	{
 		BondStruggle bs = player.Struggle;
-		if (bs == null || bs.SlippedOut || bs.InDuel || wiggling) return;
+		if (bs == null || bs.Ending || bs.InDuel || wiggling) return;
 		if (Time.time - lastWiggle < wiggleCooldown) return;
 
 		Transform cam = Camera.main != null ? Camera.main.transform : null;

@@ -53,7 +53,8 @@ using UnityEngine;
 /// up to 45 more. So knots stay put when she tips over, and the gag turns with her head.
 ///
 /// The gag is a cloth cleave gag: pinched between her teeth, opening out over her cheeks, knotted
-/// at the back of her head. It's on the whole time (she's gagged for the whole demo).
+/// at the back of her head. It's on until she's free: then CassieGagDriver hooks it down (GagDown), the
+/// front first and the knot after it, and it hangs loose round her neck.
 ///
 /// Everything is built in world space on its own object at the scene root ("Rope (Wrists)",
 /// "Gag", "Dropped rope (Ankles)", Play mode only). The Day 154 Rope_Wrists pieces' renderers
@@ -297,6 +298,15 @@ public class BondRopes : MonoBehaviour
 	public float gagPitch;
 	[Tooltip("Nudge in her head's frame (x right, y up, z forward), m.")]
 	public Vector3 gagOffset;
+	[Tooltip("Coming down: how long after the front the knot at the back of her head starts down (s).")]
+	public float gagTrail = 0.08f;
+	[Tooltip("Coming down: how far the front swings out past her lips and her chin (m).")]
+	public float gagClear = 0.036f;
+	[Tooltip("Hanging round her neck: how wide the cloth is once it's limp (m). It opens out: nothing's pulling it tight.")]
+	public float gagLimpWidth = 0.048f;
+	[Tooltip("Hanging round her neck: the dark line round it (m). White cloth on a pale sweater gets lost in the " +
+		"light through the blinds without one. Between her teeth it keeps the rope's.")]
+	public float gagLimpOutline = 0.004f;
 
 	[Header("Old ropes")]
 	[Tooltip("The Day 154 Rope_Wrists pieces. Their renderers go off at Start while hideOldRopes is on.")]
@@ -617,6 +627,9 @@ public class BondRopes : MonoBehaviour
 		}
 	}
 
+	/// <summary>How high the floor is under a point (her own height there if nothing's below it).</summary>
+	public float FloorUnder(Vector3 at) => FloorUnder(at, at.y);
+
 	float FloorUnder(Vector3 c, float low)
 	{
 		if (floorMask.value != 0 && Physics.Raycast(c + Vector3.up * 0.05f, Vector3.down, out RaycastHit hit, 5f,
@@ -873,7 +886,7 @@ public class BondRopes : MonoBehaviour
 	/// <summary>The frame of the part of her that this bone moves: forward is the way that part
 	/// faces, right is her right, up is up her body, as she stands in her rest pose. It comes from
 	/// the avatar, so it holds in any pose: seated, turned, or tipped over on the floor.</summary>
-	bool PartFrame(Transform bone, out Quaternion frame)
+	public bool PartFrame(Transform bone, out Quaternion frame)
 	{
 		frame = Quaternion.identity;
 		if (bone == null) return false;
@@ -1943,21 +1956,65 @@ public class BondRopes : MonoBehaviour
 	// ---------------------------------------------------------------------------------------
 	// Gag
 
+	/// <summary>Day 263: set by CassieGagDriver when she hooks her gag down. Asked "how long ago?" (s), it says
+	/// how far down the cloth was then: 0 = between her teeth, 1 = hanging round her neck. Null = she's gagged.</summary>
+	public System.Func<float, float> GagDown { get; set; }
+
 	void UpdateGag()
 	{
 		if (gagLive == null) return;
-		Transform head = gag ? rig.GetBoneTransform(HumanBodyBones.Head) : null;
-		if (head == null) { gagLive.mr.enabled = false; return; }
-		if (!PartFrame(head, out Quaternion frame)) frame = head.rotation * Quaternion.Euler(0f, HeadTurn, 0f);
-		frame = frame * Quaternion.Euler(gagPitch, 0f, 0f);
-		Vector3 hx = frame * Vector3.right, hy = frame * Vector3.up, hz = frame * Vector3.forward;
-		Vector3 o = head.position + hx * gagOffset.x + hy * gagOffset.y + hz * gagOffset.z;
-
+		if (!GagFrames()) { gagLive.mr.enabled = false; return; }
 		Buf B = gagLive.buf;
 		B.Begin();
-		BuildGag(B, o, hx, hy, hz);
+		BuildGag(B);
 		End(B);
 		gagLive.mr.enabled = true;
+		if (GagDown == null && gagEdge < 0f) return;
+		if (gagEdge < 0f) gagEdge = gagMaterial.HasProperty("_OutlineWidth") ? gagMaterial.GetFloat("_OutlineWidth") : 0f;
+		if (gagMaterial.HasProperty("_OutlineWidth"))
+			gagMaterial.SetFloat("_OutlineWidth", GagDown == null ? gagEdge
+				: Mathf.Lerp(gagEdge, Mathf.Max(gagEdge, gagLimpOutline), Mathf.Clamp01(GagDown(0f))));
+	}
+	float gagEdge = -1f;   // the line round it when she's gagged: the rope's
+
+	/// <summary>What the gag is made of. Null before Start.</summary>
+	public Material GagCloth => gagMaterial;
+
+	/// <summary>Day 263: the gag at her mouth as it is now, `side` metres round from the middle (+ = to her
+	/// left): where it is, the way it faces, and up across the cloth. Her fingers hook it there. Good any
+	/// time after CassieRig has posed her.</summary>
+	public bool GagFront(float side, out Vector3 at, out Vector3 outward, out Vector3 up)
+	{
+		at = outward = up = Vector3.zero;
+		if (!isActiveAndEnabled || gagLive == null || !GagFrames()) return false;
+		float step = GagSteps * (0.5f + side / Mathf.Max(0.01f, gagRing.length));
+		int i = Mathf.Clamp(Mathf.FloorToInt(step), 0, GagSteps - 1);
+		GagStep(i, out Vector3 a, out outward, out up, out _, out _);
+		GagStep(i + 1, out Vector3 b, out _, out _, out _, out _);
+		at = Vector3.Lerp(a, b, step - i);
+		return true;
+	}
+
+	// What the gag is measured from: her head, and once it's coming down, her chest.
+	Vector3 gagO, gagX, gagY, gagZ, neckO, neckX, neckY, neckZ;
+
+	bool GagFrames()
+	{
+		Transform head = gag && rig != null ? rig.GetBoneTransform(HumanBodyBones.Head) : null;
+		if (head == null) return false;
+		if (!PartFrame(head, out Quaternion frame)) frame = head.rotation * Quaternion.Euler(0f, HeadTurn, 0f);
+		frame = frame * Quaternion.Euler(gagPitch, 0f, 0f);
+		gagX = frame * Vector3.right; gagY = frame * Vector3.up; gagZ = frame * Vector3.forward;
+		gagO = head.position + gagX * gagOffset.x + gagY * gagOffset.y + gagZ * gagOffset.z;
+		GagOutline();
+		if (GagDown == null) return true;
+
+		Transform neck = rig.GetBoneTransform(HumanBodyBones.Neck), chest = neck != null ? neck.parent : null;
+		if (chest == null || !PartFrame(chest, out frame)) frame = rig.transform.rotation;
+		neckX = frame * Vector3.right; neckY = frame * Vector3.up; neckZ = frame * Vector3.forward;
+		neckO = chest != null ? chest.position : gagO - neckY * 0.3f;
+		if (hangAt == null) HangLoop();
+		return true;
 	}
 
 	/// HeadAtMouth was cut this far above her Head bone (m). Her cheeks widen going up from there and
@@ -1968,13 +2025,68 @@ public class BondRopes : MonoBehaviour
 	/// The cloth, bunched up between her teeth: how thick it is there (m).
 	const float Bunched = 0.013f;
 
-	/// <summary>A cleave gag: a folded cloth pulled back between her teeth. Narrow and bunched up where
-	/// she bites it, opening out flat over her cheeks, climbing a little to the back of her head, and
-	/// knotted there with its two ends hanging.</summary>
-	void BuildGag(Buf B, Vector3 o, Vector3 hx, Vector3 hy, Vector3 hz)
+	const int GagSteps = 88;
+
+	/// Where it hangs, half of it: from her nape over her right shoulder to the middle of her chest, measured
+	/// from the bone her neck grows out of (x right, y up, z forward, m). D136 in her sweater, with as much cloth
+	/// as it takes to go round her head.
+	static readonly Vector3[] HangAt =
 	{
-		// Her head's outline there, evenly spaced, from the back round her right cheek, her mouth, her
-		// left cheek, and back.
+		new Vector3(0f, 0.205f, -0.040f), new Vector3(0.040f, 0.203f, -0.034f), new Vector3(0.060f, 0.199f, -0.005f),
+		new Vector3(0.064f, 0.196f, 0.032f), new Vector3(0.061f, 0.179f, 0.058f), new Vector3(0.048f, 0.139f, 0.088f),
+		new Vector3(0.026f, 0.101f, 0.116f), new Vector3(0f, 0.089f, 0.1255f),
+	};
+	/// The way it faces at each: her sweater's.
+	static readonly Vector3[] HangOut =
+	{
+		new Vector3(0f, 0.5f, -0.86f), new Vector3(0.35f, 0.6f, -0.72f), new Vector3(0.6f, 0.8f, 0f),
+		new Vector3(0.4f, 0.9f, 0.2f), new Vector3(0.25f, 0.65f, 0.72f), new Vector3(0.08f, 0.57f, 0.82f),
+		new Vector3(0.03f, 0.57f, 0.82f), new Vector3(0f, 0.57f, 0.82f),
+	};
+	Vector3[] hangAt, hangOut;   // the same all the way round, one for each step of the cloth
+
+	void HangLoop()
+	{
+		int half = HangAt.Length - 1, keys = half * 2;
+		Vector3 Key(Vector3[] from, int i)
+		{
+			i = ((i % keys) + keys) % keys;
+			Vector3 v = from[i <= half ? i : keys - i];
+			if (i > half) v.x = -v.x;
+			return v;
+		}
+		const int fine = 16;
+		var at = new Vector3[keys * fine + 1];
+		var len = new float[at.Length];
+		for (int i = 0; i < at.Length; i++)
+		{
+			int k = i / fine;
+			float t = (float)(i % fine) / fine;
+			at[i] = Curve(Key(HangAt, k - 1), Key(HangAt, k), Key(HangAt, k + 1), Key(HangAt, k + 2), t);
+			if (i > 0) len[i] = len[i - 1] + (at[i] - at[i - 1]).magnitude;
+		}
+		hangAt = new Vector3[GagSteps + 1];
+		hangOut = new Vector3[GagSteps + 1];
+		int j = 0;
+		for (int i = 0; i <= GagSteps; i++)
+		{
+			float want = len[len.Length - 1] * i / GagSteps;
+			while (j < at.Length - 2 && len[j + 1] < want) j++;
+			float t = Mathf.Clamp01((want - len[j]) / Mathf.Max(1e-6f, len[j + 1] - len[j]));
+			hangAt[i] = Vector3.Lerp(at[j], at[j + 1], t);
+			float key = (j + t) / fine;
+			int k = Mathf.FloorToInt(key);
+			hangOut[i] = Unit(Vector3.Lerp(Key(HangOut, k), Key(HangOut, k + 1), key - k));
+		}
+	}
+
+	static Vector3 Curve(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t) => 0.5f * (b * 2f + (c - a) * t
+		+ (a * 2f - b * 5f + c * 4f - d) * (t * t) + (b * 3f - a - c * 3f + d) * (t * t * t));
+
+	/// Her head's outline at her mouth, evenly spaced, from the back round her right cheek, her mouth, her
+	/// left cheek, and back.
+	void GagOutline()
+	{
 		Vector2 sc = new Vector2(Mathf.Max(0.1f, gagHeadScale.x), Mathf.Max(0.1f, gagHeadScale.y));
 		if (gagScaled == null || gagScaled.Length != gagShape.Length)
 		{
@@ -1991,38 +2103,86 @@ public class BondRopes : MonoBehaviour
 			rawP[i] = p + n * HeadRound;
 			rawN[i] = n;
 		}
-		const int steps = 88;
-		Resample(gagRing, steps, Vector2.zero, new Vector2(0f, -1f));
+		Resample(gagRing, GagSteps, Vector2.zero, new Vector2(0f, -1f));
+	}
 
+	/// <summary>Step i of the cloth: its middle, the way it faces, up across it, and half its width and thickness.</summary>
+	void GagStep(int i, out Vector3 at, out Vector3 outward, out Vector3 across, out Vector2 half, out float fold)
+	{
+		Vector2 p = gagRing.p[i], n = gagRing.n[i];
+		float front = p.y / Mathf.Max(1e-4f, p.magnitude);   // 1 at her mouth, 0 at her ears, -1 at the knot
+		float open = Smooth(Mathf.Clamp01((Mathf.Abs(p.x) - gagMouthHalfWidth) / Mathf.Max(0.001f, gagFlare)));
+		open = Mathf.Lerp(1f, open, Mathf.Clamp01(front * 4f));
+		// Gathered in again where it runs into the knot.
+		float knotted = Smooth(Mathf.Clamp01((-front - 0.8f) / 0.2f));
+		float wide = Mathf.Lerp(Mathf.Lerp(gagPinch, gagWidth, open), gagWidth * 0.6f, knotted) * 0.5f;
+		float thick = Mathf.Lerp(Bunched, gagThickness, open) * 0.5f;
+
+		float h = gagHeight + gagRise * (1f - front) * 0.5f;
+		float slope = Mathf.Lerp(CheekSlope, BackSlope, Mathf.Clamp01(-front));
+		Vector3 n3 = Unit(gagX * n.x + gagZ * n.y);
+		outward = Unit(n3 - gagY * slope); across = Unit(gagY + n3 * slope);
+		Vector3 skin = gagO + gagX * p.x + gagZ * p.y + n3 * (slope * (h - HeadCut)) + gagY * h;
+		at = skin + outward * (thick - 0.001f + gagLift - gagBite * (1f - open));
+		half = new Vector2(wide, thick);
+		fold = gagFolds * Mathf.Lerp(0.6f, 1f, open);
+
+		if (GagDown == null) return;
+		float back = Mathf.Abs(2f * i / GagSteps - 1f);   // 0 in front, 1 at the knot
+		float k = GagDown(gagTrail * back);
+		if (k <= 0f) return;
+		float turn = Smooth(Mathf.Clamp01(k));
+		Vector3 to = Neck(hangAt[i]), face = NeckDir(hangOut[i]);
+		Vector3 along = NeckDir(hangAt[Mathf.Min(i + 1, GagSteps)] - hangAt[Mathf.Max(i - 1, 0)]);
+		// Out past her lips and over her chin on the way, not through them.
+		float swing = gagClear * (1f - back) * Mathf.Sin(Mathf.PI * Mathf.Pow(Mathf.Clamp01(k), 0.6f));
+		at = Vector3.Lerp(at, to, k) + Unit(Vector3.Lerp(gagZ, neckZ, k)) * swing;
+		outward = Unit(Vector3.Lerp(outward, face, turn));
+		across = Unit(Vector3.Lerp(across, Unit(Vector3.Cross(along, face)), turn));
+		across = Unit(across - outward * Vector3.Dot(across, outward));
+		// Limp now, so it bunches here and there. It keeps the crease where she bit it.
+		float bitten = Mathf.Exp(-hangAt[i].x * hangAt[i].x / 0.0004f) * (1f - back);
+		float limp = gagLimpWidth * (0.5f + 0.045f * Mathf.Sin(i * 0.23f + 1f) + 0.02f * Mathf.Sin(i * 0.61f));
+		half = Vector2.Lerp(half, new Vector2(Mathf.Lerp(limp, 0.011f, Mathf.Max(bitten, back * back * back)), 0.0045f), turn);
+	}
+
+	Vector3 Neck(Vector3 p) => neckO + NeckDir(p);
+	Vector3 NeckDir(Vector3 d) => neckX * d.x + neckY * d.y + neckZ * d.z;
+
+	/// <summary>A cleave gag: a folded cloth pulled back between her teeth. Narrow and bunched up where
+	/// she bites it, opening out flat over her cheeks, climbing a little to the back of her head, and
+	/// knotted there with its two ends hanging.</summary>
+	void BuildGag(Buf B)
+	{
 		ClothBegin();
-		for (int i = 0; i <= steps; i++)
+		for (int i = 0; i <= GagSteps; i++)
 		{
-			Vector2 p = gagRing.p[i], n = gagRing.n[i];
-			float front = p.y / Mathf.Max(1e-4f, p.magnitude);   // 1 at her mouth, 0 at her ears, -1 at the knot
-			float open = Smooth(Mathf.Clamp01((Mathf.Abs(p.x) - gagMouthHalfWidth) / Mathf.Max(0.001f, gagFlare)));
-			open = Mathf.Lerp(1f, open, Mathf.Clamp01(front * 4f));
-			// Gathered in again where it runs into the knot.
-			float knotted = Smooth(Mathf.Clamp01((-front - 0.8f) / 0.2f));
-			float wide = Mathf.Lerp(Mathf.Lerp(gagPinch, gagWidth, open), gagWidth * 0.6f, knotted) * 0.5f;
-			float thick = Mathf.Lerp(Bunched, gagThickness, open) * 0.5f;
-
-			float h = gagHeight + gagRise * (1f - front) * 0.5f;
-			float slope = Mathf.Lerp(CheekSlope, BackSlope, Mathf.Clamp01(-front));
-			Vector3 n3 = Unit(hx * n.x + hz * n.y);
-			Vector3 outward = Unit(n3 - hy * slope), across = Unit(hy + n3 * slope);
-			Vector3 skin = o + hx * p.x + hz * p.y + n3 * (slope * (h - HeadCut)) + hy * h;
-			ClothAdd(skin + outward * (thick - 0.001f + gagLift - gagBite * (1f - open)), outward, across, wide, thick,
-				gagFolds * Mathf.Lerp(0.6f, 1f, open));
+			GagStep(i, out Vector3 at, out Vector3 outward, out Vector3 across, out Vector2 half, out float fold);
+			ClothAdd(at, outward, across, half.x, half.y, fold);
 		}
 		Cloth(B);
 
 		// The knot at the back of her head: a lump of cloth with a strap of it wrapped over.
+		Vector3 hx = gagX, hy = gagY, hz = gagZ;
 		Vector2 b2 = gagRing.p[0];
 		Vector3 back = Unit(-hz - hy * BackSlope);
 		Vector3 up = Unit(hy - hz * BackSlope);
 		float kh = gagHeight + gagRise;
-		Vector3 knot = o + hx * b2.x + hz * b2.y - hz * (BackSlope * (kh - HeadCut)) + hy * kh
+		Vector3 knot = gagO + hx * b2.x + hz * b2.y - hz * (BackSlope * (kh - HeadCut)) + hy * kh
 			+ back * (gagLift + gagThickness + 0.008f);
+		float down = GagDown != null ? Mathf.Clamp01(GagDown(gagTrail)) : 0f;
+		if (down > 0f)
+		{
+			// Down to her nape with the rest of it.
+			float turn = Smooth(down);
+			Vector3 nape = NeckDir(hangOut[0]);
+			knot = Vector3.Lerp(knot, Neck(hangAt[0]) + nape * 0.012f, down);
+			hx = Unit(Vector3.Lerp(hx, neckX, turn));
+			hz = Unit(Vector3.Lerp(hz, -nape, turn));
+			back = Unit(Vector3.Lerp(back, nape, turn));
+			back = Unit(back - hx * Vector3.Dot(back, hx));
+			up = Vector3.Cross(hx, back);
+		}
 		const float lumpWide = 0.017f, lumpHigh = 0.0115f, lumpDeep = 0.0105f;
 		ClothBegin();
 		for (int i = 0; i <= 10; i++)

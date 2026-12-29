@@ -456,6 +456,38 @@ than people will. Rubbing at a guessed angle gets nowhere.
 looking? Is there still a reason to watch her, now that she isn't the metronome? Each notch logs how
 long it took and how much of that was looking for it (`[BondFeel]` in the console).
 
+### Her gag comes down (Rara Day 263)
+
+**Jack:** "She wants to deliver her line and show she's unbothered by her ordeal, so she hooks the gag
+down with a little flourish reminiscent of a hair flip. She's sassy and self-possessed." It ends up
+hanging loose round her neck.
+
+**Before her line, in both endings** (the bottle strike, and every rope off). It adds 1.4 s.
+- Her hand comes up and her head tips to meet it. She hooks the cloth at the corner of her mouth.
+- Down past her chin. She lets go, tosses her head the other way, and the hand carries on out to her
+  side and turns palm up.
+- She faces the camera and says it. The hand drops while she's talking.
+- It's her left hand: the bottle's in her right. Lying on her left side, she uses the right. On the
+  floor her elbow rests on it instead of going through it.
+- The cloth is the gag she was wearing, the same length all the way. It hangs under her collar with
+  the crease where she bit it, a bit fuller and with a dark edge so it shows in the light through the
+  blinds. Knot at her nape.
+
+**While an ending plays, the ropes and the chair don't answer** (`BondStruggle.Ending`). Untying her
+ankles after the strike used to start the slipped-out ending on top of the strike's, with the wrong
+end card.
+
+**Stand-ins:** she has no mouth under the gag, modelled or painted. `CassieMouth` inks a smirk that
+opens with her words until her face gets one (untick Draw on `CassieGagDriver`).
+
+**Code:** `CassieGagDriver` (her head, arm and timing), `BondRopes.GagDown` (the cloth). Dev key F4 takes
+every rope off, to see it without playing up to it.
+
+**Open:**
+- [ ] Jack's eye on the timing and the pose.
+- [ ] A cloth sound (SFX pass).
+- [ ] Her ponytail is stiff: it has no bone. One bone and it swings on the toss.
+
 ### Struggle on demand (Rara Day 211)
 
 **She sits still until the player starts her.** The always-on idle sway (Day 202,

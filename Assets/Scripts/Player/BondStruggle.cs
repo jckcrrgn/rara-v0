@@ -394,6 +394,11 @@ public class BondStruggle : MonoBehaviour
 	public string LastResult { get; private set; } = "";
 	public bool SlippedOut { get; private set; }
 
+	/// <summary>Day 263: an ending is playing: she's slipped every rope, or he's down. The ropes and the chair
+	/// stop answering, so nothing starts the other ending over the top of it.</summary>
+	public bool Ending => SlippedOut || (GuardController.Instance != null
+		&& GuardController.Instance.CurrentState == GuardController.GuardState.Downed);
+
 	public bool MoveLayerHeld { get; private set; }
 	public bool MoveForwardTap { get; private set; }
 	public bool MoveLeftTap { get; private set; }
@@ -554,7 +559,8 @@ public class BondStruggle : MonoBehaviour
 		RockTap = pad.rock;
 		if (!shift && Input.GetKeyDown(KeyCode.A)) RockTap = -1;
 		else if (!shift && Input.GetKeyDown(KeyCode.D)) RockTap = 1;
-		if (SlippedOut) return;
+		if (Ending) return;
+		if (Debug.isDebugBuild && Input.GetKeyDown(KeyCode.F4) && !InDuel) { FreeAll(); return; }   // Day 263: to see the ending
 
 		// Day 263 prototype: while RT is held both sticks are her hands. They don't rock the
 		// chair or choose a bond until she lets go.
@@ -1406,6 +1412,13 @@ public class BondStruggle : MonoBehaviour
 		}
 	}
 
+	// Dev builds only (F4): every rope off at once.
+	void FreeAll()
+	{
+		foreach (var b in bonds)
+			if (b.Bound) { b.progress = 1f; Freed(b); }
+	}
+
 	// ---------------------------------------------------------------------------------
 	// Caught
 	// ---------------------------------------------------------------------------------
@@ -1649,7 +1662,9 @@ public class BondStruggle : MonoBehaviour
 	IEnumerator SlippedOutSequence()
 	{
 		if (GuardController.Instance != null) GuardController.Instance.StandDown();
+		BringHandsOut();   // Day 263: nothing to hide them for now, and she needs one
 		yield return new WaitForSeconds(0.6f);
+		yield return CassieGagDriver.BeforeHerLine();   // Day 263: she pulls her gag down first
 
 		if (MutterSystem.Instance != null && !string.IsNullOrEmpty(slippedOutLine))
 		{

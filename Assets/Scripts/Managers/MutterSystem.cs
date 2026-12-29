@@ -464,6 +464,24 @@ public class MutterSystem : MonoBehaviour
 	/// </summary>
 	public bool WasJustDismissed => wasJustDismissed;
 
+	private string activeLine;            // Day 263: the line showing now, and who's saying it
+	private Speaker activeSpeaker;
+
+	/// <summary>
+	/// Day 263: what `who` is saying right now and how far through it they are, 0 to 1, for a mouth that
+	/// moves with the words (CassieMouth). Paced by how long it takes to say, not how long it stays up.
+	/// False when they're not talking. Ambient lines don't count.
+	/// </summary>
+	public bool Saying(Speaker who, out string line, out float through)
+	{
+		line = activeLine;
+		through = 0f;
+		if (string.IsNullOrEmpty(line) || who != activeSpeaker || !(isRevealing || isWaitingForDismiss)) return false;
+		float spoken = Mathf.Max(CountWords(line) * bubbleSecondsPerWord, line.Length / Mathf.Max(charsPerSecond, 0.01f));
+		through = (Time.time - mutterStartTime) / Mathf.Max(0.1f, spoken);
+		return through < 1f;
+	}
+
 	void Awake()
 	{
 		if (Instance != null && Instance != this)
@@ -860,6 +878,8 @@ public class MutterSystem : MonoBehaviour
 		isRevealing = true;
 		skipRequested = false;
 		mutterStartTime = Time.time;
+		activeLine = content;
+		activeSpeaker = speaker;
 		if (dismissPrompt != null) dismissPrompt.SetActive(false);
 
 		// Resolve which root/text to use for this mutter. If the speaker has
