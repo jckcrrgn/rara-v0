@@ -298,14 +298,23 @@ once her hands are free. A bond with `barehandGain` 0 (cuffs) needs one.
 **Catches:** the proto rules, applied under the fade. Respawn, disarm and the caught
 lines are the VS ones. A seen catch has its own guard line. The 3rd catch = taken:
 guard line over black, then the end card (`EndCard`, Day 215; the scene no longer
-reloads).
+reloads). You hear him tie her up while it's dark, and the new rope shines when the lights
+come back: see **Hearing him tie her up** (Day 265).
 
-**Pad map (Day 251):** left stick = her body (flick ←/→ rocks; LT + left stick moves the
-chair) · right stick = her eyes (chooses the bond) · RT pull (brace in the cinch duel,
+**Which bond (Day 265, Jack):** "The RS to choose a bond is starting to feel vestigial... I occasionally
+have the realization of 'oh yeah, I can choose the bond', quickly followed by 'but why would I?'" So she takes
+them in order: elbows, wrists, ankles. `chooseBond` on `BondStruggle` brings the choice back, for when a freed
+limb changes what she can do (legs free: walk, kick; elbows free: the wrists go quicker; get up off the chair).
+Not before Jan 30.
+
+**Pad map (Day 251, 265):** left stick = her body (flick ←/→ rocks; LT + left stick moves the
+chair) · right stick = nothing on the beat · RT pull (brace in the cinch duel,
 Day 238) · D-pad untie · LB hide · A pick up / set down · X strike · Start restart (Day 214). Mutters are
 self-dismissing bubbles (Day 210), so A no longer dismisses them in the demo; the old
 dismiss path only runs with `bubbleMode` off. Keyboard (Day 252, mirrors the pad): A / D
-rock · Shift + WASD move · arrows choose the bond · Space · IJKL · G · E · H · R.
+rock · Shift + WASD move · Space · IJKL · G · E · H · R.
+**With feel for the give on:** both sticks are her hands, nothing to hold. LT held gives the chair both of them:
+left moves it, right flicked ←/→ rocks it. Keys: click once and the mouse is her hands, Esc gives it back.
 
 **Open (Day 202):**
 - [x] ~~First play in VS_Demo. Start `offstageRange` at 8–16 s.~~ Played. Now 6–12 s
@@ -384,6 +393,254 @@ not the peak itself.
 - [x] ~~`noisePerMiss` 0.15 → 0.08.~~ **Day 206.** Reasoning re-derived in **Noise
       thresholds**, below. Feel check pending a clean day.
 
+### The calm wriggle (Rara Day 263)
+
+**Jack, on the yank:** "too violent... too much of a jerk, each peak. She should look like she's
+struggling against ropes that are giving oh-so-gradually, dipping her head in concentration or
+craning her neck to look back at her progress when she finds purchase. She wants to wiggle whatever
+bound limbs she's focused on out of the bonds, but said bonds are stopping her." The yank had been
+throwing her head at about 11 g.
+
+**`SwayShape.Wriggle`** (the demo room uses its Day 265 version, below). One slow swing a beat, side to side, no cusp anywhere.
+- **The beat is where she crosses the middle.** That's her fastest moment, so the Day 203 rule holds.
+  Measured on screen, her fastest motion is 10–30 ms from the beat for every bond. It's a softer cue
+  than the yank: the speed rises and falls about 85% as much.
+- **At each end the rope stops her** and she strains on, gaining a little.
+- **The bond she's on decides how she moves.** Wrists: one shoulder down, then the other, her
+  wrists working past each other. Elbows: she twists, and the pair of them shift behind her.
+  Ankles: she leans over them, knees swing, one heel lifts and then the other.
+- **It grows as the rope gives**, from 0.8 when it's tight to 1.25 when it's nearly off.
+- **Her head** stays down on the work. On a Perfect, on every 20% won, or when she turns to another
+  bond, she cranes round to look (at least 3.5 s between looks).
+- **Under his eye** she sits up, holds his gaze and does less of it. The covert Perfect's shoulder
+  drop stays, eased.
+- **Legs** press and sway with her instead of driving off the floor.
+
+`YankOnBeat` is still there: Sway Shape on Cassie_D136's `CassieStruggleDriver`.
+
+**Voids the Day 237 numbers** (offset, R, and the −35 ms `judgeOffset` they set). Same test, new cue.
+
+### The rope stops her on the beat (Rara Day 265)
+
+**Jack, after playing the wriggle:** "The animation itself looks good", but "the beat is much harder to
+find... we need more feedback of some kind. Looking for the beat feels too much like guessing."
+
+**Why it was hard.** The eye catches change: a stop, a turn. In the wriggle every one of those fell
+halfway between two beats, and on the beat she only passed through the middle. Measured on screen, its
+biggest change was 112 ms off the beat and barely bigger than the next one (1.2 times).
+
+**`SwayShape.RopeCatches`**, set in the demo room. The same wriggle, with the beat moved to where the
+rope stops her. His own brief had it: "she wants to wiggle out of the bonds, but said bonds are stopping
+her."
+- She swings across with nothing holding her, faster and faster, and bows into it.
+- **The rope stops all of her at once, on the beat.** It gives a little and springs back.
+- She strains on against it for about a third of a beat, straightens, and goes the other way.
+- It's how a bouncing ball shows you when it will land: you see it coming, and you see it hit.
+
+Measured the same way: the biggest change is within 15 ms of the beat for every bond, and about 3 times
+the next. Her head takes about a seventh of the jolt the yank gave it (16 against 106 m/s2). Under his
+eye she does less of it and hardly bows, and it still lands on the beat.
+
+Knobs on Cassie_D136's `CassieStruggleDriver`: **Catch Stop** (shorter = crisper and harder), **Catch
+Swing** (size), **Catch Bow**. Sway Shape = Wriggle is Monday's version.
+
+**Still her body only.** No sound and nothing on screen marks the beat.
+
+**Open:**
+- [ ] Jack: can you find it without guessing? Is it still calm enough?
+- [ ] Clean-day timing runs on this cue, and `judgeOffset` again. If in-window is well under the yank's
+      99%, shorten Catch Stop before touching the window.
+- [ ] If it's still not enough: she visibly gains on a pull that lands and loses it on one that doesn't.
+
+### Feel for the give (PROTOTYPE, Rara Day 263, judged Jan 2)
+
+**Jack:** "I'm starting to wonder if we need some kind of wrinkle in the system to keep struggling
+from becoming too monotonous, rote... controller players would feel around for a sweet spot on each
+of the sticks, then rubbing back and forth along said sweet spot would wear down the bond... I'm a
+simulationist trying to capture the feel of escaping when tied up."
+
+It sits beside the beat behind one switch: **Feel For The Give** on `BondStruggle`, or **F5** while
+playing (editor and Development builds). Off by default, so it can sit on main. The rules are in
+`BondFeel.cs`. If the beat wins on Jan 2, that file and what calls it go. If this wins, the beat's
+timing work goes with it.
+
+**Version 2 (Rara Day 265), Jack after playing the first:** "Instead of sweeping back and forth on a sweet
+spot that cuts across the whole thumbstick, I want it to be a randomized point along the edge of each
+thumbstick, and rubbing back and forth (i.e. if the sweet spot is at 90 degrees, rubbing from 85 degrees
+to 95 and back to 85 would constitute a successful struggle, one that finds purchase)... Perhaps crossing
+both thumbsticks' sweet spots simultaneously constitutes a perfect."
+
+**Version 3 (Rara Day 265), Jack after playing the second:** "The sound effects are too much, and wrong to
+boot. Too swishy. They should be the sound of creaking rope and creaking chair. In addition, the animations
+are too tied to the thumbstick activity in a way that no longer reads as a woman struggling against bonds...
+As the player settles into the groove of finding and working the sweet spots, Cass settles into the
+good-looking animations. I, as a playtester, find myself seeking the good looking animation, like it's a
+reward in itself. That could be our positive feedback." The sticks play as they did. What you see and hear
+is new.
+
+**Version 4 (Rara Day 265), Jack after playing the third:** "There's promise there, but it feels opaque. Even
+though I could find the sweet spots no problem, it was unclear to me what was making noise or arousing
+suspicion, and I usually got caught. I also don't think I ever got a perfect struggle, even though I know
+intellectually what constitutes one." And "holding RT in addition to moving the sticks is too much of a
+strain." So: nothing to hold, one rule for noise that you can hear, and he answers it.
+
+- **The sticks are her two hands.** Push one out and it's on the rope. Each has one spot on its rim where the
+  rope gives. Nothing on screen shows it (F1 does, for tuning).
+- **Finding it:** push a stick out and roll it round. Within about 50 degrees the pad starts to purr in that
+  hand, stronger as you get closer. Rolling round is free.
+- **Rubbing:** back and forth across the spot. A rub is one way across: there and back is two. It counts if it
+  started close by, so tight ones are worth the most and going right round is worth nothing. The pad ticks each
+  time you cross it. Two rubs with each hand make a pull.
+- **Speed is noise, and nothing else is.** Up to about 5 rubs a second (two or three times there and back) he
+  never hears her. Faster and **the creak turns to a squeal**: what you hear is what he knows. Up close, with
+  him looking, the line is at about 4. On the spot or off it makes no difference.
+- **He answers.** Outside you hear him pace. Squeal for a second or two and **his steps stop**: he's listening.
+  Ease off and he walks on. Keep it up and he calls out, then he comes. Up close his line ("the tell") comes
+  after two or three seconds of it, and he checks after about four. Ease off at the line and he doesn't.
+- **Both sticks crossing their spots at the same moment, every time, is a Perfect.** The rope gives: its own
+  sound, climbing with the streak, two thumps in the pad, and she swings further than it let her before. Up
+  to one every 0.9 s. One stick alone works, at half the rate, and never better than Good.
+- **The bond slips a notch every 20%.** The rope jumps, she cranes round to look, both spots have moved.
+- **The groove is what you see.** The sticks don't move her. While you're feeling for it she looks round at
+  the rope and only tries it: one side, hold, then the other, a bit harder where it's about to give. A second
+  or two of good rubs and she's in it: her head goes down and it's the calm wriggle (above) at full size, on
+  her own time, 0.6 to 0.8 s a swing. Both sticks crossing together gets her there sooner.
+- **Lose the spot and she comes out of it,** over about three seconds. Find the next one quicker than that and
+  she never stops. That's the reward for being good at it.
+- **What you hear is her, not the thumbs.** The rope creaks as it stops her at the end of a swing, and every
+  second or third swing the chair creaks as her weight goes over. Faint while she's trying it.
+- **Scrubbing hard where nothing gives bites:** she grunts, and it tightens a little.
+- **Each bond has its own move.** Wrists: a spot for each hand. Elbows: squeeze them together, so the spots
+  mirror. Ankles: rub them past each other, so the spots are opposite. Find one and you know the other.
+- **Something sharp finds it for her:** at the table edge the spots are at the top of both sticks, with a
+  blade they're on the outer sides, and they stay put.
+- **Mouse:** click once and it's both her hands. It turns one spot's dial: circle it to feel, rub it back and
+  forth to work. With one spot there's nothing to cross together, so a Perfect is keeping the rub close round it.
+- **Left alone:** the cinch duel, untying and his ears on the beat. Cutting a rope at the knot, with a blade in
+  her free hands, is still on the beat.
+
+**Why he usually got caught in version 3,** besides not being told anything: her creaks cut the sound of the guard
+coming off partway through (`AudioManager` gave a playing source to the next sound), his steps were 9 dB
+quieter than her creaks and began two seconds late, and a slightly shaky thumb was measured as a fast one.
+
+**Checked outside Unity** by simulated thumbs on the real scripts, with him coming and going. Tight to off,
+bare hands: wrists about 38 s, elbows and ankles about 22 s. About half as long again done carefully, about 30%
+quicker flat out. At a comfortable pace he never notices. Flat out from the first pull his steps stop after a
+second and a half, he calls out after three and he's on his way after six or seven. Rubbing at a guess, or
+rolling round and round, gets nowhere.
+
+**Not settled yet:** both at once = Perfect was a "perhaps". Jack said he'd mull over how the two sticks
+interact. And at a comfortable pace he's hardly a threat: if that's dull, the next thing to try is making it
+matter where he is (go hard while his steps are far off).
+
+The creaks, the squeal and his steps are stand-ins for the SFX pass, cut together from sounds already in the game
+(`Assets/Resources/BondFeel`, `Assets/Resources/GuardSteps`). To try others, fill Rope Creaks, Chair Creaks and
+Squeals on `BondStruggle` (Feel), and the clips under Steps on `GuardController`. How fast is too fast: **Quiet Pace**,
+**Loud Pace** and **Noise A Second**. How soon she's in the groove and how long it lasts: **Groove In** and
+**Groove Lasts**. How she looks doing it is on Cassie_D136's `CassieStruggleDriver`: **Groove Swing**, **Groove
+Effort**, **Try Swing**, **Try Size**, **Perfect Swing**.
+
+**To judge on Jan 2:** is finding it the good part or the chore? Does the pad say enough without
+looking? Is getting her into it a reward you play for? Do you know why he came in? Each notch logs how long it
+took and how much of that was looking for it (`[BondFeel]` in the console), and F1 shows the spots, the groove
+and the pace, with the line on it.
+
+### His steps, and the door (Rara Day 265)
+
+Both ways of struggling. On `BondStruggle` levels his feet are heard one step at a time (`GuardSteps`):
+
+| You hear | It means |
+|---|---|
+| Muffled steps, up and down, left and right | He's outside and hasn't heard a thing |
+| The steps stop | He's heard something and he's listening (noise 0.12). Under 0.06 for a bit over a second and he walks on |
+| Steps getting louder | He's on his way in. Quicker if he heard something |
+| The handle, and the door opening | About a second before he can see her. 0.6 s if he heard something, and he's rougher with it. His steps are clear from here on |
+| The door shutting | He's gone. His steps are muffled again |
+
+A line on screen says it the first two times: "He's stopped to listen. Ease off."
+
+**The door is Jack's:** "We should add a door sound when he enters and leaves." It opens the moment his eyes start to
+come up on the way in (`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while
+he's in the room. If he turns round before he's out, it never shut, and there's no second sound. After a catch
+he leaves in the dark: it bangs just as the lights are back. When he takes her, or goes down, or she slips out,
+there's no door. Sound only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
+`Assets/Resources/GuardDoor`.
+
+- [ ] The door clips are stand-ins, like the steps: SFX pass.
+
+### Hearing him tie her up (Rara Day 265)
+
+**Jack:** "We need sfx to communicate that the guard is tying her up during the catch and fade-to-black. I'm
+thinking rope sounds and a muffled (read: gagged) cry of feminine indignation. (Think "ow! Hey!" muffled by a gag)"
+
+It starts with the fade: rope hauled tight, her cry through the gag, another haul, two tugs on the knot. About two
+and a half seconds, then his line, still in the dark. A different cry for each catch. `TieUpSounds` on
+`GuardController`, clips in `Assets/Resources/TieUp`.
+
+- [ ] **The cries are PLACEHOLDERS,** bent out of two of her grunts. Jack records "ow! Hey!" (his line). Any file in
+      that folder whose name starts with "cry" and doesn't say PLACEHOLDER replaces them.
+- [ ] Hauls and cinches: SFX pass.
+
+### The rope pops (Rara Day 265)
+
+**Jack:** "The bonds themselves are too dull-colored from the game camera's view. I want them to pop more, be more
+eye-catching, while still reading as ropes. To highlight the escalation of bonds."
+
+The old rope was the tan of her sweater and her trousers, 5 pixels wide, and as dark as the room. He picked **lit-up
+hemp** from pictures: pale gold, 8 pixels wide, a twist you can see, and it never gets darker than three quarters of
+its own colour (`_MinLight` in `CelShaded.shader`, off for everything else). Red was "impossible to miss, but it reads
+as fetish". Blue jeans made the rope pop but took her away from "stylish collegiate".
+
+**Her sweater is forest green** (Jack, same day, from pictures of four colourings). The old cream was tinted tan and
+read as skin, and it hid the rope. The trousers stay brown. Only the sweater's flat in `cassie_body_D.png` changed. The
+material's Base Color still tints everything on her, so that flat is painted lighter and bluer than it looks in game.
+
+**What he's added shines.** After a catch, the rope she didn't have on before is twice as bright when the lights come
+back, and settles over two and a half seconds. Everything is under Colour on `BondRopes`, and moves while you play.
+
+### Her gag comes down (Rara Day 263)
+
+**Jack:** "She wants to deliver her line and show she's unbothered by her ordeal, so she hooks the gag
+down with a little flourish reminiscent of a hair flip. She's sassy and self-possessed." It ends up
+hanging loose round her neck.
+
+**Before her line, in both endings** (the bottle strike, and every rope off). It adds 1.4 s.
+- Her hand comes up and her head tips to meet it. She hooks the cloth at the corner of her mouth.
+- Down past her chin. She lets go, tosses her head the other way, and the hand carries on out to her
+  side and turns palm up.
+- She looks at who she's talking to and says it. The hand stays up until her last sentence is out.
+- It's her left hand: the bottle's in her right. Lying on her left side, she uses the right. On the
+  floor her elbow rests on it instead of going through it.
+- The cloth is the gag she was wearing, the same length all the way. It hangs under her collar with
+  the crease where she bit it, a bit fuller and with a dark edge so it shows in the light through the
+  blinds. Knot at her nape.
+
+**Who she's talking to (Rara Day 265).** Jack: "It feels like she's talking to the camera, which I'm not
+sure about. In the event that she performs the strike, I want her to address HIM." She never looks at
+the camera now.
+- **After the strike:** the guard, on the floor. "I've had worse. How about you?" The coordinator hands
+  her his middle (`GuardController.Middle`), so it works wherever he fell. When he's behind her (he
+  usually is) her chest goes round 22 degrees and her head 55, and she says it over her shoulder. Any
+  further and the player sees the back of her head.
+- **Slipped out:** "Pathetic ropework." to the rope at her feet, "Not exactly a Boy Scout, is he?" to the
+  door he's behind. Claude's pick; Jack hasn't seen it yet.
+- Her head nods with her words. She has no mouth under the gag, modelled or painted, and nothing is
+  drawn there any more (the Day 263 stand-in smirk is gone).
+
+**While an ending plays, the ropes and the chair don't answer** (`BondStruggle.Ending`). Untying her
+ankles after the strike used to start the slipped-out ending on top of the strike's, with the wrong
+end card.
+
+**Code:** `CassieGagDriver` (her head, arm and timing), `BondRopes.GagDown` (the cloth). Dev key F4 takes
+every rope off, to see the slipped-out one without playing up to it.
+
+**Open:**
+- [x] Jack's eye on the timing and the pose: "I like the flourish; it gives her a lot of character."
+- [ ] Jack's eye on where she looks, both endings.
+- [ ] A cloth sound (SFX pass).
+- [ ] Her ponytail is stiff: it has no bone. One bone and it swings on the toss.
+- [ ] A ragdoll for the guard, with a guard model that looks less like a fridge (backlog, after Jan 30).
+
 ### Struggle on demand (Rara Day 211)
 
 **She sits still until the player starts her.** The always-on idle sway (Day 202,
@@ -448,12 +705,15 @@ dies when this lands. **In the demo** (decided Day 207).
 
 | Job | Channel | Status |
 |---|---|---|
-| Beat | Her sway (YankOnBeat) | Done |
+| Beat | Her sway: the rope stops her on it (RopeCatches, Day 265; Wriggle Day 263; YankOnBeat before) | Timing runs to redo |
+| Give (prototype) | The pad's purr finds it. Working it puts her into the wriggle (the groove). Replaces Beat if it wins | Prototype Day 263, version 4 Day 265, judged Jan 2 |
+| Too loud (prototype) | The rope squeals, then his steps stop | Day 265 |
+| Where he is | His steps: pacing, stopped, coming. The door: he can see her, he's gone | Day 265 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
 | **Progress** | The rope gives: slack and slide with progress, snap on free. Strain on that limb grows | Next. Needs ankle ropes: only the wrists have rope today |
 | Hands out / hidden | Feign pose (`IsFeigning`) | Done |
-| Catches | Elbows tied on, ropes tighter, his line | Done |
+| Catches | You hear him tie her (Day 265), then his line. The rope he's added shines when the lights come back | Done, cries are PLACEHOLDERS |
 | **Knot** | Bight glyph pinned to the knot, pointing `knot[0]` (Day 212) | Code Day 212 (`BondStruggleHUD` knot cue). Interim for the 3D bight |
 
 **The knot — open.** Its job is a **speed tier**: struggle (slow, hands can stay hidden)
@@ -693,7 +953,7 @@ sway, no timing grade; small noise. Each good cut tugs her hands sideways, alter
 
 - **Hair:** auburn-red, high ponytail, slightly loose and tousled, face-framing strands at the temples, small gold hair tie.
 - **Face:** defined, light freckles, full lips, arched brows, hazel-green eyes. Resting expression reads dry and unimpressed — never afraid.
-- **Top:** cream/ivory ribbed cropped long-sleeve, high mock/funnel neck.
+- **Top:** forest green (was cream until Rara Day 265) ribbed cropped long-sleeve, high mock/funnel neck.
 - **Trousers:** ultra high-waisted brown/camel, pleated, waistband above the navel. Beltless contoured waistband, no belt loops.
 - **Midriff:** narrow strip only. **Jewellery:** small gold hoops.
 - Height 1.68 m, 7.5 heads — half a head shorter than the guard.
@@ -815,6 +1075,7 @@ Keep lines short. 5–10 words max. No voice acting needed for v0. Mutters are s
   **Room pass 2 (Day 256): the table has legs.** It was a solid 1 m block sunk into the floor, so a tip beside it hit a wall. Now: a 5 cm tabletop (the Table's own collider, so the lamp walk and the bump work as before; top still at 0.77 m) on four 6 cm legs, one of them the TableEdge post. Upright she's taller than the gap and still bumps the top; tipped she's 0.5 m and can lie half under it. When the guard hauls her up from under it, `Upright` slides her out past the nearest edge of the top first (`PushClear` / `SideEscape`; his own collider is ignored).
   **Room fixes (Day 256, Jack).** Lowering her centre of mass to keep the cube's 45° lean was wrong: it's instantly noticeable and breaks the player's sense of physics (bottom-heavy, she eased over instead of crashing). It's back at the middle of her box (`centreOfMassHeight` 0 = 0.5 m; she goes over at ~27°), and the rock is tuned instead: Jack's values `rockLateralImpulse` 0.6, `rockAngularImpulse` 0.1. Rule: tune the input, not the body. Also fixed: after a haul-up she couldn't lean or turn (Unity doesn't restore a custom inertia when FreezeAll comes off), so `Upright` re-applies her body.
   **Room pass 3 (Day 258, Jack): a warehouse office.** The old room was 8×12 m with the play in a 3 m patch and an off-kilter table that dropped glass into corners. Now a 5×8 m night-shift office in a warehouse, laid out like a real lived-in room, everything squared to the walls: work on the west wall (foreman's desk, drawer facing the room, filing cabinets), break on the east (counter, coffee maker, microwave, mini-fridge, the card table with a green felt top and two chairs; hers is the missing third), rest on the south (couch, space heater, a steel shelf of zip ties, tape and rope). The lamp is on the card table because the overhead tube is dead. The table sits against the east wall, so its open side is the room and the lamp only falls into open floor. Distances from her start match the old room (table about 1 m, desk drawer about 2 m); the fixed camera is re-centred on the room so the desk and the table both frame. The guard's walk from offstage to the door keeps its old length. Storytelling: a MISSING flyer of a college girl (distinctly not Cassie) lies on the card table; the face is a placeholder silhouette until Jack supplies one. Show, don't tell.
+  **The glass sweep (Day 263, Jack's calls).** The glass is on a clock. When the guard has seen it he grumbles off for a broom (the line shrinks to nothing as he walks off screen: that's her warning), and it's hers for the 15 to 20 seconds he's gone. Next visit he sweeps it all up, piece by piece, with his eyes on the floor: he hears a miss and a loud noise makes him look up, but he doesn't watch her hands. Swept glass is gone for good. If he finds her tipped over in it he clears it on the spot. If he sees her take a piece he hauls her up, takes that one and all the rest, and it goes on to the usual cinch duel, not a catch. A piece she took while he wasn't looking, she keeps. Knobs are on the GuardController (when and what) and the GuardBroom on the Guard (how he moves).
 
 ### Act 3 — Showpiece + Finale (Levels 11–12)
 **Setting:** Confined and personal. The villain's study (L11), then a wider room in the same building (L12). Bookshelves, a desk, framed degrees on the wall, a humidor — the *person* responsible is finally implied by the space, not just by goons offstage. No environmental hazard systems (no rising water, no electrified floors, no tilting rooms, no conveyor belts, no laser grids — all cut from scope).
@@ -1037,4 +1298,4 @@ rara-v0/
 - Hands-behind as Pick Up range modifier — pickup cone limited to behind the player; combos with chair-tipping for emergent puzzle solutions.
 - Stealth-between-escapes — guard AI segments where capture transitions to a new escape state instead of game over. Probably v1.0 or sequel. **→ Promoted: Loop-Refine pillars 1–2 (captor AI, free state). In progress; post-demo.**
 - Double-cuffed escape — wrists AND elbows cuffed; freeing wrists from a pole still leaves elbows bound.
-- **Struggle as a real mechanical verb (v1).** v0's choice to make barehand Struggle do nothing is correct given the current Space-spam implementation — but it tacitly admits Struggle has no mechanical body to it. A previous prototype involved feeling around for "sweet spots" on dual thumbsticks and rubbing across both simultaneously to work bonds loose. A fleshed-out Struggle of that kind could re-justify universal barehand struggle as a meaningful verb in its own right — and would change the puzzle grammar significantly (bonds become a real time/effort cost rather than a tool-presence binary). Park for v1 / sequel. **→ No longer parked: prototyped Day 197–201 as rhythm Struggle. See Loop-Refine Pillars.**
+- **Struggle as a real mechanical verb (v1).** v0's choice to make barehand Struggle do nothing is correct given the current Space-spam implementation — but it tacitly admits Struggle has no mechanical body to it. A previous prototype involved feeling around for "sweet spots" on dual thumbsticks and rubbing across both simultaneously to work bonds loose. A fleshed-out Struggle of that kind could re-justify universal barehand struggle as a meaningful verb in its own right — and would change the puzzle grammar significantly (bonds become a real time/effort cost rather than a tool-presence binary). Park for v1 / sequel. **→ No longer parked: prototyped Day 197–201 as rhythm Struggle. See Loop-Refine Pillars.** **→ Day 263: the sweet-spot version itself is a prototype next to the beat. See Feel for the give.**

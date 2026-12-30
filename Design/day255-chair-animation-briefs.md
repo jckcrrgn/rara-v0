@@ -15,6 +15,9 @@ Brief in this order:
 3. **What's at stake** (who might see or hear).
 4. **The shape you picture** (optional, a hint).
 
+Day 263, the same thing as four questions: what does she want, what's stopping her, what does
+she do about it, what ends the moment?
+
 Then judge by feel (too much, too subtle, too fast) and let the numbers follow.
 
 Build rules:
@@ -51,3 +54,31 @@ She wants to move quietly. Quiet is the point; the floor grips the chair legs.
 *Small shuffles, her hands gripping the seat, careful and controlled.*
 
 The opposite of the hop. The contrast sells both.
+
+**Backwards (locked Dec 28, Day 263): careful.** *She plants her feet and leans into the push,
+easing the chair back so he won't hear. It gives an inch, and she freezes to listen.*
+
+## Struggle legs (locked Dec 28, Day 263): drive
+
+Jack: "everything below the waist always holds stock still in a way that's grating me."
+
+She wants out, and her legs are the strongest thing she's got. They're roped together, so all
+she can do is plant her feet and push. The ropes hold.
+
+*On every pull she drives off the floor and her hips come up off the seat; the ropes hold; she
+sinks back, knees last.*
+
+The hold is at the top of a Perfect: up on her toes, hanging there. Under his eye it's the
+same push kept small, and her knees press against the turn of her shoulders. Built Day 263
+(`CassieLegsDriver`).
+
+## Gag down (locked Dec 28, Day 263): showing off
+
+Jack: "she wants to deliver her line and show she's unbothered by her ordeal, so she hooks the
+gag down with a little flourish reminiscent of a hair flip. She's sassy and self-possessed."
+
+She's free. Nothing resists any more, and that's the point: the first easy thing she's done
+all night, and she makes it look good.
+
+*One hand comes up, hooks the gag down with a flourish like a hair flip, a breath, and then
+the line. The gag stays hanging around her neck.*

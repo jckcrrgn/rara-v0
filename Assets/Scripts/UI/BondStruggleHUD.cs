@@ -613,6 +613,7 @@ public class BondStruggleHUD : MonoBehaviour
 				GuardController.GuardState.Caught => "CAUGHT",
 				GuardController.GuardState.Downed => "down",
 				GuardController.GuardState.Checking => "CHECKING YOUR BONDS",
+				GuardController.GuardState.Sweeping => guard.Attention >= guard.SeenAttention ? "WATCHING" : "SWEEPING, eyes on the floor",
 				_ => "",
 			};
 			if (looking && struggle.HandsOut) GUI.color = Color.red;   // the only danger
@@ -639,6 +640,45 @@ public class BondStruggleHUD : MonoBehaviour
 			GUI.Label(new Rect(340, barY + 54, 300, 22), $"BOOST  {struggle.LastBoost}");
 			GUI.color = prev;
 		}
+		if (struggle.feelForTheGive && struggle.feel.Working) DrawFeel(new Vector2(70f, barY + 150f));
+	}
+
+	// Day 263 prototype, F1 only: both sticks, and the answer. Green = the spot, brighter the more the
+	// rope is giving. White = the stick. The bars under them: the groove, how far into it she is, and her pace.
+	void DrawFeel(Vector2 at)
+	{
+		const float R = 42f;
+		var prev = GUI.color;
+		void Dot(Vector2 p, float size) =>
+			GUI.DrawTexture(new Rect(at.x + p.x * R - size * 0.5f, at.y - p.y * R - size * 0.5f, size, size), Texture2D.whiteTexture);
+		for (int hand = 0; hand < 2; hand++, at.x += R * 2.6f)
+		{
+			GUI.color = new Color(1f, 1f, 1f, 0.35f);
+			for (int i = 0; i < 36; i++) { float a = i * Mathf.PI / 18f; Dot(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 2f); }
+			float spot = struggle.feel.SpotNow(hand) * Mathf.Deg2Rad;
+			GUI.color = new Color(0.4f, 1f, 0.4f, 0.4f + 0.6f * struggle.feel.Give(hand));
+			Dot(new Vector2(Mathf.Cos(spot), Mathf.Sin(spot)), 11f);
+			GUI.color = Color.white;
+			Dot(struggle.feel.Stick(hand), 7f);
+		}
+		var bar = new Rect(at.x - R * 6.2f, at.y + R * 1.35f, R * 4.6f, 7f);
+		GUI.color = new Color(1f, 1f, 1f, 0.25f);
+		GUI.DrawTexture(bar, Texture2D.whiteTexture);
+		GUI.color = new Color(1f, 0.8f, 0.4f);
+		float full = bar.width;
+		bar.width = full * struggle.feel.Groove;
+		GUI.DrawTexture(bar, Texture2D.whiteTexture);
+		// Day 265: and under it how fast she's going. Past the line the rope squeals, and he's on to her.
+		bar.y += 12f;
+		bar.width = full;
+		GUI.color = new Color(1f, 1f, 1f, 0.25f);
+		GUI.DrawTexture(bar, Texture2D.whiteTexture);
+		GUI.color = struggle.TooFast ? new Color(1f, 0.35f, 0.3f) : new Color(0.5f, 0.85f, 1f);
+		bar.width = full * struggle.feel.Pace;
+		GUI.DrawTexture(bar, Texture2D.whiteTexture);
+		GUI.color = Color.white;
+		GUI.DrawTexture(new Rect(bar.x + full * struggle.TooFastPast - 1f, bar.y - 2f, 2f, 11f), Texture2D.whiteTexture);
+		GUI.color = prev;
 	}
 
 	// Day 218: the card's way back. Bottom-right and dim: top-right is where "Holding:" sits.
@@ -662,38 +702,27 @@ public class BondStruggleHUD : MonoBehaviour
 	{
 		bool pad = RaraInput.Read().usingPad;
 		string L(RaraInput.Button b) => RaraInput.Label(b);
-		string[,] rows = pad
-			? new string[,] {
-				{ "Choose bond", "Right stick" },
-				{ "Rock chair", "Left stick, flick left / right" },
-				{ "Move chair", $"hold {L(RaraInput.Button.LT)} + left stick" },
-				{ "Struggle", $"{L(RaraInput.Button.RT)}  (with her rhythm)" },
-				{ "Brace (he re-ties)", $"hold {L(RaraInput.Button.RT)} on his yank" },
-				{ "Untie", "D-pad  (follow the loop)" },
-				{ "Hide hands", L(RaraInput.Button.LB) },
-				{ "Pick up / set down", L(RaraInput.Button.A) },
-				{ "Strike", L(RaraInput.Button.X) },
-				{ "Restart", L(RaraInput.Button.Start) },
-			}
-			: new string[,] {
-				{ "Choose bond", "Arrow keys" },
-				{ "Rock chair", "A / D" },
-				{ "Move chair", "hold Shift + W A S D" },
-				{ "Struggle", "Space  (with her rhythm)" },
-				{ "Brace (he re-ties)", "hold Space on his yank" },
-				{ "Untie", "I J K L  (follow the loop)" },
-				{ "Hide hands", "G" },
-				{ "Pick up / set down", "E" },
-				{ "Strike", "H" },
-				{ "Restart", "R" },
-			};
+		bool feel = struggle.feelForTheGive;   // Day 263 prototype
+		var rows = new System.Collections.Generic.List<(string what, string how)>();
+		void Row(string what, string onPad, string onKeys) => rows.Add((what, pad ? onPad : onKeys));
+		if (struggle.chooseBond) Row("Choose bond", "Right stick", "Arrow keys");   // Day 265
+		if (feel) Row("Struggle", "both sticks: find the give, rub", "click, then rub the mouse");
+		else Row("Struggle", $"{L(RaraInput.Button.RT)}  (with her rhythm)", "Space  (with her rhythm)");
+		Row("Rock chair", feel ? $"hold {L(RaraInput.Button.LT)}, flick right stick" : "Left stick, flick left / right", "A / D");
+		Row("Move chair", $"hold {L(RaraInput.Button.LT)} + left stick", "hold Shift + W A S D");
+		Row("Brace (he re-ties)", $"hold {L(RaraInput.Button.RT)} on his yank", "hold Space on his yank");
+		Row("Untie", "D-pad  (follow the loop)", "I J K L  (follow the loop)");
+		Row("Hide hands", L(RaraInput.Button.LB), "G");
+		Row("Pick up / set down", L(RaraInput.Button.A), "E");
+		Row("Strike", L(RaraInput.Button.X), "H");
+		Row("Restart", L(RaraInput.Button.Start), "R");
 		string hideKey = pad ? L(RaraInput.Button.Select) : "Tab";
 
 		const float cw = 360f, lineH = 22f, labelW = 140f;   // Day 239: 18 clipped g / y
-		int n = rows.GetLength(0);
+		int n = rows.Count;
 		float ch = 16f + lineH * 3f + lineH * n + 8f + lineH + 12f;
 		// Day 239: left side, where the room is empty, so the card never sits on Cassie.
-		// Order builds from the stick: choose bond, then move chair; rare verbs at the bottom.
+		// The struggle first, then the chair; rare verbs at the bottom.
 		float x = 20f, y = 20f;
 		GUI.Box(new Rect(x, y, cw, ch), "");
 		var st = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow };
@@ -703,8 +732,8 @@ public class BondStruggleHUD : MonoBehaviour
 		GUI.Label(new Rect(x + 10f, ty, cw - 20f, lineH), "Don't get caught.", st); ty += lineH * 2f;
 		for (int i = 0; i < n; i++)
 		{
-			GUI.Label(new Rect(x + 10f, ty, labelW, lineH), rows[i, 0], st);
-			GUI.Label(new Rect(x + 10f + labelW, ty, cw - labelW - 20f, lineH), rows[i, 1], head);
+			GUI.Label(new Rect(x + 10f, ty, labelW, lineH), rows[i].what, st);
+			GUI.Label(new Rect(x + 10f + labelW, ty, cw - labelW - 20f, lineH), rows[i].how, head);
 			ty += lineH;
 		}
 		// Day 239: no table-edge tip. Testers find it (or don't) on their own.

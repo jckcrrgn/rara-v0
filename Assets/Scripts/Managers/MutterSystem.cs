@@ -99,6 +99,16 @@ using TMPro;
 /// Narrative lines win over ambient ones: a queued line that needs the panel
 /// an ambient (Background) line is using tears the ambient one down; an
 /// ambient line that would land on the narrative line's panel drops.
+///
+/// EMPHASIS (Day 263)
+/// ------------------
+/// A word written *like this* in any line shows in italics, no asterisks. The tag goes in
+/// whole, so the typing never shows half of one.
+///
+/// TRAILING OFF (Day 263)
+/// ----------------------
+/// PlayTrailing is an ambient line said over the shoulder: its letters come in while the
+/// whole line shrinks to nothing, voice with it, as its speaker walks off screen.
 /// </summary>
 public class MutterSystem : MonoBehaviour
 {
@@ -304,6 +314,14 @@ public class MutterSystem : MonoBehaviour
 		"the screen edge.")]
 	[SerializeField] private float bubbleEdgeMargin = 40f;
 
+	[Header("Trailing off (Day 263)")]
+	[Tooltip("PlayTrailing: how far through the walk the line stays full size before it starts to shrink.")]
+	[Range(0f, 0.9f)] [SerializeField] private float trailHold = 0.2f;
+	[Tooltip("PlayTrailing: how far through the walk the last letter is in. Later letters are smaller.")]
+	[Range(0.2f, 1f)] [SerializeField] private float trailTyped = 0.7f;
+	[Tooltip("PlayTrailing: the shape of the shrink. 1 = steady, higher = holds its size, then goes.")]
+	[Range(0.5f, 3f)] [SerializeField] private float trailCurve = 1.5f;
+
 	[Header("Floating text (Day 215)")]
 	[Tooltip("No box. Hides each mutter panel's background Image and gives the text a " +
 		"soft dark halo (TMP underlay) so it reads over the room.")]
@@ -419,6 +437,9 @@ public class MutterSystem : MonoBehaviour
 	private TMP_Text backgroundActiveText;
 	private Transform backgroundActiveWorldAnchor;
 	private Vector2 backgroundLineSize;
+	private bool trailing;                 // Day 263: the ambient line is shrinking away
+	private float trailScale = 1f;         // 1 = full size, 0 = gone
+	private Vector3 trailBaseScale;        // the panel's own scale, put back when the line ends
 
 	/// <summary>
 	/// True if a mutter is currently showing (either revealing characters or waiting
@@ -442,6 +463,24 @@ public class MutterSystem : MonoBehaviour
 	/// PlayerController to suppress Struggle on that frame (Space is shared).
 	/// </summary>
 	public bool WasJustDismissed => wasJustDismissed;
+
+	private string activeLine;            // Day 263: the line showing now, and who's saying it
+	private Speaker activeSpeaker;
+
+	/// <summary>
+	/// Day 263: what `who` is saying right now and how far through it they are, 0 to 1, so their head can
+	/// move with the words (CassieGagDriver). Paced by how long it takes to say, not how long it stays up.
+	/// False when they're not talking. Ambient lines don't count.
+	/// </summary>
+	public bool Saying(Speaker who, out string line, out float through)
+	{
+		line = activeLine;
+		through = 0f;
+		if (string.IsNullOrEmpty(line) || who != activeSpeaker || !(isRevealing || isWaitingForDismiss)) return false;
+		float spoken = Mathf.Max(CountWords(line) * bubbleSecondsPerWord, line.Length / Mathf.Max(charsPerSecond, 0.01f));
+		through = (Time.time - mutterStartTime) / Mathf.Max(0.1f, spoken);
+		return through < 1f;
+	}
 
 	void Awake()
 	{
@@ -592,6 +631,7 @@ public class MutterSystem : MonoBehaviour
 			Debug.LogError("MutterSystem: UI references not assigned.");
 			return false;
 		}
+		content = Emphasis(content);
 
 		// Background path: parallel pipeline. Does not interact with the
 		// blocking queue or IsActive. Drops if another background mutter is
@@ -686,6 +726,58 @@ public class MutterSystem : MonoBehaviour
 		return Play(content, speaker, MutterMode.Background);
 	}
 
+	/// <summary>True while a PlayTrailing line is still shrinking away.</summary>
+	public bool IsTrailing => isBackgroundActive && trailing;
+
+	/// <summary>
+	/// Day 263 (Jack): said while walking away. An ambient line, but the whole of it shrinks to
+	/// nothing over `seconds` (the time it takes the speaker to walk off screen), and his voice
+	/// goes with it. Same rules as PlayAmbient: newest wins, a narrative line on the panel wins.
+	/// </summary>
+	public bool PlayTrailing(string content, Speaker speaker, float seconds)
+	{
+		if (mutterRoot == null || mutterText == null || string.IsNullOrEmpty(content)) return false;
+		if ((isRevealing || isWaitingForDismiss) && activeRoot != null
+			&& ResolvePanelRoot(GetSpeakerConfig(speaker)) == activeRoot)
+			return false;
+		if (isBackgroundActive)
+		{
+			if (backgroundCoroutine != null) StopCoroutine(backgroundCoroutine);
+			TearDownBackground();
+		}
+		backgroundCoroutine = StartCoroutine(TrailingCycle(Emphasis(content), speaker, Mathf.Max(0.5f, seconds)));
+		return true;
+	}
+
+	/// <summary>Day 263: he breaks off mid-line (something turned him round). No-op if nothing is trailing.</summary>
+	public void CutTrailing()
+	{
+		if (!IsTrailing) return;
+		if (backgroundCoroutine != null) StopCoroutine(backgroundCoroutine);
+		TearDownBackground();
+	}
+
+	/// <summary>Day 263: seconds a line is on screen as a bubble (spoken time plus the tail).</summary>
+	public float SpokenSeconds(string content) =>
+		string.IsNullOrEmpty(content) ? 0f
+			: Mathf.Max(Mathf.Max(bubbleMinOnScreen, CountWords(content) * bubbleSecondsPerWord),
+				content.Length / Mathf.Max(charsPerSecond, 0.01f)) + bubbleTail;
+
+	/// <summary>Day 263: *word* becomes italics. Anything without a closing asterisk is left alone.</summary>
+	private static string Emphasis(string s)
+	{
+		if (string.IsNullOrEmpty(s) || s.IndexOf('*') < 0) return s;
+		return System.Text.RegularExpressions.Regex.Replace(s, @"\*(\S(?:[^*]*\S)?)\*", "<i>$1</i>");
+	}
+
+	/// <summary>Index of the '>' closing the tag that starts at i, or -1 if there's no tag there.</summary>
+	private static int TagEnd(string s, int i)
+	{
+		if (s[i] != '<') return -1;
+		int end = s.IndexOf('>', i);
+		return end > i && end - i <= 24 ? end : -1;
+	}
+
 	/// <summary>
 	/// Immediately close any active mutter and drain the queue. Used by
 	/// systems that need to interrupt the mutter flow with their own
@@ -739,6 +831,14 @@ public class MutterSystem : MonoBehaviour
 	/// </summary>
 	private void TearDownBackground()
 	{
+		if (trailing)
+		{
+			// Day 263: the panel is shared with his other lines. Full size, every letter, for the next one.
+			if (backgroundActiveRoot != null) backgroundActiveRoot.transform.localScale = trailBaseScale;
+			if (backgroundActiveText != null) backgroundActiveText.maxVisibleCharacters = 99999;   // TMP's default
+			trailing = false;
+			trailScale = 1f;
+		}
 		if (backgroundActiveRoot != null) backgroundActiveRoot.SetActive(false);
 		if (backgroundActiveText != null) backgroundActiveText.text = "";
 		backgroundActiveRoot = null;
@@ -778,6 +878,8 @@ public class MutterSystem : MonoBehaviour
 		isRevealing = true;
 		skipRequested = false;
 		mutterStartTime = Time.time;
+		activeLine = content;
+		activeSpeaker = speaker;
 		if (dismissPrompt != null) dismissPrompt.SetActive(false);
 
 		// Resolve which root/text to use for this mutter. If the speaker has
@@ -832,6 +934,9 @@ public class MutterSystem : MonoBehaviour
 				break;
 			}
 
+			int tag = TagEnd(content, i);   // Day 263: a tag goes in whole
+			if (tag > 0) { activeText.text += content.Substring(i, tag - i + 1); i = tag; continue; }
+
 			char c = content[i];
 			activeText.text += c;
 
@@ -884,10 +989,54 @@ public class MutterSystem : MonoBehaviour
 	/// </summary>
 	private IEnumerator BackgroundRevealCycle(string content, Speaker speaker)
 	{
-		isBackgroundActive = true;
 		float startTime = Time.time;
-
 		SpeakerConfig config = GetSpeakerConfig(speaker);
+		if (!OpenBackground(config, speaker, content)) yield break;
+		TMP_Text text = backgroundActiveText;
+
+		// Character-by-character reveal. No skip support — background mutters
+		// aren't dismissable, so skipRequested has no meaning here. No grunt
+		// pool change: PlayGrunt routes through the speaker's audioSourceOverride
+		// if set, which for the guard means his diegetic source.
+		bool startOfWord = true;
+		float secondsPerChar = 1f / Mathf.Max(charsPerSecond, 0.01f);
+
+		for (int i = 0; i < content.Length; i++)
+		{
+			int tag = TagEnd(content, i);   // Day 263: a tag goes in whole
+			if (tag > 0) { text.text += content.Substring(i, tag - i + 1); i = tag; continue; }
+
+			char c = content[i];
+			text.text += c;
+
+			if (char.IsWhiteSpace(c))
+			{
+				startOfWord = true;
+			}
+			else if (startOfWord)
+			{
+				PlayGrunt(config);
+				startOfWord = false;
+			}
+
+			yield return new WaitForSeconds(secondsPerChar);
+		}
+
+		// Hold the fully-revealed text on screen, then auto-dismiss. No prompt,
+		// no input — this is ambient pressure, not a beat that demands attention.
+		yield return new WaitForSeconds(bubbleMode
+			? BubbleHold(content, startTime)
+			: backgroundHoldDuration);
+
+		TearDownBackground();
+	}
+
+	/// <summary>
+	/// Take the panel for an ambient line and show it, empty. False if there's no panel.
+	/// </summary>
+	private bool OpenBackground(SpeakerConfig config, Speaker speaker, string content)
+	{
+		isBackgroundActive = true;
 
 		// Resolve panel for background. Mirrors ResolveActivePanel logic but
 		// writes to the background state fields, leaving the blocking pipeline's
@@ -919,7 +1068,7 @@ public class MutterSystem : MonoBehaviour
 		{
 			Debug.LogError("MutterSystem: no root/text resolved for background speaker " + speaker);
 			isBackgroundActive = false;
-			yield break;
+			return false;
 		}
 
 		backgroundActiveRoot = root;
@@ -935,37 +1084,51 @@ public class MutterSystem : MonoBehaviour
 			text.color = config.textColor;
 		}
 
-		// Character-by-character reveal. No skip support — background mutters
-		// aren't dismissable, so skipRequested has no meaning here. No grunt
-		// pool change: PlayGrunt routes through the speaker's audioSourceOverride
-		// if set, which for the guard means his diegetic source.
-		bool startOfWord = true;
-		float secondsPerChar = 1f / Mathf.Max(charsPerSecond, 0.01f);
+		return true;
+	}
 
-		for (int i = 0; i < content.Length; i++)
+	/// <summary>
+	/// Day 263: PlayTrailing. The whole line is laid out from the start and only its letters come
+	/// in, so it doesn't re-wrap while it shrinks. Timed off the clock, not per letter, so it ends
+	/// when he's off screen however fast the frames come.
+	/// </summary>
+	private IEnumerator TrailingCycle(string content, Speaker speaker, float seconds)
+	{
+		SpeakerConfig config = GetSpeakerConfig(speaker);
+		if (!OpenBackground(config, speaker, content)) yield break;
+		GameObject root = backgroundActiveRoot;
+		TMP_Text text = backgroundActiveText;
+
+		trailing = true;
+		trailScale = 1f;
+		trailBaseScale = root.transform.localScale;
+		text.text = content;
+		text.maxVisibleCharacters = 0;
+
+		// What shows, letter by letter, without the tags: grunts go on the first letter of a word.
+		string shown = System.Text.RegularExpressions.Regex.Replace(content, "<[^>]*>", "");
+		// Never slower than he talks: a long walk leaves the line up, not dragging.
+		float typed = Mathf.Min(seconds * trailTyped,
+			Mathf.Max(CountWords(shown) * bubbleSecondsPerWord, shown.Length / Mathf.Max(charsPerSecond, 0.01f)));
+		int seen = 0;
+		float start = Time.time;
+		while (true)
 		{
-			char c = content[i];
-			text.text += c;
+			float t = Time.time - start;
+			float p = Mathf.Clamp01(t / seconds);
+			float going = Mathf.Clamp01((p - trailHold) / Mathf.Max(0.01f, 1f - trailHold));
+			trailScale = Mathf.Max(0.01f, 1f - Mathf.Pow(going, trailCurve));   // never quite 0: TMP divides by it
+			root.transform.localScale = trailBaseScale * trailScale;
 
-			if (char.IsWhiteSpace(c))
-			{
-				startOfWord = true;
-			}
-			else if (startOfWord)
-			{
-				PlayGrunt(config);
-				startOfWord = false;
-			}
+			int upTo = Mathf.Min(shown.Length, Mathf.FloorToInt(t / typed * shown.Length) + 1);
+			for (; seen < upTo; seen++)
+				if (!char.IsWhiteSpace(shown[seen]) && (seen == 0 || char.IsWhiteSpace(shown[seen - 1])))
+					PlayGrunt(config, trailScale);
+			text.maxVisibleCharacters = seen;
 
-			yield return new WaitForSeconds(secondsPerChar);
+			if (p >= 1f) break;
+			yield return null;
 		}
-
-		// Hold the fully-revealed text on screen, then auto-dismiss. No prompt,
-		// no input — this is ambient pressure, not a beat that demands attention.
-		yield return new WaitForSeconds(bubbleMode
-			? BubbleHold(content, startTime)
-			: backgroundHoldDuration);
-
 		TearDownBackground();
 	}
 
@@ -1126,7 +1289,7 @@ public class MutterSystem : MonoBehaviour
 		}
 	}
 
-	private void PlayGrunt(SpeakerConfig config)
+	private void PlayGrunt(SpeakerConfig config, float loudness = 1f)
 	{
 		if (config == null) return;
 		if (config.gruntClips == null || config.gruntClips.Length == 0) return;
@@ -1140,13 +1303,13 @@ public class MutterSystem : MonoBehaviour
 		{
 			// Diegetic route: world-positioned source handles spatial attenuation.
 			config.audioSourceOverride.pitch = pitch;
-			config.audioSourceOverride.PlayOneShot(clip, config.gruntVolume);
+			config.audioSourceOverride.PlayOneShot(clip, config.gruntVolume * loudness);
 		}
 		else
 		{
 			// Default route: AudioManager's 2D channel.
 			if (AudioManager.Instance == null) return;
-			AudioManager.Instance.PlaySFX(clip, config.gruntVolume, pitch);
+			AudioManager.Instance.PlaySFX(clip, config.gruntVolume * loudness, pitch);
 		}
 	}
 
@@ -1167,8 +1330,10 @@ public class MutterSystem : MonoBehaviour
 		Camera cam = anchorCamera != null ? anchorCamera : Camera.main;
 		if (cam == null) return;
 
-		TrackPanelToAnchor(activeRoot, activeWorldAnchor, cam, activeLineSize);
-		TrackPanelToAnchor(backgroundActiveRoot, backgroundActiveWorldAnchor, cam, backgroundLineSize);
+		TrackPanelToAnchor(activeRoot, activeWorldAnchor, cam, activeLineSize, bubbleEdgeMargin);
+		// Day 263: a trailing line's margin shrinks with it, so it goes out at the edge he left by.
+		TrackPanelToAnchor(backgroundActiveRoot, backgroundActiveWorldAnchor, cam, backgroundLineSize,
+			trailing ? bubbleEdgeMargin * trailScale : bubbleEdgeMargin);
 	}
 
 	/// <summary>
@@ -1195,7 +1360,7 @@ public class MutterSystem : MonoBehaviour
 	/// canvas (direct screen-coord assignment); Camera/World canvas would
 	/// need a conversion. L6 uses Overlay.
 	/// </summary>
-	private void TrackPanelToAnchor(GameObject root, Transform anchor, Camera cam, Vector2 lineSize)
+	private void TrackPanelToAnchor(GameObject root, Transform anchor, Camera cam, Vector2 lineSize, float margin)
 	{
 		if (anchor == null || root == null) return;
 		RectTransform rt = root.transform as RectTransform;
@@ -1221,7 +1386,7 @@ public class MutterSystem : MonoBehaviour
 			float right = size.x * (1f - rt.pivot.x) * scale.x;
 			float down = size.y * rt.pivot.y * scale.y;
 			float up = size.y * (1f - rt.pivot.y) * scale.y;
-			float m = bubbleEdgeMargin;
+			float m = margin;
 			sp.x = ClampInside(sp.x, m + left, Screen.width - m - right);
 			sp.y = ClampInside(sp.y, m + down, Screen.height - m - up);
 		}

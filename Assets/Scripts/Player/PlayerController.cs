@@ -1072,9 +1072,10 @@ public class PlayerController : MonoBehaviour
 
 	Pickupable strayItem;
 	/// <summary>Day 214: something she set down away from where she took it, still lying
-	/// there. The guard may notice it (GuardController.strayNoticeChance).</summary>
+	/// there. The guard may notice it (GuardController.strayNoticeChance). Not lamp glass (Day 263):
+	/// that's just glass on the floor, and he sweeps it up.</summary>
 	public Pickupable StrayItem =>
-		strayItem != null && strayItem.gameObject.activeInHierarchy && !strayItem.IsAtHome ? strayItem : null;
+		strayItem != null && !(strayItem is LampShard) && strayItem.gameObject.activeInHierarchy && !strayItem.IsAtHome ? strayItem : null;
 
 	/// <summary>
 	/// Day 214, BondStruggle path. A again with something in hand: she sets it down. In

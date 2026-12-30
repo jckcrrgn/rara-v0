@@ -50,6 +50,16 @@ using UnityEngine;
 /// Each untie input tugs both hands along the pressed direction in screen space — the
 /// same direction the bight will point. A fumble is a short, smaller tug back.
 ///
+/// ELBOWS TIED (Day 262, Jack)
+/// ---------------------------
+/// The first tie crosses her wrists behind her: that's her rest pose, and this layer leaves it
+/// alone. Once he's tied her elbows too (the first catch), her elbows are pulled together behind
+/// her back and her wrists are tied side by side instead. It rides her lean, and keeps the wrist
+/// grind the struggle adds. Working the elbow rope loose lets her elbows drift apart a little;
+/// when it falls they spring apart, and her wrists stay side by side, because that's how he tied
+/// them. The switch from crossed happens under the catch's black screen. Pose only: nothing in
+/// BondStruggle reads it. BondRopes draws the rope to match.
+///
 /// Unverified on this rig: pole side, knot offset, hand spread. All set by eye in the
 /// scene. Gizmos draw the targets and poles with the component selected.
 /// </summary>
@@ -62,6 +72,8 @@ public class CassieHandsDriver : CassieRigLayer
 	[SerializeField] private BondStruggle struggle;
 	[Tooltip("Empty = found on this object. Yields the arms to it while it plays or holds.")]
 	[SerializeField] private CassieStrikeDriver strike;
+	[Tooltip("Empty = found on this object. The wriggle's clock and size come from it.")]
+	[SerializeField] private CassieStruggleDriver torso;
 	[Tooltip("Cassie's Humanoid Animator. Empty = found on this object, parents, children.")]
 	[SerializeField] private Animator animator;
 
@@ -107,6 +119,30 @@ public class CassieHandsDriver : CassieRigLayer
 		"side (+ = outward). Flip y or z if the elbows bend the wrong way.")]
 	[SerializeField] private Vector3 elbowPole = new Vector3(0.35f, -0.1f, -0.1f);
 
+	[Header("Elbows tied (Day 262)")]
+	[Tooltip("Once he's tied her elbows: elbows pulled together behind her, wrists side by side. Off = she " +
+		"keeps the crossed wrists of the first tie.")]
+	[SerializeField] private bool elbowPose = true;
+	[Tooltip("How far apart her elbows are when that rope is tight (m, middle to middle). Her arms are 0.074 across.")]
+	[SerializeField] private float elbowGap = 0.088f;
+	[Tooltip("How far apart they go once that rope is off but her wrists are still tied (m).")]
+	[SerializeField] private float elbowGapFree = 0.31f;
+	[Tooltip("How much of that she wins back by working the elbow rope loose, before it falls.")]
+	[Range(0f, 1f)] [SerializeField] private float elbowGive = 0.25f;
+	[Tooltip("How far apart her wrists are, side by side (m, middle to middle). Her forearms are 0.056 across.")]
+	[SerializeField] private float wristGap = 0.064f;
+	[Tooltip("Where her wrists hang, from between her shoulders (m): x = down her back, y = out behind her. " +
+		"Under 0.23 out, her thumbs go into the chair's seat.")]
+	[SerializeField] private Vector2 wristsHang = new Vector2(0.395f, 0.25f);
+	[Tooltip("Seconds for her elbows to spring apart when the rope falls.")]
+	[SerializeField] private float elbowTime = 0.35f;
+
+	[Header("Wriggling in the rope (Day 263)")]
+	[Tooltip("Her wrists work past each other, one up as the other goes down (m each, at full effort).")]
+	[Range(0f, 0.03f)] [SerializeField] private float wristSaw = 0.018f;
+	[Tooltip("Working her elbows, the pair of them shift this far side to side behind her (m).")]
+	[Range(0f, 0.04f)] [SerializeField] private float elbowShift = 0.016f;
+
 	[Header("Work motion")]
 	[Tooltip("Tug distance per correct untie input, metres, along the pressed direction.")]
 	[SerializeField] private float workAmplitude = 0.035f;
@@ -142,6 +178,27 @@ public class CassieHandsDriver : CassieRigLayer
 	private Vector3 _gizL, _gizR, _gizPoleL, _gizPoleR;
 	private bool _gizValid;
 
+	// Day 262: her arms at rest, for the elbows-tied pose.
+	private struct ArmRest
+	{
+		public Transform up, lo, hand;
+		public Quaternion upRel;               // upper arm, seen from her chest
+		public Quaternion loLocal, handLocal;  // forearm and hand
+		public Vector3 upAlong, loAlong;       // which way each bone runs, in its own space
+		public float a, b;                     // how long each is
+	}
+	private ArmRest _armL, _armR;
+	private Transform _chest;                      // the bone her neck grows out of
+	private Vector3 _chestUp;                      // up her back, in that bone's space
+	private Vector3 _midRest, _upRest, _fwdRest;   // between her shoulders, and her chest's up and front, in the rig's space
+	private bool _armsOk;
+	private float _shift;                          // Day 263: her tied elbows, off centre (m)
+	private float _side = -1f;                     // her wrists are side by side: 0 = crossed, 1 = side by side. Under 0 = not started
+	private float _elbows;                         // her elbows are pulled together: 1 = tight
+	private float _elbowNeat;                      // the elbow rope's progress when he last tightened it
+	private bool _elbowTied, _duelWas;             // last frame's, to see him tie it
+	private int _catchWas;
+
 	protected override void DeclareBones()
 	{
 		Declare(HumanBodyBones.Hips);             // Day 209: the fold at the hip
@@ -153,6 +210,8 @@ public class CassieHandsDriver : CassieRigLayer
 		Declare(HumanBodyBones.LeftLowerArm);
 		Declare(HumanBodyBones.RightUpperArm);
 		Declare(HumanBodyBones.RightLowerArm);
+		Declare(HumanBodyBones.LeftHand);         // Day 262: laid flat together, elbows tied
+		Declare(HumanBodyBones.RightHand);
 	}
 
 	protected override void Awake()
@@ -161,6 +220,7 @@ public class CassieHandsDriver : CassieRigLayer
 		if (player == null) player = FindFirstObjectByType<PlayerController>();
 		if (struggle == null && player != null) struggle = player.GetComponent<BondStruggle>();
 		if (strike == null) strike = GetComponent<CassieStrikeDriver>();
+		if (torso == null) torso = GetComponent<CassieStruggleDriver>();
 		if (animator == null) animator = GetComponent<Animator>();
 		if (animator == null) animator = GetComponentInParent<Animator>();
 		if (animator == null) animator = GetComponentInChildren<Animator>();
@@ -186,6 +246,7 @@ public class CassieHandsDriver : CassieRigLayer
 				_legRelR = Quaternion.Inverse(hp.rotation) * r.rotation;
 				_jointsRel = hp.InverseTransformPoint((l.position + r.position) * 0.5f);
 			}
+			_armsOk = CaptureArms();   // Day 262
 		}
 	}
 
@@ -256,6 +317,7 @@ public class CassieHandsDriver : CassieRigLayer
 
 	public override void Contribute(float dt)
 	{
+		EaseElbows(dt);
 		bool hiding = struggle != null && struggle.IsHidingHands;
 		float time = WantOut ? reachTime : hiding ? Mathf.Max(0.01f, struggle.handsBackTime) : reachTime;
 		_weight = Mathf.MoveTowards(_weight, WantOut ? 1f : 0f, dt / Mathf.Max(0.01f, time));
@@ -380,6 +442,16 @@ public class CassieHandsDriver : CassieRigLayer
 		_gizValid = false;
 		PinLegs();   // before anything reads the pose
 		float w = Ease(_weight);
+		// Day 262: fades out as her hands come round to a knot or her lap, back in as they go behind her.
+		float behind = RealOut || AtKnot ? 1f - w : 1f;
+		_shift = Wriggle(out float saw) * elbowShift;
+		TieElbows(Ease(_side) * behind);
+		if (Mathf.Abs(saw) * behind > 1e-5f)
+		{
+			// Day 263: along each forearm, one toward her hand and the other back.
+			Nudge(_armL, (_armL.hand.position - _armL.lo.position).normalized * (saw * behind));
+			Nudge(_armR, (_armR.hand.position - _armR.lo.position).normalized * (-saw * behind));
+		}
 		if (w <= 0.0001f || animator == null) return;
 		if (!Facing(out Vector3 right, out Vector3 up, out Vector3 fwd)) return;
 
@@ -407,6 +479,192 @@ public class CassieHandsDriver : CassieRigLayer
 		Solve(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,
 			_gizR, +1f, right, up, fwd, w, out _gizPoleR);
 		_gizValid = true;
+	}
+
+	// ---- Elbows tied (Day 262) ---------------------------------------------------------
+
+	bool CaptureArms()
+	{
+		Transform neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+		Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+		if (neck == null || spine == null) return false;
+		_chest = neck.parent != null ? neck.parent : spine;   // her avatar maps no Chest bone
+		if (!CaptureArm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, out _armL)) return false;
+		if (!CaptureArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, out _armR)) return false;
+		Vector3 right = _armR.up.position - _armL.up.position;
+		Vector3 up = Vector3.ProjectOnPlane(neck.position - spine.position, right);
+		if (right.sqrMagnitude < 1e-6f || up.sqrMagnitude < 1e-6f) return false;
+		right.Normalize();
+		up.Normalize();
+		_chestUp = Quaternion.Inverse(_chest.rotation) * up;
+		Transform root = animator.transform;
+		Quaternion undo = Quaternion.Inverse(root.rotation);
+		_midRest = undo * ((_armL.up.position + _armR.up.position) * 0.5f - root.position);
+		_upRest = undo * up;
+		_fwdRest = undo * Vector3.Cross(right, up);
+		return true;
+	}
+
+	bool CaptureArm(HumanBodyBones upB, HumanBodyBones loB, HumanBodyBones handB, out ArmRest arm)
+	{
+		arm = default;
+		arm.up = animator.GetBoneTransform(upB);
+		arm.lo = animator.GetBoneTransform(loB);
+		arm.hand = animator.GetBoneTransform(handB);
+		if (arm.up == null || arm.lo == null || arm.hand == null) return false;
+		Vector3 e = arm.lo.position - arm.up.position, h = arm.hand.position - arm.lo.position;
+		arm.a = e.magnitude;
+		arm.b = h.magnitude;
+		if (arm.a < 1e-4f || arm.b < 1e-4f) return false;
+		arm.upRel = Quaternion.Inverse(_chest.rotation) * arm.up.rotation;
+		arm.loLocal = arm.lo.localRotation;
+		arm.handLocal = arm.hand.localRotation;
+		arm.upAlong = Quaternion.Inverse(arm.up.rotation) * (e / arm.a);
+		arm.loAlong = Quaternion.Inverse(arm.lo.rotation) * (h / arm.b);
+		return true;
+	}
+
+	/// <summary>Eases the pose toward how she's tied now. The first frame snaps, so a level that starts
+	/// with her elbows tied starts in the pose.</summary>
+	void EaseElbows(float dt)
+	{
+		int i = -1;
+		if (elbowPose && struggle != null && struggle.bonds != null)
+			i = System.Array.FindIndex(struggle.bonds, x => (x.limb & BoundLimbs.Elbows) != 0);
+		BondStruggle.StruggleBond b = i >= 0 ? struggle.bonds[i] : null;
+
+		bool striking = strike != null && strike.OwnsArms;   // its poses are offsets from the crossed rest pose
+		bool tied = b != null && b.Bound;
+		float side = b != null && b.active && !striking ? 1f : 0f, together = 0f;
+		if (tied)
+		{
+			// Tight from where he last tied it, looser as she works it from there: the rule BondRopes draws by.
+			bool takesIt = struggle.InDuel && !_duelWas && struggle.DuelBond == i;
+			if (!_elbowTied || struggle.Catches != _catchWas || takesIt || b.progress < _elbowNeat) _elbowNeat = b.progress;
+			together = 1f - elbowGive * Mathf.Clamp01((b.progress - _elbowNeat) / Mathf.Max(0.01f, 1f - _elbowNeat));
+		}
+		_elbowTied = tied;
+		_duelWas = struggle != null && struggle.InDuel;
+		_catchWas = struggle != null ? struggle.Catches : 0;
+
+		if (_side < 0f) { _side = side; _elbows = together; return; }
+		_side = Mathf.MoveTowards(_side, side, dt / Mathf.Max(0.01f, striking ? 0.15f : elbowTime));
+		_elbows = Mathf.Lerp(_elbows, together, 1f - Mathf.Exp(-3f * dt / Mathf.Max(0.01f, elbowTime)));
+	}
+
+	/// <summary>Day 263: where the wriggle has her arms now. Returns how far her tied elbows are shifted, -1..1;
+	/// `saw` is how far her wrists have slid past each other (m). Timing and size are the torso's.</summary>
+	float Wriggle(out float saw)
+	{
+		saw = 0f;
+		if (!_armsOk || torso == null || !torso.Wriggling || (strike != null && strike.OwnsArms)) return 0f;
+		float size = torso.Effort * torso.SwingSize;
+		if (size <= 1e-4f) return 0f;
+		float w = torso.Swing(0.06f) * size;   // a touch behind her shoulders
+		Vector3 on = torso.Working;            // wrists, elbows, ankles
+		if (!struggle.HandsFree) saw = wristSaw * w * (on.x + 0.5f * on.y + 0.25f * on.z);
+		return struggle.ElbowsBound ? w * (0.35f * on.x + on.y + 0.15f * on.z) : 0f;
+	}
+
+	/// <summary>Moves her wrist by `by`. Her elbow stays on the side it's on, her hand keeps its turn.</summary>
+	static void Nudge(in ArmRest arm, Vector3 by)
+	{
+		Vector3 s = arm.up.position, e = arm.lo.position, to = arm.hand.position + by - s;
+		Quaternion hand = arm.hand.rotation;
+		// Day 265: the last bit of her reach comes on softly, or her elbow stops dead as the arm goes straight.
+		float reach = (arm.a + arm.b) * 0.998f, d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, arm.a + arm.b);
+		float from = Mathf.Max((arm.hand.position - s).magnitude, reach * 0.96f), left = reach - from;
+		if (d > from) d = left > 1e-4f ? from + left * (1f - Mathf.Exp((from - d) / left)) : Mathf.Min(d, reach);
+		Vector3 n = to.normalized, side = Vector3.ProjectOnPlane(e - s, n);
+		if (side.sqrMagnitude < 1e-8f) return;
+		float at = (arm.a * arm.a - arm.b * arm.b + d * d) / (2f * d);
+		Vector3 elbow = s + n * at + side.normalized * Mathf.Sqrt(Mathf.Max(0f, arm.a * arm.a - at * at));
+		arm.up.rotation = Quaternion.FromToRotation(e - s, elbow - s) * arm.up.rotation;
+		arm.lo.rotation = Quaternion.FromToRotation(arm.hand.position - arm.lo.position, s + n * d - arm.lo.position) * arm.lo.rotation;
+		arm.hand.rotation = hand;
+	}
+
+	/// <summary>
+	/// Elbows pulled together behind her back, forearms straight down, hands flat together, by w. Runs on the
+	/// pose CassieRig has just written, so it follows her chest through every lean and yank.
+	/// </summary>
+	void TieElbows(float w)
+	{
+		if (!_armsOk || w <= 0.0001f) return;
+		Vector3 sL = _armL.up.position, sR = _armR.up.position, mid = (sL + sR) * 0.5f;
+		Vector3 right = (sR - sL).normalized;
+		Vector3 up = Vector3.ProjectOnPlane(_chest.rotation * _chestUp, right).normalized;
+		Vector3 fwd = Vector3.Cross(right, up);
+		Vector3 hang = -up * wristsHang.x - fwd * wristsHang.y;   // from there to her wrists
+
+		// Her hands hang behind the chair's seat. Leaning back (his yank, the brace) must not swing them
+		// through it, so her arms swing out behind her: her hands stay as far back as when she sits still.
+		Transform root = animator.transform;
+		Vector3 front = root.rotation * Vector3.forward, ahead = Vector3.ProjectOnPlane(front, right);
+		float still = _midRest.z - _upRest.z * wristsHang.x - _fwdRest.z * wristsHang.y;
+		float past = Vector3.Dot(mid + hang - root.position, front) - still;
+		if (past > 0f && ahead.sqrMagnitude > 0.1f)
+		{
+			float len = hang.magnitude, share = ahead.magnitude;
+			ahead /= share;
+			Vector3 down = Vector3.Cross(right, ahead);
+			if (Vector3.Dot(down, hang) < 0f) down = -down;
+			float a = Mathf.Max(Vector3.Dot(hang, ahead) - past / share, -0.95f * len);
+			hang = ahead * a + down * Mathf.Sqrt(Mathf.Max(0f, len * len - a * a));
+		}
+		Vector3 wrists = mid + hang;
+
+		float gap = Mathf.Lerp(elbowGapFree, elbowGap, _elbows);
+		Vector3 wL = wrists - right * (wristGap * 0.5f), wR = wrists + right * (wristGap * 0.5f);
+		Vector3 eL = ElbowAt(_armL, -gap * 0.5f + _shift, mid, right, fwd, ref wL);
+		Vector3 eR = ElbowAt(_armR, gap * 0.5f + _shift, mid, right, fwd, ref wR);
+		Vector3 along = (wL - eL).normalized + (wR - eR).normalized;
+		BendArm(_armL, eL, wL, along, w);
+		BendArm(_armR, eR, wR, along, w);
+	}
+
+	/// <summary>Where the elbow goes: `x` out from the middle of her back, on the circle the two bones allow,
+	/// on the side away from her. A wrist past the arm's reach is brought in.</summary>
+	static Vector3 ElbowAt(in ArmRest arm, float x, Vector3 mid, Vector3 right, Vector3 fwd, ref Vector3 wrist)
+	{
+		Vector3 s = arm.up.position, to = wrist - s;
+		Vector3 n = to.sqrMagnitude > 1e-8f ? to.normalized : -fwd;
+		float d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, (arm.a + arm.b) * 0.999f);
+		wrist = s + n * d;
+		float h = (arm.a * arm.a - arm.b * arm.b + d * d) / (2f * d);
+		float r = Mathf.Sqrt(Mathf.Max(0f, arm.a * arm.a - h * h));
+		Vector3 p = Vector3.ProjectOnPlane(right, n).normalized, q = Vector3.Cross(n, p);
+		if (Vector3.Dot(q, fwd) > 0f) q = -q;
+		Vector3 c = s + n * h;
+		float cos = Mathf.Clamp((x - Vector3.Dot(c - mid, right)) / Mathf.Max(1e-4f, r * Vector3.Dot(p, right)), -1f, 1f);
+		return c + p * (r * cos) + q * (r * Mathf.Sqrt(1f - cos * cos));
+	}
+
+	/// <summary>Turns the arm's bones to put the elbow and wrist there, from her rest pose by the shortest way,
+	/// so no bone rolls. The hand lies `along`. What the struggle added to her forearm goes back on top.</summary>
+	void BendArm(in ArmRest arm, Vector3 elbow, Vector3 wrist, Vector3 along, float w)
+	{
+		Quaternion up0 = arm.up.localRotation, lo0 = arm.lo.localRotation, hand0 = arm.hand.localRotation;
+
+		// Split what's on the forearm into a roll about its length (the grind) and a swing (the covert brace,
+		// wrists pushed apart). That swing is set for crossed wrists: side by side, apart is the other way.
+		Quaternion added = Quaternion.Inverse(arm.loLocal) * lo0;
+		Vector3 v = arm.loAlong * Vector3.Dot(new Vector3(added.x, added.y, added.z), arm.loAlong);
+		Quaternion roll = Quaternion.Normalize(new Quaternion(v.x, v.y, v.z, added.w));
+		Quaternion swing = added * Quaternion.Inverse(roll);
+
+		Quaternion u = _chest.rotation * arm.upRel;
+		u = Quaternion.FromToRotation(u * arm.upAlong, elbow - arm.up.position) * u;
+		Quaternion l = u * arm.loLocal;
+		l = Quaternion.FromToRotation(l * arm.loAlong, wrist - elbow) * l;
+		Quaternion h = Quaternion.FromToRotation(wrist - elbow, along) * l * arm.handLocal;
+
+		Quaternion upTied = Quaternion.Inverse(arm.up.parent.rotation) * u;
+		Quaternion loTied = Quaternion.Inverse(u) * l * Quaternion.Inverse(swing) * roll;
+		Quaternion handTied = Quaternion.Inverse(l) * h;
+		arm.up.localRotation = Quaternion.Slerp(up0, upTied, w);
+		arm.lo.localRotation = Quaternion.Slerp(lo0, loTied, w);
+		arm.hand.localRotation = Quaternion.Slerp(hand0, handTied, w);
 	}
 
 	/// <summary>

@@ -2369,7 +2369,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerController: {fileID: 1333935372}
   beatPause: 1.5
-  victoryMutterLine: I've had worse. He hasn't.
+  victoryMutterLine: I've had worse. How about you?
   verboseLogging: 1
 --- !u!4 &677440321
 Transform:
@@ -9430,6 +9430,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22d31df2335b87a43ab5befae53c9344, type: 3}
       insertIndex: -1
       addedObject: {fileID: 979654076}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22d31df2335b87a43ab5befae53c9344, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 979654078}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22d31df2335b87a43ab5befae53c9344, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 979654079}
   m_SourcePrefab: {fileID: 100100000, guid: 22d31df2335b87a43ab5befae53c9344, type: 3}
 --- !u!4 &979654069 stripped
 Transform:
@@ -9471,7 +9477,7 @@ MonoBehaviour:
   wristTwistAmplitude: 15
   struggle: {fileID: 0}
   idleIntensity: 0.7
-  swayShape: 1
+  swayShape: 3
   beatSharpness: 0.6
   beatShape: 3
   beatSurge: 0.6
@@ -9679,6 +9685,42 @@ MonoBehaviour:
   fumbleShare: 0.4
   debugForceReach: 0
   heldItemShowsOut: 1
+--- !u!114 &979654078
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 979654070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e269088602204c3082289d85ab33f9d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rig: {fileID: 979654075}
+  order: 3
+  player: {fileID: 1333935372}
+  struggle: {fileID: 1652804368}
+  torso: {fileID: 979654072}
+  animator: {fileID: 979654071}
+--- !u!114 &979654079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 979654070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 039f1da23bfe4e81bf5cbc07e39eb8a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rig: {fileID: 979654075}
+  order: 4
+  player: {fileID: 1333935372}
+  ropes: {fileID: 1652804380}
+  torso: {fileID: 979654072}
+  animator: {fileID: 979654071}
 --- !u!1 &1007953695
 GameObject:
   m_ObjectHideFlags: 0
@@ -11486,6 +11528,7 @@ GameObject:
   - component: {fileID: 1299264752}
   - component: {fileID: 1299264751}
   - component: {fileID: 1299264756}
+  - component: {fileID: 1299264757}
   m_Layer: 0
   m_Name: Guard
   m_TagString: Untagged
@@ -11579,6 +11622,34 @@ MonoBehaviour:
   fadeTime: 0.4
   stillSpeed: 0.05
   stillTurn: 10
+--- !u!114 &1299264757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1299264750}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 016f86d9be774292a64d1592c08582f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wood: {r: 0.66, g: 0.46, b: 0.27, a: 1}
+  straw: {r: 0.9, g: 0.74, b: 0.4, a: 1}
+  tin: {r: 0.62, g: 0.67, b: 0.73, a: 1}
+  outline: 0.008
+  reachSeconds: 0.36
+  dragSeconds: 0.46
+  flickSeconds: 0.16
+  brushLift: 0.1
+  bend: {x: 9, y: 25}
+  twist: {x: 30, y: 18}
+  weightShift: {x: -0.025, y: 0.055}
+  bodyLead: 0.07
+  plantSeconds: 0.4
+  sweepClip: {fileID: 0}
+  glassClip: {fileID: 0}
+  volume: 0.6
 --- !u!114 &1333935372 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4118337886289226959, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
@@ -11723,6 +11794,15 @@ MonoBehaviour:
   - Where do you think you're going?
   crashArrivalLine: Making a mess, sweetheart?
   haulFadeDuration: 0.35
+  fetchBroomLine: Man, I *liked* that lamp. Now I gotta clean up after some...
+  fetchBroomSeconds: 4.2
+  sweepLine: Just watch the girl, they said...
+  sawShardLine: What have you got there?
+  sweepAttention: 0.5
+  lookUpSeconds: 1.2
+  tidyStrokes: 1
+  glassNearHer: 2.5
+  glassUnderFade: 1.1
   caughtCheckGuardLine: I knew it. Let's just tighten these.
   caughtBumpGuardLine: Whoa whoa whoa! What are you doin'? You know what? Come here.
   edgeWarningLine: What are you up to?
@@ -13808,6 +13888,27 @@ MonoBehaviour:
   barehandLine: This could take a while...
   barehandHits: 8
   edgeLine: The table edge...
+--- !u!114 &1652804380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1652804365}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b71f28010f484991810a17fd4a7405bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  struggle: {fileID: 1652804368}
+  rig: {fileID: 0}
+  hands: {fileID: 0}
+  ropeMaterial: {fileID: 2100000, guid: c7a85393ea2c93f4b96624b5d858721c, type: 2}
+  oldRopes:
+  - {fileID: 1385257078}
+  - {fileID: 975361372}
+  - {fileID: 7130213002}
+  hideOldRopes: 1
 --- !u!1 &1674656236
 GameObject:
   m_ObjectHideFlags: 0
@@ -15878,6 +15979,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2795448765098500059, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1652804371}
+    - targetCorrespondingSourceObject: {fileID: 2795448765098500059, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1652804380}
   m_SourcePrefab: {fileID: 100100000, guid: 29101703464096c42a7240abc7ef60ec, type: 3}
 --- !u!4 &8205259987904620298 stripped
 Transform:

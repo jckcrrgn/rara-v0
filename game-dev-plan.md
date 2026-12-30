@@ -1,18 +1,19 @@
 # Rara — Plan
-**Status Rara Day 261 / 2026-12-26:** free demo live on itch since Sat Nov 21 (donations).
+**Status Rara Day 263 / 2026-12-28:** free demo live on itch since Sat Nov 21 (donations).
 **Progress:** A done in code (Day 241). B done Day 248 (cap met: the guard's breath in
 Jack's voice, a missed brace re-ties fully). Lamp + chair tip joined the slice early
 (Day 248–249): bump the table to walk the lamp off, the crash brings him; tip without
 breaking, he finds her down and hauls her up; pad scheme Day 251. Day 254–255: pulls
 under his eye carry risk (covert Perfect = shimmy), a seen table-edge struggle warns
-first. **Room pass done** (Day 255–258): chair-sized collider, legged table, the
-warehouse office. Day 261: the tip falls visibly (no more snap flat). Devlog post
-"Slice 2: New Room, New Things to Break" live on itch (Dec 24).
+first. Room pass done Day 258 (chair-sized collider, legged table, the warehouse office),
+the visible tip fall Day 261, rope and the cloth gag on her body Day 262. Devlog post
+"Slice 2: New Room, New Things to Break" live on itch (Dec 24; its lamp, crash-line and
+strike GIFs stood in for the perfect-pull GIF).
 **Feature freeze Sat Jan 16 (Day 254).** Then fixes + the cold test only.
 **Active milestone: slice 2, A + B + lamp + tip in L7** (the demo room; L6 call, Day 233).
 **First public build Sat Jan 30 2027** (confirmed at the weekly review, Day 235).
 Patreon opens with that build.
-*Refreshed Day 235, progress Day 261. The Day 205 demo plan is collapsed to a record below.*
+*Refreshed Day 235, progress Day 263. The Day 205 demo plan is collapsed to a record below.*
 
 ---
 
@@ -27,7 +28,7 @@ Twelve levels, three acts:
 | Act 3 | L11–12 | Showpiece + Finale |
 
 **Cassie:** auburn-red hair in a high ponytail, slightly loose and tousled, with
-face-framing strands and a small gold hair tie. Cream/ivory ribbed cropped
+face-framing strands and a small gold hair tie. Forest green ribbed cropped
 long-sleeve with a high mock/funnel neck. Ultra high-waisted brown/camel pleated
 trousers, waistband above the navel, narrow midriff strip. Small gold hoops.
 Sardonic detective. Escapes on her own competence, every time, with no rescuer.
@@ -65,6 +66,31 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   rock, tip). IF TIME: the guard tracks her while she hops; Cass's tip animation (the
   visible fall landed Day 261).
   NEXT SLICE: hop/scoot animation, the kick, anything new.
+- **Where that stands (Day 263):** room pass ✓ (Day 258). Visible rope joined the slice Dec 27
+  and is done ✓ (Day 262, 13 days before its cutoff). Animation: the tip falls instead of
+  snapping ✓ (Day 261), and she wriggles slowly against the rope, legs and all, instead of
+  yanking at it (Day 263). Free, she hooks her gag down with a flourish before her line, in both
+  endings; it hangs round her neck (Day 263, her mouth is a stand-in). Glass sweep (Day 263,
+  Jack's calls): he grumbles, goes off for a broom, and sweeps on his next visit, eyes on the
+  floor. Swept glass is gone for good. Found down in it, or seen taking a piece: he clears it on
+  the spot. Left for the freeze: SFX pass (the broom, the glass, the rope drop and the rope
+  rubbing have stand-in sounds, the gag has none).
+- **On trial (Day 263):** "feel for the give", another way to struggle, behind a switch next to the
+  beat (F5). Jack plays it from Dec 30 and judges it at the Jan 2 review. The beat ships on Jan 30
+  unless this clearly beats it.
+- **Backlog, from Jack's Dec 30 play (Day 265), none of it started:**
+  - [ ] **The other chairs match hers.** Replace them with copies of the chair Cass is tied to, for
+    consistency. In VS_Demo: HisChair, CardChair_N, CardChair_S and RollingChair.
+  - [ ] **He checks when we can see him.** Today he can see her from the doorway, off the top of the
+    picture, and that "feels too soon". It should run once he's close enough "that WE can see HIM", so
+    the door becomes the player's last chance. Measured on an ordinary visit: he sees her 1.1 s after
+    the door opens, his legs come into the picture at about 3.8 s, half of him by 4.2 s.
+  - [ ] **No more bond progress bar.** The ropes show it: "I'm satisfied with the way progress is shown on
+    the bonds themselves." (`BondStruggleHUD.showBondBar`, and its line in the GDD.)
+  - [ ] **Animate her hiding her hands.** "Right now they just snap back there." The move has to fit in
+    `handsBackTime` (0.4 s), because that's also how long she needs before he sees them.
+  - [ ] **What her hands do after the strike.** "Right now her hands just kinda float in front of her. It
+    looks like she doesn't know what to do with her hands."
 
 **Checkpoints (confirmed Day 235):**
 

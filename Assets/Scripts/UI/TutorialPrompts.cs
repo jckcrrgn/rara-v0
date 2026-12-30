@@ -7,6 +7,7 @@
 //   line          shows when                                  leaves when
 //   Struggle      start, after her entry mutter               hitsToLearn on-beat pulls
 //   Choose        struggle learned, 2+ bonds holding her      she picks another bond
+//                 (Day 265: only with BondStruggle.chooseBond)
 //   Move          choose learned (or shown)                   first hop / turn / scoot input
 //   Untie         the selected knot is in reach (Day 225: or   first correct untie or snip
 //                 cuttable, scissors in hand: "cut")
@@ -15,14 +16,17 @@
 //   Pick up       struggle learned, something in reach        she's holding it
 //   Brace         Day 240: he's re-tying (the cinch duel)     a Good-or-better brace;
 //                                                             leaves with the duel, may return
+//   Listening     Day 265: his steps outside have stopped     he walks on. Twice a run
+//   Watched       Day 265: feel for the give, he's close      she slows down. Twice a run
+//                 and looking, and she's going too fast
 //
 // Strike is not here: StrikeHintPrompt already pins it to the guard. Restart and the
 // table-edge tip stayed on the controls card until Day 239 (cut: testers find it themselves;
 // EdgeHintMutters still hints the room in her voice).
 //
 // RULES
-//   - One line on screen at a time. Most urgent first: Brace, Hide, Untie, Pick up, then the
-//     opening three in order.
+//   - One line on screen at a time. Most urgent first: Brace, Hide, the two about him, Untie,
+//     Pick up, then the opening three in order.
 //   - Anything the player does before its line comes up is learned: that line never shows.
 //   - A line that isn't acted on leaves after giveUpAfter seconds and doesn't come back
 //     this run. Struggle is the exception: it stays, nothing else can happen without it.
@@ -48,14 +52,28 @@ using UnityEngine.UI;
 
 public class TutorialPrompts : MonoBehaviour
 {
-	enum Step { Struggle = 0, Choose = 1, Move = 2, Untie = 3, Hide = 4, PickUp = 5, Brace = 6 }
-	const int StepCount = 7;
+	enum Step { Struggle = 0, Choose = 1, Move = 2, Untie = 3, Hide = 4, PickUp = 5, Brace = 6, Listening = 7, Watched = 8 }
+	const int StepCount = 9;
 
 	// Most urgent first.
-	static readonly Step[] Priority = { Step.Brace, Step.Hide, Step.Untie, Step.PickUp, Step.Struggle, Step.Choose, Step.Move };
+	static readonly Step[] Priority = { Step.Brace, Step.Hide, Step.Watched, Step.Listening, Step.Untie, Step.PickUp, Step.Struggle, Step.Choose, Step.Move };
+
+	// Day 265: these two are about what he's doing this second, not a control. They cut in, they type fast, they stay up
+	// long enough to read whatever he does next, and after the second time she knows.
+	static bool OfTheMoment(int step) => step == (int)Step.Listening || step == (int)Step.Watched;
+	const float MomentStays = 2.5f;
+	const int MomentTimes = 2;
 
 	[Header("Lines — {0} = the key on the last-touched device. Empty = skip that line.")]
 	public string struggleLine = "{0}: struggle. Follow her rhythm.";
+	[Tooltip("Day 263 prototype (BondStruggle.feelForTheGive): the struggle line, on the pad and on keys. Day 265: " +
+		"nothing to hold, so new words, and new names so old words saved in the scene don't carry over.")]
+	public string feelPad = "Roll {0} round until the rope gives. Rub back and forth there, both together.";
+	public string feelKeys = "{0}, then circle the mouse until the rope gives. Rub back and forth there.";
+	[Tooltip("Day 265: outside, his steps have stopped. (GuardController.StoppedToListen)")]
+	public string listeningLine = "He's stopped to listen. Ease off.";
+	[Tooltip("Day 265: feel for the give, he's close and looking, and she's going too fast.")]
+	public string watchedLine = "He's watching. Go slow and he won't see it.";
 	public string chooseLine = "{0}: choose a bond";
 	public string moveLine = "Hold {0}: move the chair";
 	public string untieLine = "{0}: untie. Follow the loop.";
@@ -126,6 +144,8 @@ public class TutorialPrompts : MonoBehaviour
 	readonly bool[] done = new bool[StepCount];      // the player has done it
 	readonly bool[] retired = new bool[StepCount];   // its line won't show (again) this run
 	readonly float[] onScreen = new float[StepCount];
+	readonly int[] times = new int[StepCount];       // how often it has come up
+	float begunAt;
 
 	Phase phase = Phase.Idle;
 	int current = -1;
@@ -139,6 +159,7 @@ public class TutorialPrompts : MonoBehaviour
 	bool lastUsingPad;
 
 	int hits;
+	bool lastFeel;
 	int lastSelected = -1;
 	int lastCatches;
 	bool pickUpInReach;
@@ -164,6 +185,7 @@ public class TutorialPrompts : MonoBehaviour
 		struggle.OnDuelTug += OnDuelTug;   // Day 240
 		lastSelected = struggle.Selected;
 		lastCatches = struggle.Catches;
+		lastFeel = struggle.feelForTheGive;
 	}
 
 	void OnDestroy()
@@ -225,6 +247,15 @@ public class TutorialPrompts : MonoBehaviour
 
 	void TrackDone()
 	{
+		// Day 263 prototype: a different way to struggle has to be learned again.
+		if (struggle.feelForTheGive != lastFeel)
+		{
+			lastFeel = struggle.feelForTheGive;
+			hits = 0;
+			done[(int)Step.Struggle] = retired[(int)Step.Struggle] = false;
+			if (phase == Phase.Showing && current == (int)Step.Struggle) Retext(lastUsingPad);
+		}
+
 		// Choose: the selection moved while the old bond still held her (a freed bond or a
 		// catch moves it too; those aren't her choosing).
 		int sel = struggle.Selected;
@@ -267,7 +298,8 @@ public class TutorialPrompts : MonoBehaviour
 		if (g == null) return false;
 		var s = g.CurrentState;
 		return s == GuardController.GuardState.Approaching || s == GuardController.GuardState.AtDoor ||
-			s == GuardController.GuardState.LeanIn || s == GuardController.GuardState.Checking;
+			s == GuardController.GuardState.LeanIn || s == GuardController.GuardState.Checking ||
+			s == GuardController.GuardState.Sweeping;
 	}
 
 	/// <summary>The moment for this line is now.</summary>
@@ -276,13 +308,15 @@ public class TutorialPrompts : MonoBehaviour
 		switch (s)
 		{
 			case Step.Struggle: return struggle.AnyBound;
-			case Step.Choose:   return done[(int)Step.Struggle] && BoundCount() >= 2;
-			case Step.Move:     return done[(int)Step.Struggle] && (Resolved(Step.Choose) || BoundCount() < 2);
+			case Step.Choose:   return struggle.chooseBond && done[(int)Step.Struggle] && BoundCount() >= 2;
+			case Step.Move:     return done[(int)Step.Struggle] && (!struggle.chooseBond || Resolved(Step.Choose) || BoundCount() < 2);
 			case Step.Untie:    return struggle.CanUntie(struggle.Selected) || struggle.CanCut(struggle.Selected);
 			// Hands out. Wait for the untie lesson unless he's on his way: then it can't wait.
 			case Step.Hide:     return struggle.HandsOut && !struggle.IsHidingHands && (Resolved(Step.Untie) || GuardComing());
 			case Step.PickUp:   return done[(int)Step.Struggle] && pickUpInReach && player.GetHeldItem() == null;
 			case Step.Brace:    return struggle.InDuel;
+			case Step.Listening: return GuardController.Instance != null && GuardController.Instance.StoppedToListen;
+			case Step.Watched:  return struggle.TooFast && GuardController.Instance != null && GuardController.Instance.WatchingClosely;
 			default:            return false;
 		}
 	}
@@ -290,7 +324,7 @@ public class TutorialPrompts : MonoBehaviour
 	bool Suppressed()
 	{
 		if (!player.enabled) return true;                                   // caught sequence
-		if (struggle.SlippedOut) return true;
+		if (struggle.Ending) return true;
 		if (EndCard.Instance != null && EndCard.Instance.IsShowing) return true;
 		return false;
 	}
@@ -332,9 +366,8 @@ public class TutorialPrompts : MonoBehaviour
 		{
 			case Phase.Idle:
 			{
-				if (Time.time < nextLineAt) return;
 				int want = Pick();
-				if (want >= 0) Begin(want);
+				if (want >= 0 && (Time.time >= nextLineAt || OfTheMoment(want))) Begin(want);
 				break;
 			}
 
@@ -345,7 +378,7 @@ public class TutorialPrompts : MonoBehaviour
 
 				if (typed < totalChars)
 				{
-					typed = Mathf.Min(totalChars, typed + charsPerSecond * Time.deltaTime);
+					typed = Mathf.Min(totalChars, typed + charsPerSecond * (OfTheMoment(current) ? 2f : 1f) * Time.deltaTime);
 					text.maxVisibleCharacters = Mathf.FloorToInt(typed);
 				}
 				onScreen[current] += Time.deltaTime;
@@ -358,19 +391,23 @@ public class TutorialPrompts : MonoBehaviour
 					retired[current] = true;
 					Leave(doneHold, gapBetween);
 				}
-				else if (current != (int)Step.Struggle && current != (int)Step.Brace && giveUpAfter > 0f && onScreen[current] >= giveUpAfter)
+				else if (OfTheMoment(current) && Time.time - begunAt < MomentStays && !(Pick() is int now && now >= 0 && Rank(now) < Rank(current))) { }
+				else if (current != (int)Step.Struggle && current != (int)Step.Brace && !OfTheMoment(current) && giveUpAfter > 0f && onScreen[current] >= giveUpAfter)
 				{
 					retired[current] = true;          // not acted on: the card still has it
 					Leave(0f, gapBetween);
 				}
 				else if (!Available((Step)current))
 				{
+					if (OfTheMoment(current) && times[current] >= MomentTimes) retired[current] = true;
 					Leave(0f, gapBetween);            // the moment passed: may come back
 				}
 				else
 				{
 					int want = Pick();
-					if (want >= 0 && Rank(want) < Rank(current)) Leave(0f, 0.15f);   // something more urgent
+					if (want < 0 || Rank(want) >= Rank(current)) break;
+					if (OfTheMoment(want)) Begin(want);   // Day 265: now or never
+					else Leave(0f, 0.15f);                // something more urgent
 				}
 				break;
 			}
@@ -393,6 +430,8 @@ public class TutorialPrompts : MonoBehaviour
 	void Begin(int step)
 	{
 		current = step;
+		begunAt = Time.time;
+		times[step]++;
 		phase = Phase.Showing;
 		lastUsingPad = RaraInput.Read().usingPad;
 		SetText(lastUsingPad);
@@ -432,13 +471,15 @@ public class TutorialPrompts : MonoBehaviour
 
 	string LineFor(Step s) => s switch
 	{
-		Step.Struggle => struggleLine,
+		Step.Struggle => !struggle.feelForTheGive ? struggleLine : lastUsingPad ? feelPad : feelKeys,
 		Step.Choose => chooseLine,
 		Step.Move => moveLine,
 		Step.Untie => struggle.CanCut(struggle.Selected) ? cutLine : untieLine,
 		Step.Hide => hideLine,
 		Step.PickUp => pickUpLine,
 		Step.Brace => braceLine,
+		Step.Listening => listeningLine,
+		Step.Watched => watchedLine,
 		_ => "",
 	};
 
@@ -448,7 +489,7 @@ public class TutorialPrompts : MonoBehaviour
 		{
 			return s switch
 			{
-				Step.Struggle => struggleKey,
+				Step.Struggle => struggle.feelForTheGive ? "Click" : struggleKey,
 				Step.Choose => chooseKeys,
 				Step.Move => moveKey,
 				Step.Untie => untieKey,
@@ -460,7 +501,7 @@ public class TutorialPrompts : MonoBehaviour
 		}
 		return s switch
 		{
-			Step.Struggle => RaraInput.Label(RaraInput.Button.RT),
+			Step.Struggle => struggle.feelForTheGive ? "both sticks" : RaraInput.Label(RaraInput.Button.RT),
 			Step.Choose => "R-stick",
 			Step.Move => RaraInput.Label(RaraInput.Button.LT) + " + L-stick",
 			Step.Untie => "D-pad",

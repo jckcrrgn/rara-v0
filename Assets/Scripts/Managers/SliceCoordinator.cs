@@ -109,6 +109,10 @@ public class SliceCoordinator : MonoBehaviour
         // Beat pause — strike breathes before Cassie speaks.
         yield return new WaitForSeconds(beatPause);
 
+        // Day 263: she pulls her gag down first, with a flourish. Day 265: and says it to him.
+        GuardController him = GuardController.Instance;
+        yield return CassieGagDriver.BeforeHerLine(() => him.Middle);
+
         // Victory mutter.
         if (MutterSystem.Instance != null && !string.IsNullOrEmpty(victoryMutterLine))
         {
