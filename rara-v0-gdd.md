@@ -545,7 +545,7 @@ looking? Is getting her into it a reward you play for? Do you know why he came i
 took and how much of that was looking for it (`[BondFeel]` in the console), and F1 shows the spots, the groove
 and the pace, with the line on it.
 
-### His steps (Rara Day 265)
+### His steps, and the door (Rara Day 265)
 
 Both ways of struggling. On `BondStruggle` levels his feet are heard one step at a time (`GuardSteps`):
 
@@ -553,9 +553,20 @@ Both ways of struggling. On `BondStruggle` levels his feet are heard one step at
 |---|---|
 | Muffled steps, up and down, left and right | He's outside and hasn't heard a thing |
 | The steps stop | He's heard something and he's listening (noise 0.12). Under 0.06 for a bit over a second and he walks on |
-| Clear steps, getting louder | He's on his way in. Quicker if he heard something |
+| Steps getting louder | He's on his way in. Quicker if he heard something |
+| The handle, and the door opening | About a second before he can see her. 0.6 s if he heard something, and he's rougher with it. His steps are clear from here on |
+| The door shutting | He's gone. His steps are muffled again |
 
 A line on screen says it the first two times: "He's stopped to listen. Ease off."
+
+**The door is Jack's:** "We should add a door sound when he enters and leaves." It opens the moment his eyes start to
+come up on the way in (`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while
+he's in the room. If he turns round before he's out, it never shut, and there's no second sound. After a catch
+he leaves in the dark: it bangs just as the lights are back. When he takes her, or goes down, or she slips out,
+there's no door. Sound only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
+`Assets/Resources/GuardDoor`.
+
+- [ ] The door clips are stand-ins, like the steps: SFX pass.
 
 ### Hearing him tie her up (Rara Day 265)
 
@@ -697,7 +708,7 @@ dies when this lands. **In the demo** (decided Day 207).
 | Beat | Her sway: the rope stops her on it (RopeCatches, Day 265; Wriggle Day 263; YankOnBeat before) | Timing runs to redo |
 | Give (prototype) | The pad's purr finds it. Working it puts her into the wriggle (the groove). Replaces Beat if it wins | Prototype Day 263, version 4 Day 265, judged Jan 2 |
 | Too loud (prototype) | The rope squeals, then his steps stop | Day 265 |
-| Where he is | His steps: pacing, stopped, coming | Day 265 |
+| Where he is | His steps: pacing, stopped, coming. The door: he can see her, he's gone | Day 265 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
 | **Progress** | The rope gives: slack and slide with progress, snap on free. Strain on that limb grows | Next. Needs ankle ropes: only the wrists have rope today |

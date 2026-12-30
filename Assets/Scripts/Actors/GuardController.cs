@@ -258,6 +258,8 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Day 265, BondStruggle levels: his own steps. He paces outside, stops when he hears her, and you hear " +
 		"every step of the way in. Used instead of the two footstep clips above.")]
 	[SerializeField] private GuardSteps steps = new GuardSteps();
+	[Tooltip("Day 265: the door he comes and goes by. It opens as his eyes come up (turnTime), and shuts behind him.")]
+	[SerializeField] private GuardDoor hallDoor = new GuardDoor();
 
 	// -------------------------------------------------------------------------
 	// Inspector — Mutter Content
@@ -636,6 +638,7 @@ public class GuardController : MonoBehaviour
 	private float attention;
 	private float alertUntil;
 	private float approachStart, approachLen, approachTurn;
+	private bool hurrying;   // Day 265: this time he's coming because he heard her
 	private float leaveStart;
 	private bool pendingSeen;
 	private bool pendingCheck;      // Day 211: this catch came from a bond check
@@ -812,6 +815,7 @@ public class GuardController : MonoBehaviour
 
 	void Update()
 	{
+		TickDoor();
 		TickSteps();
 		if (struggle == null || stoodDown || frozen) return;
 		WatchForCrash();
@@ -849,6 +853,41 @@ public class GuardController : MonoBehaviour
 		Listen();
 	}
 
+	// Day 265: the door. Shut while he's out, open from the moment his eyes start to come up until he's back through it.
+	private void TickDoor()
+	{
+		if (struggle == null || guardBody == null || offstageAnchor == null || doorAnchor == null) return;
+		if (stoodDown || frozen || CurrentState == GuardState.Downed) return;
+		bool open = hallDoor.IsOpen;
+		switch (CurrentState)
+		{
+			case GuardState.Offstage:
+				open = false;
+				break;
+			case GuardState.Approaching:
+				// He may have turned round before he was out of the room. Then it's still open.
+				open |= Time.time - approachStart >= approachLen - approachTurn;
+				break;
+			case GuardState.Leaving:
+			case GuardState.Caught:
+				open &= !OutInTheHall();
+				break;
+			default:
+				open = true;
+				break;
+		}
+		hallDoor.Set(open, hurrying, doorAnchor.position, Time.time);
+	}
+
+	/// <summary>He's through the door and past it: on the line he walks from there to where he waits.</summary>
+	private bool OutInTheHall()
+	{
+		Vector3 hall = Flat(offstageAnchor.position - doorAnchor.position).normalized;
+		Vector3 at = Flat(guardBody.position - doorAnchor.position);
+		float along = Vector3.Dot(at, hall);
+		return along > 0.1f && (at - hall * along).magnitude < 0.3f;
+	}
+
 	// Day 265: every sound his feet make. The older levels (no BondStruggle) keep their approach clip.
 	private void TickSteps()
 	{
@@ -863,12 +902,8 @@ public class GuardController : MonoBehaviour
 		if (CurrentState == GuardState.Offstage)
 			steps.Outside(Vector3.Lerp(door, far, 0.25f), far, her, struggle.Noise, IsAlerted, Time.time);
 		else
-		{
-			// The first half of the way to the door, there's still a wall in between.
-			bool behind = (guardBody.position - far).sqrMagnitude < 0.25f * (door - far).sqrMagnitude;
-			steps.Walk(guardBody.position, her, behind,
+			steps.Walk(guardBody.position, her, hallDoor.Between(Time.time),
 				CurrentState == GuardState.Approaching ? steps.comingVolume : steps.insideVolume, Time.time, Time.deltaTime);
-		}
 		if (steps.Listening != was) listenStatus = steps.Listening ? "stopped to listen" : "walks on";
 	}
 
@@ -1814,6 +1849,7 @@ public class GuardController : MonoBehaviour
 		approachStart = Time.time;
 		approachLen = duration;
 		approachTurn = Mathf.Min(heard ? heardTurnTime : turnTime, duration);
+		hurrying = heard;
 
 		// Day 211: a new visit. Watch state starts clean.
 		suspicion = 0f;
@@ -2092,7 +2128,8 @@ public class GuardController : MonoBehaviour
 
 		// Snap the guard back offstage while the screen is still black, so he isn't
 		// seen popping from the door after fade-in. After his line (Day 216), so the
-		// line reads from where he caught her, not from the hall.
+		// line reads from where he caught her, not from the hall. Day 265: the door shuts
+		// behind him here (TickDoor), as the lights come back.
 		if (guardBody != null && offstageAnchor != null)
 			guardBody.position = OnFloor(offstageAnchor.position);
 

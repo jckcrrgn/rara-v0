@@ -4,10 +4,10 @@ using UnityEngine;
 /// Day 265: his feet. Jack, after playing feel for the give: "it was unclear to me what was making noise or
 /// arousing suspicion, and I usually got caught." So he answers, and she can hear it:
 ///
-///   muffled steps, up and down     he's outside, and hasn't heard a thing
+///   muffled steps, up and down     he's outside, and hasn't heard a thing. There's a shut door in between (GuardDoor)
 ///   the steps stop                 he's heard something, and he's listening. Ease off and he walks on. Don't,
 ///                                  and he calls out, and then he comes
-///   clear steps, getting louder    he's on his way in
+///   steps getting louder           he's on his way in. The door opens, and they're clear
 ///
 /// In the room it's a step for every stride he takes. That's also the fix for the approach: the old clip
 /// (footsteps_approach) measured 9 dB quieter than her own creaks and its first step came two seconds in, so most
@@ -105,7 +105,7 @@ public class GuardSteps
 		_next += 0.2f;
 	}
 
-	/// <summary>Where you can see him, or on his way there: a step for every stride. `outside`: still behind the wall.</summary>
+	/// <summary>Where you can see him, or on his way there: a step for every stride. `outside`: the door's shut between them.</summary>
 	public void Walk(Vector3 at, Vector3 her, bool outside, float volume, float now, float dt)
 	{
 		_pacing = Listening = false;
@@ -142,10 +142,14 @@ public class GuardSteps
 		if (pick == null) return;
 		_last = pick;
 		volume *= Mathf.Lerp(0.5f, 1f, Mathf.InverseLerp(9f, 2f, Flat(at - her)));
-		// From the side of the picture he's on.
+		AudioManager.Instance.PlaySFX(pick, volume, pitch * Random.Range(0.96f, 1.04f), Side(at));
+	}
+
+	/// <summary>For the speakers: the side of the picture that's on.</summary>
+	public static float Side(Vector3 at)
+	{
 		Camera cam = Camera.main;
-		float pan = cam != null ? Mathf.Clamp(1.2f * (cam.WorldToViewportPoint(at).x - 0.5f), -0.6f, 0.6f) : 0f;
-		AudioManager.Instance.PlaySFX(pick, volume, pitch * Random.Range(0.96f, 1.04f), pan);
+		return cam != null ? Mathf.Clamp(1.2f * (cam.WorldToViewportPoint(at).x - 0.5f), -0.6f, 0.6f) : 0f;
 	}
 
 	static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
