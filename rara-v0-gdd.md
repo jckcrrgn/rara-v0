@@ -461,16 +461,34 @@ thumbstick, and rubbing back and forth (i.e. if the sweet spot is at 90 degrees,
 to 95 and back to 85 would constitute a successful struggle, one that finds purchase)... Perhaps crossing
 both thumbsticks' sweet spots simultaneously constitutes a perfect."
 
+**Version 3 (Rara Day 265), Jack after playing the second:** "The sound effects are too much, and wrong to
+boot. Too swishy. They should be the sound of creaking rope and creaking chair. In addition, the animations
+are too tied to the thumbstick activity in a way that no longer reads as a woman struggling against bonds...
+As the player settles into the groove of finding and working the sweet spots, Cass settles into the
+good-looking animations. I, as a playtester, find myself seeking the good looking animation, like it's a
+reward in itself. That could be our positive feedback." The sticks play as they did. What you see and hear
+is new.
+
 - **Hold RT and the sticks are her two hands.** Each has one spot on its rim where the rope gives. Nothing
   on screen shows it (F1 does, for tuning).
 - **Finding it:** push a stick out and roll it round. Within about 50 degrees the pad starts to purr in that
-  hand, stronger as you get closer, and she moves further that way. Rolling round is free.
+  hand, stronger as you get closer. Rolling round is free.
 - **Rubbing:** back and forth across the spot. A rub counts if it started close by, so tight ones are worth
   the most and going right round is worth nothing. The pad ticks each time you cross it. Two rubs with each
   hand make a pull.
 - **Both sticks crossing their spots at the same moment, every time, is a Perfect.** Tiers and streak work
   as they do on the beat. One stick alone works, at half the rate, and never better than Good.
 - **The bond slips a notch every 20%.** The rope jumps, she cranes round to look, both spots have moved.
+- **The groove is what you see.** The sticks don't move her. While you're feeling for it she looks round at
+  the rope and only tries it: one side, hold, then the other, a bit harder where it's about to give. A second
+  or two of good rubs and she's in it: her head goes down and it's the calm wriggle (above) at full size, on
+  her own time, 0.6 to 0.8 s a swing. Both sticks crossing together gets her there sooner.
+- **Lose the spot and she comes out of it,** over about two seconds. Find the next one quicker than that and
+  she never stops. That's the reward for being good at it.
+- **What you hear is her, not the thumbs.** The rope creaks as it stops her at the end of a swing, and every
+  second or third swing the chair creaks as her weight goes over. Faint while she's trying it, louder the
+  harder she goes: it's what he'd hear. Besides that, only the rope jumping when it slips, her grunt when it
+  bites, and the table edge sawing.
 - **Speed is noise.** Up to 2 or 3 rubs a second is silent, and up close he sees nothing (half the gain,
   like any covert Perfect). Flat out is about a quarter quicker, and he calls out after a couple of seconds.
 - **Scrubbing hard where nothing gives bites:** a miss in every way, and it tightens a little.
@@ -480,8 +498,9 @@ both thumbsticks' sweet spots simultaneously constitutes a perfect."
   blade they're on the outer sides, and they stay put.
 - **Mouse:** hold Space. The mouse turns one spot's dial: circle it to feel, rub it back and forth to work.
   With one spot there's nothing to cross together, so a Perfect is keeping the rub close round it.
-- **Left alone:** the cinch duel, catches, untying and his ears. RT held when he takes the rope doesn't
-  count as a brace until it's let go.
+- **Left alone:** the cinch duel, catches, untying and his ears. Cutting a rope at the knot, with a blade in
+  her free hands, is still on the beat. RT held when he takes the rope doesn't count as a brace until it's
+  let go.
 
 **Checked outside Unity** by simulated thumbs on the real scripts, with him coming and going. Tight to off,
 bare hands: wrists about 34 s, elbows about 22 s, and about 50% longer done quietly. About a second of
@@ -491,9 +510,14 @@ at a guess, or rolling round and round, gets nowhere.
 **Not settled yet:** both at once = Perfect was a "perhaps". Jack said he'd mull over how the two sticks
 interact.
 
+The creaks are stand-ins for the SFX pass: new runs of the slips inside `leather-creak-soft` and
+`chairCreak1`, in `Assets/Resources/BondFeel`. To try others, fill Rope Creaks and Chair Creaks on
+`BondStruggle` (Feel). How soon she's in it is **Groove In** and **Groove Out** there. How she looks doing it is
+on Cassie_D136's `CassieStruggleDriver`: **Groove Swing**, **Groove Effort**, **Try Swing**, **Try Size**.
+
 **To judge on Jan 2:** is finding it the good part or the chore? Does the pad say enough without
-looking? Is there still a reason to watch her, now that she isn't the metronome? Each notch logs how
-long it took and how much of that was looking for it (`[BondFeel]` in the console).
+looking? Is getting her into it a reward you play for? Each notch logs how long it took and how much of
+that was looking for it (`[BondFeel]` in the console), and F1 shows the spots and the groove.
 
 ### Her gag comes down (Rara Day 263)
 
@@ -603,7 +627,7 @@ dies when this lands. **In the demo** (decided Day 207).
 | Job | Channel | Status |
 |---|---|---|
 | Beat | Her sway: the rope stops her on it (RopeCatches, Day 265; Wriggle Day 263; YankOnBeat before) | Timing runs to redo |
-| Give (prototype) | The pad's purr, the rope rubbing, how far she moves. Replaces Beat if it wins | Prototype Day 263, judged Jan 2 |
+| Give (prototype) | The pad's purr finds it. Working it puts her into the wriggle (the groove). Replaces Beat if it wins | Prototype Day 263, version 3 Day 265, judged Jan 2 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
 | **Progress** | The rope gives: slack and slide with progress, snap on free. Strain on that limb grows | Next. Needs ankle ropes: only the wrists have rope today |

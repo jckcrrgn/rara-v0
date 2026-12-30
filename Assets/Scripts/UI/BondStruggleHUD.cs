@@ -644,7 +644,7 @@ public class BondStruggleHUD : MonoBehaviour
 	}
 
 	// Day 263 prototype, F1 only: both sticks, and the answer. Green = the spot, brighter the more the
-	// rope is giving. White = the stick. Yellow = how far she got.
+	// rope is giving. White = the stick. The bar under them is the groove: how far into it she is.
 	void DrawFeel(Vector2 at)
 	{
 		const float R = 42f;
@@ -658,11 +658,15 @@ public class BondStruggleHUD : MonoBehaviour
 			float spot = struggle.feel.SpotNow(hand) * Mathf.Deg2Rad;
 			GUI.color = new Color(0.4f, 1f, 0.4f, 0.4f + 0.6f * struggle.feel.Give(hand));
 			Dot(new Vector2(Mathf.Cos(spot), Mathf.Sin(spot)), 11f);
-			GUI.color = Color.yellow;
-			Dot(struggle.feel.At(hand), 5f);
 			GUI.color = Color.white;
 			Dot(struggle.feel.Stick(hand), 7f);
 		}
+		var bar = new Rect(at.x - R * 6.2f, at.y + R * 1.35f, R * 4.6f, 7f);
+		GUI.color = new Color(1f, 1f, 1f, 0.25f);
+		GUI.DrawTexture(bar, Texture2D.whiteTexture);
+		GUI.color = new Color(1f, 0.8f, 0.4f);
+		bar.width *= struggle.feel.Groove;
+		GUI.DrawTexture(bar, Texture2D.whiteTexture);
 		GUI.color = prev;
 	}
 

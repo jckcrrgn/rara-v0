@@ -459,7 +459,8 @@ public class BondStruggle : MonoBehaviour
 	bool feelMouse;           // the mouse is her hands: the pointer is locked while it is
 	bool feelOn;              // the switch, as of last frame
 	float feelLookAt;
-	AudioSource feelRub;
+	AudioClip[] creaks;       // the ones in Resources/BondFeel, loaded once
+	AudioClip lastRope, lastChair;
 
 	// Day 238: cinch duel state.
 	int duelBond = -1;
@@ -738,7 +739,12 @@ public class BondStruggle : MonoBehaviour
 		// On the beat = hit, even when the bond won't give (cuffs). The sound grades the
 		// timing; "needs a tool" is the mutter's job. Day 220: the edge has its own hit.
 		// Day 237: a Perfect has its own sound, edge or not.
-		if (LastTier == PullTier.Perfect && HasPerfect)
+		// Day 265: feel for the give has none of these. There it's her you hear (Creak), and the edge sawing.
+		if (feelFrame == Time.frameCount)
+		{
+			if (envToolWon && edgeHitClip != null) PlaySfx(edgeHitClip, edgeHitVolume * loud);
+		}
+		else if (LastTier == PullTier.Perfect && HasPerfect)
 		{
 			// Day 237: the streak climbs in her voice. Half the usual jitter, so the ladder reads.
 			int steps = Mathf.Min(PerfectStreak - 1, perfectPitchMaxSteps);
@@ -909,7 +915,7 @@ public class BondStruggle : MonoBehaviour
 		{
 			if (logTiming) Debug.Log($"[BondFeel] {b.name} slips to {b.progress:P0}: {feel.Tally()}");
 			feel.Slip(i, PairOf(b), now);
-			PlaySfx(PickPerfect(), perfectVolume, 0.8f, 0.5f);   // the rope jumping: lower and fuller than a stroke
+			PlaySfx(PickPerfect(), perfectVolume * 0.7f, 0.8f, 0.5f);   // the rope jumping, over the creaks
 			LastResult = "IT SLIPS A NOTCH";
 			OnBondSlip?.Invoke(i);
 		}
@@ -928,25 +934,26 @@ public class BondStruggle : MonoBehaviour
 			feel.Rest(Time.deltaTime);
 			if (feelMouse) { feelMouse = false; Cursor.lockState = CursorLockMode.None; }
 		}
-		if (!feelOn && feelRub != null) feelRub.volume = 0f;
 		float l = feel.Purr(0), r = feel.Purr(1);
 		RaraInput.Rumble(l * feel.rumble, r * feel.rumble);
+	}
 
-		if (feelRub == null)
-		{
-			if (!feel.Working) return;
-			feelRub = gameObject.AddComponent<AudioSource>();
-			feelRub.clip = feel.rubClip != null ? feel.rubClip : Resources.Load<AudioClip>("BondFeel/rub");
-			feelRub.loop = true;
-			feelRub.playOnAwake = false;
-			feelRub.spatialBlend = 0f;
-			feelRub.volume = 0f;
-		}
-		float rub = Mathf.Max(feel.Rub(0), feel.Rub(1));
-		feelRub.volume = Mathf.MoveTowards(feelRub.volume, rub * feel.rubVolume, Time.deltaTime / 0.08f);
-		feelRub.pitch = Mathf.Lerp(0.8f, 1.25f, rub);
-		if (feelRub.volume > 0.001f && !feelRub.isPlaying) feelRub.Play();
-		else if (feelRub.volume <= 0.001f && feelRub.isPlaying) feelRub.Pause();
+	/// <summary>Day 265, feel for the give: the rope creaks as it stops her, or the chair as her weight goes over.
+	/// CassieStruggleDriver says when, and how hard, 0 to 1. The sound is hers, not the thumbs'.</summary>
+	public void Creak(bool rope, float hard)
+	{
+		if (hard < 0.05f) return;
+		AudioClip[] from = rope ? feel.ropeCreaks : feel.chairCreaks;
+		if (from == null || from.Length == 0) from = creaks ??= Resources.LoadAll<AudioClip>("BondFeel");
+		// Any of its kind but the last one: the same creak twice in a row sounds like a machine.
+		ref AudioClip last = ref (rope ? ref lastRope : ref lastChair);
+		AudioClip pick = null;
+		int seen = 0;
+		foreach (AudioClip c in from)
+			if (c != null && c != last && (from != creaks || c.name.StartsWith(rope ? "rope" : "chair")) && Random.Range(0, ++seen) == 0) pick = c;
+		if (pick == null) pick = last;
+		last = pick;
+		PlaySfx(pick, (rope ? feel.ropeVolume : feel.chairVolume) * hard);
 	}
 
 	void OnDisable() => RaraInput.Rumble(0f, 0f);

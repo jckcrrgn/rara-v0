@@ -571,7 +571,10 @@ public class CassieHandsDriver : CassieRigLayer
 	{
 		Vector3 s = arm.up.position, e = arm.lo.position, to = arm.hand.position + by - s;
 		Quaternion hand = arm.hand.rotation;
-		float d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, (arm.a + arm.b) * 0.998f);
+		// Day 265: the last bit of her reach comes on softly, or her elbow stops dead as the arm goes straight.
+		float reach = (arm.a + arm.b) * 0.998f, d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, arm.a + arm.b);
+		float from = Mathf.Max((arm.hand.position - s).magnitude, reach * 0.96f), left = reach - from;
+		if (d > from) d = left > 1e-4f ? from + left * (1f - Mathf.Exp((from - d) / left)) : Mathf.Min(d, reach);
 		Vector3 n = to.normalized, side = Vector3.ProjectOnPlane(e - s, n);
 		if (side.sqrMagnitude < 1e-8f) return;
 		float at = (arm.a * arm.a - arm.b * arm.b + d * d) / (2f * d);

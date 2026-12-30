@@ -14,16 +14,24 @@ using UnityEngine;
 /// would constitute a successful struggle, one that finds purchase)... Perhaps crossing both thumbsticks'
 /// sweet spots simultaneously constitutes a perfect."
 ///
+/// DAY 265, version 3. The sticks used to move her directly, and it stopped reading "as a woman struggling
+/// against bonds". So now they don't: "as the player settles into the groove of finding and working the sweet
+/// spots, Cass settles into the good-looking animations... like it's a reward in itself. That could be our
+/// positive feedback." That's Groove. CassieStruggleDriver turns it into her.
+///
 /// HOW IT PLAYS
 /// ------------
 /// Hold RT and the two sticks are her two hands. Each has one spot on its rim where the rope gives.
 /// Nothing on screen shows it. Push a stick out and roll it round: near the spot the pad purrs in that hand
-/// and she moves further that way.
+/// and she tries the rope a bit harder.
 ///
 /// A RUB is the stick crossing its spot, there or back, without having come from far off. Rolling on past
 /// is only feeling for it, and free. Two rubs with each hand make a pull. Both sticks crossing their spots
 /// at the same moment, every time, make it a Perfect. Enough pulls slip the bond a notch: the rope jumps,
 /// she looks round at it, and the spots have moved.
+///
+/// THE GROOVE is a second or two of good rubs. She puts her head down and the whole of her works at it. It
+/// goes when the rubs stop, so find the next spot quickly and she never loses it.
 ///
 /// Speed is noise. Slow is close to silent. Quick wears the rope faster and carries to him, and scrubbing
 /// hard where there's no give only makes it bite.
@@ -34,7 +42,7 @@ using UnityEngine;
 /// the rub close round it.
 ///
 /// This class only knows sticks and rope. BondStruggle turns what comes out into pulls (gain, noise,
-/// tiers, sound, him), so everything that listens to the beat hears these the same way.
+/// tiers, him), so everything that listens to the beat hears these the same way.
 /// </summary>
 [System.Serializable]
 public class BondFeel
@@ -44,8 +52,6 @@ public class BondFeel
 	[Range(5f, 40f)] public float trueWithin = 12f;
 	[Tooltip("This far from it, it's dead rope. In between, the pad's purr tells you you're getting warmer.")]
 	[Range(25f, 120f)] public float deadPast = 50f;
-	[Tooltip("How far she can move in dead rope. 1 = as far as the rope ever lets her.")]
-	[Range(0f, 1f)] public float deadReach = 0.25f;
 	[Tooltip("The bond slips a notch each time this much of it wears away, and the spots move.")]
 	[Range(0.05f, 1f)] public float notch = 0.2f;
 	[Tooltip("They move at least this far when it slips.")]
@@ -79,17 +85,23 @@ public class BondFeel
 	public float haulRubs = 5f;
 	[Range(0f, 0.2f)] public float haulTightens = 0.02f;
 
-	[Header("What she feels")]
-	[Tooltip("Seconds her body takes to go where the stick does. Longer = softer.")]
-	[Range(0.02f, 0.3f)] public float follow = 0.09f;
-	[Tooltip("How far a rub swings her, next to how far she leans on the spot.")]
-	[Range(0f, 1f)] public float rubSwing = 0.8f;
+	[Header("The groove: how soon she's in it")]
+	[Tooltip("Seconds of good rubs, both hands, before she's all the way in. Both crossing at once is half " +
+		"as quick again; one hand alone takes twice as long.")]
+	[Range(0.3f, 5f)] public float grooveIn = 1.6f;
+	[Tooltip("Seconds for it to go while you're feeling for the next spot. Find it sooner and she never stops. " +
+		"With the sticks still, it goes in a third of that.")]
+	[Range(0.3f, 8f)] public float grooveOut = 2.2f;
+
+	[Header("What you feel and hear")]
 	[Tooltip("The pad's shake on the spot. 0 = none.")]
 	[Range(0f, 1f)] public float rumble = 0.55f;
-	[Tooltip("The rope rubbing while it gives.")]
-	[Range(0f, 1f)] public float rubVolume = 0.5f;
-	[Tooltip("Empty = Resources/BondFeel/rub.")]
-	public AudioClip rubClip;
+	[Tooltip("The rope creaking as it stops her, and the chair as her weight goes over. Quieter when she's " +
+		"only trying it, or going gently: it's what he'd hear.")]
+	[Range(0f, 1f)] public float ropeVolume = 0.8f;
+	[Range(0f, 1f)] public float chairVolume = 0.6f;
+	[Tooltip("Empty = the ones in Resources/BondFeel.")]
+	public AudioClip[] ropeCreaks, chairCreaks;
 
 	/// <summary>How a bond's two hands go together.</summary>
 	public enum Pair { Free, Mirrored, Opposite }
@@ -106,21 +118,21 @@ public class BondFeel
 	/// <summary>She scrubbed at dead rope once too often.</summary>
 	public bool Hauled { get; private set; }
 
-	// ---- For her body, the pad and the sound ------------------------------------------
+	// ---- For her body and the pad -----------------------------------------------------
 
 	/// <summary>Her hands are on the rope (RT held).</summary>
 	public bool Working { get; private set; }
-	/// <summary>Where the rope has let that hand go, as the player sees it (x right, y up), eased. 0 = left stick.</summary>
-	public Vector2 At(int hand) => hands[hand].at;
-	/// <summary>How much the rope gives where that hand is pushing, 0 (dead) to 1.</summary>
+	/// <summary>How far into it she is, 0 (feeling for it) to 1: goes up with every good rub, and goes when they stop.</summary>
+	public float Groove { get; private set; }
+	/// <summary>How hard she's rubbing just now, 0 (as quiet as it gets) to 1 (as loud): Hard, without waiting for the pull.</summary>
+	public float Pace { get; private set; }
+	/// <summary>How close to giving, 0 to 1, whichever hand is closer.</summary>
+	public float Warm { get; private set; }
+	/// <summary>How much the rope gives where that hand is pushing, 0 (dead) to 1. 0 = left stick.</summary>
 	public float Give(int hand) => hands[hand].give;
 	/// <summary>For the F1 readout: where that stick is, and the spot it's looking for (degrees, 0 = right, 90 = up).</summary>
 	public Vector2 Stick(int hand) => hands[hand].stick;
 	public float SpotNow(int hand) => hands[hand].spot;
-	/// <summary>How much she's putting into it, 0..1: pushing out, or on the move.</summary>
-	public float Effort { get; private set; }
-	/// <summary>How hard the rope is stopping her, 0..1.</summary>
-	public float Strain { get; private set; }
 	/// <summary>The purr in that hand, 0..1: soft as she leans near the spot, more as she rubs there, and a
 	/// tick each time she crosses it.</summary>
 	public float Purr(int hand)
@@ -129,14 +141,6 @@ public class BondFeel
 		ref Hand h = ref hands[hand];
 		float lean = 0.3f * Smooth(0.4f, rim, h.stick.magnitude), rub = 0.8f * Mathf.Clamp01(h.speed / Brisk);
 		return Mathf.Max(_thump, Mathf.Max(h.tick, h.give * h.give * Mathf.Max(lean, rub)));
-	}
-	/// <summary>How hard that hand is rubbing where it gives, 0..1: the sound of it.</summary>
-	public float Rub(int hand) => Working ? hands[hand].give * Mathf.Clamp01((hands[hand].speed - 0.3f) / Brisk) : 0f;
-	/// <summary>Which side of the spot she is, -1..1, `ago` seconds back. 0 while she's nowhere near it.</summary>
-	public float Swing(float ago = 0f)
-	{
-		int n = Mathf.Clamp(Mathf.RoundToInt(ago / Tape), 0, _tape.Length - 1);
-		return _tape[(_tapeAt - n + _tape.Length) % _tape.Length];
 	}
 
 	// ---- State ------------------------------------------------------------------------
@@ -152,31 +156,23 @@ public class BondFeel
 		public float began;            // when it started
 		public bool crossed;           // it's been over the spot
 		public float crossAt, took;    // the last time it crossed, and how long that rub took
-		public float speed, busy, give, tick;   // eased
-		public float swing, swingVel;  // which side of the spot, -1..1, + to the right (or up). Eased like `at`
-		public Vector2 at, vel;
+		public float speed, give, tick;   // eased
 	}
 
 	const float Turn = 2.5f;           // the stick has turned back when it's come this far the other way (deg)
 	const int PerPull = 4;             // rubs in a pull: two with each hand
-	const float RubWide = 25f;         // a rub this far to one side swings her right out (deg)
 	const float Brisk = 3f;            // stick lengths a second: an ordinary brisk rub
-	const float Tape = 1f / 120f;      // seconds per sample of the swing's history
 
 	readonly Hand[] hands = new Hand[2];
 	float[] _spotL = new float[0], _spotR = new float[0];   // per bond, degrees. NaN = not tied yet
 	int _bond = -1;
-	Pair _pair;
 	bool _one;
 	float _share, _good, _worst = 1f, _time;   // the pull so far
 	int _rubs, _both, _paired;         // rubs in it, which hands, and how many came with the other hand's
-	float _haul, _calmUntil, _thump, _lead;
+	float _haul, _calmUntil, _thump, _freshUntil;
 	float _took, _hunted;              // this notch: seconds at it, and how many of those with nothing giving
 	int _hits, _pairs, _hauls;
 	Vector2 _mouse;
-	readonly float[] _tape = new float[64];
-	int _tapeAt;
-	float _tapeLeft;
 
 	// ---- The rope ---------------------------------------------------------------------
 
@@ -202,6 +198,7 @@ public class BondFeel
 		_haul = 0f;
 		_calmUntil = now + 0.8f;
 		_thump = 1f;
+		_freshUntil = now + 0.4f;
 	}
 
 	void Tie(int bond, Pair pair, float notL, float notR)
@@ -255,12 +252,11 @@ public class BondFeel
 			ref Hand h = ref hands[i];
 			h.stick = Vector2.zero;
 			h.on = false;
-			h.speed = h.busy = h.tick = 0f;
+			h.speed = h.tick = 0f;
 			h.give = Mathf.MoveTowards(h.give, 0f, dt / 0.2f);
-			h.at = Vector2.SmoothDamp(h.at, Vector2.zero, ref h.vel, follow * 2f, Mathf.Infinity, dt);
-			h.swing = Mathf.SmoothDamp(h.swing, 0f, ref h.swingVel, follow * 2f, Mathf.Infinity, dt);
 		}
-		Body(dt);
+		Groove = Mathf.MoveTowards(Groove, 0f, dt / 0.6f);
+		Settle(0f, 0f, dt);
 	}
 
 	/// <summary>RT held. `tool`: something sharp is doing the work, and this is where it wants each stick
@@ -284,7 +280,7 @@ public class BondFeel
 			for (int i = 0; i < 2; i++) { hands[i].on = false; hands[i].crossAt = -9f; hands[i].stick = i == 0 ? left : right; }
 		}
 		if (bond != _bond) NewNotch();
-		_bond = bond; _pair = pair; _one = one;
+		_bond = bond; _one = one;
 		Working = true;
 		_haul = Mathf.MoveTowards(_haul, 0f, dt / 0.6f);
 		_thump = Mathf.MoveTowards(_thump, 0f, dt / 0.18f);
@@ -298,7 +294,10 @@ public class BondFeel
 		}
 		Move(0, left, l, now, dt);
 		Move(1, right, r, now, dt);
-		Body(dt);
+		bool fresh = now <= _freshUntil;
+		float moving = Mathf.Clamp01(Mathf.Max(hands[0].speed, hands[1].speed));
+		if (!fresh) Groove = Mathf.MoveTowards(Groove, 0f, dt / Mathf.Max(0.05f, grooveOut * Mathf.Lerp(0.33f, 1f, moving)));
+		Settle(fresh ? Mathf.Max(RateOf(0), RateOf(1)) : 0f, Mathf.Max(hands[0].give, hands[1].give), dt);
 		_took += dt;
 		if (Mathf.Max(hands[0].give, hands[1].give) < 0.5f) _hunted += dt;
 	}
@@ -310,19 +309,11 @@ public class BondFeel
 		if (h.spot != spot) { h.spot = spot; h.on = false; }   // it moved: whatever she was in the middle of isn't a rub now
 		h.stick = p;
 		h.speed = Mathf.Lerp(h.speed, v, 1f - Mathf.Exp(-dt / 0.07f));
-		h.busy = Mathf.Lerp(h.busy, v, 1f - Mathf.Exp(-dt / 0.5f));
 		h.tick = Mathf.MoveTowards(h.tick, 0f, dt / 0.07f);
 
 		float at = r > 0.01f ? Mathf.DeltaAngle(spot, Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg) : 180f;   // this side of the spot, or that
 		float feels = Smooth(0.4f, rim, r) * True(at);
 		h.give = Mathf.Lerp(h.give, feels, 1f - Mathf.Exp(-dt / 0.05f));
-
-		// Near the spot the rope lets her lean out that way, and a rub swings her across it. Elsewhere it holds her.
-		Vector2 lean = r > 0.01f ? p / r : Vector2.zero, round = Dir(spot + 90f);
-		Vector2 want = lean * (Mathf.Min(1f, r) * Mathf.Lerp(deadReach, 0.6f, h.give)) + round * (rubSwing * h.give * Mathf.Clamp(at / RubWide, -1f, 1f));
-		h.at = Vector2.SmoothDamp(h.at, Vector2.ClampMagnitude(want, 1f), ref h.vel, follow, Mathf.Infinity, dt);
-		float way = Mathf.Sign(Mathf.Abs(round.x) > 0.05f ? round.x : round.y);
-		h.swing = Mathf.SmoothDamp(h.swing, h.give * way * Mathf.Clamp(at / RubWide, -1f, 1f), ref h.swingVel, follow, Mathf.Infinity, dt);
 
 		// Out at the edge or not. Coming off it (the stick springs back when she lets go) ends the rub.
 		if (h.on ? r < rim - 0.15f : r < rim) { h.on = false; return; }
@@ -392,13 +383,18 @@ public class BondFeel
 
 		// Did the other stick just cross its own?
 		ref Hand o = ref hands[1 - i];
+		bool both = !_one && now - o.crossAt <= Mathf.Max(0.05f, together * Mathf.Max(took, o.took));
 		if (_one) _paired += 2;
-		else if (now - o.crossAt <= Mathf.Max(0.05f, together * Mathf.Max(took, o.took)))
+		else if (both)
 		{
 			_paired += 2;
 			_pairs++;
 			h.tick = o.tick = 1f;     // both hands at once: she feels that
 		}
+
+		// Every good rub puts her further into it, by how long it took: gentle and steady gets there as soon as quick.
+		Groove = Mathf.Min(1f, Groove + good * took * (_one ? 1f : both ? 1f : 0.5f) / Mathf.Max(0.05f, grooveIn));
+		_freshUntil = now + Mathf.Clamp(1.6f * took, 0.3f, 1f);
 		if (_rubs < PerPull) return;
 
 		float n = _one ? _rubs / 2 : _rubs;
@@ -426,29 +422,16 @@ public class BondFeel
 		_calmUntil = now + 0.6f;
 	}
 
-	// What her body reads: how hard the rope is stopping her, and where she is in the swing.
-	void Body(float dt)
+	// What her body reads, eased: rubs a second, and how close to giving.
+	void Settle(float rate, float warm, float dt)
 	{
-		float strain = 0f, effort = 0f;
-		for (int i = 0; i < 2; i++)
-		{
-			ref Hand h = ref hands[i];
-			effort = Mathf.Max(effort, Mathf.Max(h.stick.magnitude, h.speed / Brisk));
-			strain = Mathf.Max(strain, Mathf.Max(h.stick.magnitude * (1f - h.give), 0.7f * Smooth(0.4f, 1f, Mathf.Abs(h.swing))));
-		}
-		Strain = Mathf.Lerp(Strain, Working ? strain : 0f, 1f - Mathf.Exp(-dt / 0.1f));
-		Effort = Mathf.Lerp(Effort, Working ? Mathf.Min(1f, effort) : 0f, 1f - Mathf.Exp(-dt / 0.12f));
-
-		// One hand leads: the busier, and it hands over slowly.
-		float l = hands[0].busy, r = hands[1].busy;
-		_lead = Mathf.MoveTowards(_lead, r > l * 1.5f + 0.3f ? 1f : l > r * 1.2f ? 0f : _lead, dt / 0.4f);
-		float swing = Mathf.Lerp(hands[0].swing, hands[1].swing * (_pair == Pair.Free ? 1f : -1f), Mathf.SmoothStep(0f, 1f, _lead));
-		for (_tapeLeft += dt; _tapeLeft >= Tape; _tapeLeft -= Tape) { _tapeAt = (_tapeAt + 1) % _tape.Length; _tape[_tapeAt] = swing; }
+		Pace = Mathf.Lerp(Pace, Smooth(quietRate, loudRate, rate), 1f - Mathf.Exp(-dt / 0.4f));
+		Warm = Mathf.Lerp(Warm, warm, 1f - Mathf.Exp(-dt / 0.15f));
 	}
+	float RateOf(int hand) => hands[hand].took > 0f ? 1f / hands[hand].took : 0f;
 
 	// ---- Angles -----------------------------------------------------------------------
 
 	float True(float off) => 1f - Smooth(trueWithin, deadPast, Mathf.Abs(off));
-	static Vector2 Dir(float deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
 	static float Smooth(float from, float to, float x) { x = Mathf.Clamp01((x - from) / (to - from)); return x * x * (3f - 2f * x); }
 }
