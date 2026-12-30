@@ -84,6 +84,10 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
     the door opens, his legs come into the picture at about 3.8 s, half of him by 4.2 s.
   - [ ] **No more bond progress bar.** The ropes show it: "I'm satisfied with the way progress is shown on
     the bonds themselves." (`BondStruggleHUD.showBondBar`, and its line in the GDD.)
+  - [ ] **Animate her hiding her hands.** "Right now they just snap back there." The move has to fit in
+    `handsBackTime` (0.4 s), because that's also how long she needs before he sees them.
+  - [ ] **What her hands do after the strike.** "Right now her hands just kinda float in front of her. It
+    looks like she doesn't know what to do with her hands."
 
 **Checkpoints (confirmed Day 235):**
 
