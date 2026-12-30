@@ -255,6 +255,10 @@ public class GuardController : MonoBehaviour
 	[Range(0f, 1f)]
 	[SerializeField] private float footstepsVolume = 0.85f;
 
+	[Tooltip("Day 265, BondStruggle levels: his own steps. He paces outside, stops when he hears her, and you hear " +
+		"every step of the way in. Used instead of the two footstep clips above.")]
+	[SerializeField] private GuardSteps steps = new GuardSteps();
+
 	// -------------------------------------------------------------------------
 	// Inspector — Mutter Content
 	// -------------------------------------------------------------------------
@@ -311,8 +315,13 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Fade duration for the cut-to-black and fade-in on a caught event.")]
 	[SerializeField] private float caughtFadeDuration = 0.5f;
 
+	[Tooltip("Day 265, BondStruggle levels: you hear him tie her up while the picture goes, and his line waits for " +
+		"it. Her cries are PLACEHOLDERS for Jack's recording (TieUpSounds).")]
+	[SerializeField] private TieUpSounds tieUp = new TieUpSounds();
+
 	[Tooltip("Ordered SFX sequence played during the caught blackout — rope cinch, " +
-		"Cassie grunt, etc. Same pattern as FailureLoopController.rebindSfxSequence.")]
+		"Cassie grunt, etc. Same pattern as FailureLoopController.rebindSfxSequence. " +
+		"Anything in here plays instead of tieUp.")]
 	[SerializeField] private AudioClip[] caughtRebindSfx;
 
 	[Tooltip("Volume for caught rebind SFX.")]
@@ -414,6 +423,11 @@ public class GuardController : MonoBehaviour
 	[SerializeField] private float suspicionPerGood = 0.15f;
 	[SerializeField] private float suspicionPerGreat = 0.12f;
 	[SerializeField] private float suspicionPerPerfect = 0f;
+	[Tooltip("Day 265, feel for the give: there are no pulls to count, so it's how fast she goes, the same as outside. " +
+		"Suspicion a second while she's going faster than she can get away with (the rope squeals): just over the " +
+		"line, and flat out. Half that when he's in the room but not close (missNoticeRange). The tell is at " +
+		"suspicionTellAt and he checks at 1, as ever.")]
+	[SerializeField] private Vector2 suspicionASecond = new Vector2(0.12f, 0.35f);
 	[Tooltip("Day 214: how close (metres, flat) he has to be to her to read a pull. From the " +
 		"door (~6 m) a pull looks like any other squirm; on the walk in and at the lean-in " +
 		"(leanInStandoff 1 m) he can tell. Free hands and mashing still read from the door. " +
@@ -680,6 +694,8 @@ public class GuardController : MonoBehaviour
 		&& CurrentState != GuardState.Caught && CurrentState != GuardState.Downed
 		&& attention >= seenAttention && WithinNoticeRange(out _);
 	public bool IsAlerted => Time.time < alertUntil;
+	/// <summary>Day 265: he's outside, he's heard something, and his steps have stopped.</summary>
+	public bool StoppedToListen => steps.Listening;
 	/// <summary>Day 211: 0..1 this visit. 1 = he checks her bonds. HUD reads it.</summary>
 	public float Suspicion => suspicion;
 	/// <summary>Day 240: 0..warinessMax. Each duel adds one; time offstage takes them back.</summary>
@@ -796,6 +812,7 @@ public class GuardController : MonoBehaviour
 
 	void Update()
 	{
+		TickSteps();
 		if (struggle == null || stoodDown || frozen) return;
 		WatchForCrash();
 
@@ -825,10 +842,47 @@ public class GuardController : MonoBehaviour
 		{
 			// The only catch: he sees her getting free. Noise in front of him is fine.
 			if (struggle.HandsOut && attention >= seenAttention) TriggerCaught(true);
+			else WatchHerWork();
 			return;
 		}
 
 		Listen();
+	}
+
+	// Day 265: every sound his feet make. The older levels (no BondStruggle) keep their approach clip.
+	private void TickSteps()
+	{
+		if (struggle == null || player == null || guardBody == null || offstageAnchor == null || doorAnchor == null || !steps.Ready) return;
+		if (stoodDown || frozen || caughtSequenceRunning || CurrentState == GuardState.Caught || CurrentState == GuardState.Downed)
+		{
+			steps.Still();
+			return;
+		}
+		bool was = steps.Listening;
+		Vector3 her = player.transform.position, door = doorAnchor.position, far = offstageAnchor.position;
+		if (CurrentState == GuardState.Offstage)
+			steps.Outside(Vector3.Lerp(door, far, 0.25f), far, her, struggle.Noise, IsAlerted, Time.time);
+		else
+		{
+			// The first half of the way to the door, there's still a wall in between.
+			bool behind = (guardBody.position - far).sqrMagnitude < 0.25f * (door - far).sqrMagnitude;
+			steps.Walk(guardBody.position, her, behind,
+				CurrentState == GuardState.Approaching ? steps.comingVolume : steps.insideVolume, Time.time, Time.deltaTime);
+		}
+		if (steps.Listening != was) listenStatus = steps.Listening ? "stopped to listen" : "walks on";
+	}
+
+	// Day 265: feel for the give has no beat to miss. Looking at her, he goes by the same thing he goes by outside, and
+	// the thing she can hear herself: she's going too fast, and the rope squeals (BondStruggle.TooFast). It builds for
+	// as long as that lasts. She stops it by easing off.
+	private void WatchHerWork()
+	{
+		if (attention < seenAttention || !struggle.TooFast) return;
+		if (CurrentState == GuardState.Checking) return;
+		float over = Mathf.InverseLerp(struggle.TooFastPast, 1f, struggle.feel.Pace);
+		float add = Mathf.Lerp(suspicionASecond.x, suspicionASecond.y, over);
+		if (!WithinNoticeRange(out _)) add *= 0.5f;
+		AddSuspicion(add * Time.deltaTime, null);
 	}
 
 	private float ComputeAttention()
@@ -899,12 +953,14 @@ public class GuardController : MonoBehaviour
 				break;
 			case BondStruggle.PullKind.Miss:
 				// Day 254 (Jack): a miss is her frustrated grunt. He hears it at any range.
-				AddSuspicion(tool ? suspicionPerToolMiss : suspicionPerMiss,
+				// Day 265: feel for the give, it's the rope biting. He's already on to the scrubbing that led to it.
+				AddSuspicion((tool ? suspicionPerToolMiss : suspicionPerMiss) * (struggle.feelForTheGive ? 0.6f : 1f),
 					$"Miss (her grunt){(tool ? " (tool)" : "")}");
 				break;
 			case BondStruggle.PullKind.Hit:
 				// Day 254 (Jack): on-beat pulls show too, up close, by tier.
 				if (struggle.HandsOut) break;   // a snip: hands out, and the seen-hands catch has it
+				if (struggle.feelForTheGive) break;   // Day 265: how fast, not how many (WatchHerWork)
 				if (attention < seenAttention) break;
 				if (!WithinNoticeRange(out float dist))
 				{
@@ -937,7 +993,7 @@ public class GuardController : MonoBehaviour
 	{
 		float add = amount * Mathf.Pow(warinessSuspicionMult, wariness);
 		suspicion = Mathf.Min(1f, suspicion + add);
-		Log($"{what} — suspicion {suspicion:F2}{(wariness > 0 ? $" (wary {wariness})" : "")}.");
+		if (what != null) Log($"{what} — suspicion {suspicion:F2}{(wariness > 0 ? $" (wary {wariness})" : "")}.");   // null: every frame, Day 265
 		if (suspicion >= 1f) { BeginCheck(); return; }
 		if (!tellShown && suspicion >= suspicionTellAt)
 		{
@@ -1539,8 +1595,12 @@ public class GuardController : MonoBehaviour
 
 		float n = struggle.Noise;
 		bool alerted = IsAlerted;
+		// Day 265: feel for the give makes one long sound, not a row of misses. Once he's called out he goes on listening
+		// for as long as it lasts, and it takes less to bring him.
+		float brings = struggle.feelForTheGive ? steps.comesAt : glanceNoise;
+		if (alerted && struggle.feelForTheGive && n > steps.goesOnAt) alertUntil = Mathf.Max(alertUntil, Time.time + 0.4f);
 
-		if (n >= inspectNoise || (alerted && n >= glanceNoise))
+		if (n >= inspectNoise || (alerted && n >= brings))
 		{
 			struggle.SpendNoise();
 			StopStrolling();   // Day 263: he breaks off mid-grumble
@@ -1631,8 +1691,7 @@ public class GuardController : MonoBehaviour
 		Log("=== TAKEN — last catch ===");
 
 		if (player != null) player.enabled = false;
-		yield return FadeOverlay(0f, 1f, caughtFadeDuration);
-		yield return PlayCaughtSfxSequence();
+		yield return FadeAndTieHer();
 
 		if (struggle != null) lastCatch = struggle.RegisterCatch(pendingSeen);
 
@@ -1770,7 +1829,8 @@ public class GuardController : MonoBehaviour
 		Log(heard ? "Guard HEARD something — hurried approach." : "Guard approaching — feign window OPEN.");
 		if (!heard) listenStatus = "footsteps";
 
-		if (AudioManager.Instance != null && approachFootstepsClip != null)
+		// Day 265: with BondStruggle he has his own steps (TickSteps). This clip was too quiet to hear over her.
+		if (AudioManager.Instance != null && approachFootstepsClip != null && (struggle == null || !steps.Ready))
 			AudioManager.Instance.PlaySFX(approachFootstepsClip, footstepsVolume, heard ? 1.25f : 1f);
 
 		// Walk to the door over the approach window — this IS the telegraph the
@@ -1983,11 +2043,8 @@ public class GuardController : MonoBehaviour
 		// Step 1: Lock player input.
 		if (player != null) player.enabled = false;
 
-		// Step 2: Fade to black.
-		yield return FadeOverlay(0f, 1f, caughtFadeDuration);
-
-		// Step 3: Rebind SFX.
-		yield return PlayCaughtSfxSequence();
+		// Steps 2 and 3: Fade to black, and the sound of him tying her up.
+		yield return FadeAndTieHer();
 
 		// Step 4: State mutation — bond escalation + position reset.
 		MutateCaughtState();
@@ -2039,7 +2096,8 @@ public class GuardController : MonoBehaviour
 		if (guardBody != null && offstageAnchor != null)
 			guardBody.position = OnFloor(offstageAnchor.position);
 
-		// Step 7: Fade in.
+		// Step 7: Fade in. Day 265: and what he's added to her shines (BondRopes).
+		if (struggle != null) struggle.NotifyLightsBack();
 		yield return FadeOverlay(1f, 0f, caughtFadeDuration);
 
 		// Step 8: Wait for Cassie reaction to finish.
@@ -2130,6 +2188,21 @@ public class GuardController : MonoBehaviour
 	// -------------------------------------------------------------------------
 	// Helpers
 	// -------------------------------------------------------------------------
+
+	// Day 265: the two go together, so the first haul on the rope lands while the picture is still going.
+	private IEnumerator FadeAndTieHer()
+	{
+		Coroutine tying = null;
+		if (struggle != null && tieUp.Ready && (caughtRebindSfx == null || caughtRebindSfx.Length == 0))
+		{
+			// Whatever he was in the middle of saying doesn't hang there in the dark. (His next line cut it off anyway.)
+			if (MutterSystem.Instance != null) MutterSystem.Instance.ForceDismissAndClear();
+			tying = StartCoroutine(tieUp.Play(struggle.Catches));
+		}
+		yield return FadeOverlay(0f, 1f, caughtFadeDuration);
+		if (tying != null) yield return tying;
+		else yield return PlayCaughtSfxSequence();
+	}
 
 	private IEnumerator PlayCaughtSfxSequence()
 	{

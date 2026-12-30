@@ -26,13 +26,15 @@
 // tool. A bond with barehandGain 0 (cuffs) needs one.
 //
 // Controls                keyboard          pad
-//   select bond           WASD (flick)      left stick (flick) — Day 208: relative, screen space
+//   select bond           arrows            right stick (flick) — only with chooseBond (Day 265)
 //   struggle (on pulse)   Space             RT
 //   untie (follow knot)   IJKL              D-pad     (hands free only; not elbows)
 //   hide hands / feign    G                 LB
 //   move the chair        Shift + WASD      LT + left stick
 //   pick up / set down    E                 A         (Day 214: A again sets it down)
 //   strike                H                 X
+//   Feel for the give     mouse (click      both sticks. LT held: left stick moves the chair,
+//     (Day 265, no RT)    to take hold)     right stick rocks it
 //   restart               R                 Start     (LevelManager)
 // Pad setup: see RaraInput.cs.
 
@@ -203,10 +205,16 @@ public class BondStruggle : MonoBehaviour
 	[Tooltip("Beats without a press before the bout ends and she settles.")]
 	public float boutTimeoutBeats = 2f;
 
+	[Header("Which bond (Day 265)")]
+	[Tooltip("Off (Jack): she works through them in order, elbows, wrists, ankles. Choosing didn't matter yet: " +
+		"'oh yeah, I can choose the bond', then 'but why would I?' On = the right stick or the arrow keys choose, " +
+		"as before. For when a freed limb changes what she can do: kick, walk, get up.")]
+	public bool chooseBond;
+
 	[Header("Feel for the give (Day 263, PROTOTYPE, judged Jan 2)")]
-	[Tooltip("Off = the beat, as it was. On = hold RT and feel for the spot on each stick where the rope " +
-		"gives, then rub back and forth along it (keys: hold Space and rub the mouse). F5 flips it while " +
-		"playing, in the editor and Development builds. See BondFeel.")]
+	[Tooltip("Off = the beat, as it was. On = feel for the spot on each stick where the rope gives, then rub " +
+		"back and forth across it (keys: click, and it's the mouse). F5 flips it while playing, in the editor " +
+		"and Development builds. See BondFeel.")]
 	public bool feelForTheGive;
 	public BondFeel feel = new BondFeel();
 
@@ -343,6 +351,16 @@ public class BondStruggle : MonoBehaviour
 	public System.Action<PullKind, bool> OnPullResolved;
 	/// <summary>Day 263 prototype: bond i just slipped a notch (feelForTheGive only). She looks round at it.</summary>
 	public System.Action<int> OnBondSlip;
+	/// <summary>Day 265 prototype: a Perfect, and you can hear it: the rope gives and she goes further into the
+	/// swing. Not every one of them, they come too fast (BondFeel.givesEvery).</summary>
+	public System.Action OnRopeGives;
+	/// <summary>Day 265 prototype: she's going faster than she can get away with. Outside, it's adding up and he'll
+	/// hear it. Close and looking, he sees it. She squeals (the rope does), and the guard goes by this too: what
+	/// you hear is what he knows.</summary>
+	public bool TooFast => feelForTheGive && feelFrame >= Time.frameCount - 1 && feel.Pace > TooFastPast;
+	/// <summary>How hard that is, 0 to 1 (BondFeel.Pace). Outside: where the noise she makes stops fading as fast as she makes it.</summary>
+	public float TooFastPast => GuardController.Instance != null && GuardController.Instance.WatchingClosely
+		? feel.seenPast : Mathf.Clamp01(Mathf.InverseLerp(feel.noiseASecond.x, feel.noiseASecond.y, noiseDecay));
 
 	/// <summary>Day 238: how one of his tugs went.</summary>
 	public enum TugResult { Miss, Good, Great, Perfect, Flinch }
@@ -359,6 +377,9 @@ public class BondStruggle : MonoBehaviour
 	/// CassieStruggleDriver pulls her toward it, opposite his lean.</summary>
 	public Vector3? RopeFrom { get; set; }
 	public void NotifyConPayoff(float net) => OnConPayoff?.Invoke(net);
+	/// <summary>Day 265: the screen starts to come back after a catch. BondRopes: the rope he's added shines.</summary>
+	public System.Action OnLightsBack;
+	public void NotifyLightsBack() => OnLightsBack?.Invoke();
 
 	public bool InDuel => duelBond >= 0;
 	public int DuelBond => duelBond;
@@ -453,14 +474,18 @@ public class BondStruggle : MonoBehaviour
 	float beatOrigin;         // Day 211: beat 0 = the press that started the bout
 	float boutUntil;
 	int prevStickZone = -1;   // -1 neutral, 0 up, 1 right, 2 down, 3 left
-	bool feelLetGo;           // Day 263: RT has to come up before it counts again (a bond came off, he took the rope)
-	int feelFrame = -1;       // the last frame her hands were on the rope
+	int feelFrame = -9;       // Day 263: the last frame her hands were on the rope
+	float feelHold;           // ...and they stay on this long after the sticks last moved
+	float feelAfter;          // hands off until then (a bond came off, he's just been at it)
+	bool feelLetGo;           // the sticks were the chair's: back to the middle before they're her hands again
+	bool feelByMouse;         // which of the two it is
+	bool feelMouse;           // the mouse has been clicked: it's her hands, and the pointer is locked
 	bool feelEdge, feelTool;  // what's sharp and in reach
-	bool feelMouse;           // the mouse is her hands: the pointer is locked while it is
 	bool feelOn;              // the switch, as of last frame
 	float feelLookAt;
+	float feelGivesAt;        // the next Perfect you hear
 	AudioClip[] creaks;       // the ones in Resources/BondFeel, loaded once
-	AudioClip lastRope, lastChair;
+	readonly AudioClip[] lastCreak = new AudioClip[3];   // rope, chair, squeal
 
 	// Day 238: cinch duel state.
 	int duelBond = -1;
@@ -557,17 +582,15 @@ public class BondStruggle : MonoBehaviour
 		// --- move layer (LT / Shift): the stick drives the chair, selection freezes ---
 		MoveLayerHeld = pad.moveLayer || shift;
 		SampleMoveTaps(dirInput, shift);
-		RockTap = pad.rock;
+		// Day 265: feeling for the give, both sticks are her hands. LT gives the chair both of them: the left
+		// one moves it and the right one rocks it.
+		RockTap = !feelForTheGive ? pad.rock : MoveLayerHeld ? pad.flick : 0;
 		if (!shift && Input.GetKeyDown(KeyCode.A)) RockTap = -1;
 		else if (!shift && Input.GetKeyDown(KeyCode.D)) RockTap = 1;
 		if (Ending) return;
 		if (Debug.isDebugBuild && Input.GetKeyDown(KeyCode.F4) && !InDuel) { FreeAll(); return; }   // Day 263: to see the ending
 
-		// Day 263 prototype: while RT is held both sticks are her hands. They don't rock the
-		// chair or choose a bond until she lets go.
 		if (Debug.isDebugBuild && Input.GetKeyDown(KeyCode.F5)) FlipFeel();
-		bool feeling = FeelHeld(pad, justDismissed);
-		if (feeling) { RockTap = 0; selectHeld = true; }
 
 		// --- select (Day 208: relative, screen space) ---
 		// A flick moves the selection from the current bond to the nearest bound bond that
@@ -576,14 +599,16 @@ public class BondStruggle : MonoBehaviour
 		// while the move layer is held don't select, and still have to return to neutral.
 		// Day 251: on the pad the RIGHT stick chooses (she looks at the bond); the left stick
 		// is the chair's. Day 252: on keys the arrows choose; WASD is the chair's.
+		// Day 265 (Jack): only with chooseBond. Otherwise she takes them in order.
 		Vector2 kbSelect = Vector2.zero;
 		if (Input.GetKey(KeyCode.UpArrow)) kbSelect.y += 1f;
 		if (Input.GetKey(KeyCode.DownArrow)) kbSelect.y -= 1f;
 		if (Input.GetKey(KeyCode.RightArrow)) kbSelect.x += 1f;
 		if (Input.GetKey(KeyCode.LeftArrow)) kbSelect.x -= 1f;
-		Vector2 selectInput = pad.look.sqrMagnitude > kbSelect.sqrMagnitude ? pad.look : kbSelect;
+		Vector2 selectInput = pad.look.sqrMagnitude > kbSelect.sqrMagnitude && !feelForTheGive ? pad.look : kbSelect;
 		float mag2 = selectInput.sqrMagnitude;
-		if (!feeling && !selectHeld && mag2 > 0.25f)
+		if (!chooseBond) Selected = NextBound(-1);
+		else if (!selectHeld && mag2 > 0.25f)
 		{
 			selectHeld = true;
 			SelectToward(selectInput.normalized);
@@ -597,8 +622,6 @@ public class BondStruggle : MonoBehaviour
 		{
 			bool pressed = (Input.GetKeyDown(KeyCode.Space) && !justDismissed) || pad.pull;
 			bool held = Input.GetKey(KeyCode.Space) || pad.pullHeld || pressed;
-			if (!held) feelLetGo = false;   // Day 263: still held from the struggle isn't a brace
-			if (feelLetGo) held = false;
 			if (pressed)
 			{
 				if (Time.time - lastBracePress < spamGap) duelMashed = true;
@@ -610,7 +633,7 @@ public class BondStruggle : MonoBehaviour
 		}
 
 		// --- struggle ---
-		if (feelForTheGive && !CanCut(Selected)) TickFeel(feeling, pad);   // Day 263 prototype
+		if (feelForTheGive && !CanCut(Selected)) TickFeel(pad);   // Day 263 prototype
 		else if ((Input.GetKeyDown(KeyCode.Space) && !justDismissed) || pad.pull) Pull();
 
 		// --- untie ---
@@ -739,10 +762,11 @@ public class BondStruggle : MonoBehaviour
 		// On the beat = hit, even when the bond won't give (cuffs). The sound grades the
 		// timing; "needs a tool" is the mutter's job. Day 220: the edge has its own hit.
 		// Day 237: a Perfect has its own sound, edge or not.
-		// Day 265: feel for the give has none of these. There it's her you hear (Creak), and the edge sawing.
+		// Day 265: feel for the give has no hits. There it's her you hear (Creak), the edge sawing, and a Perfect.
 		if (feelFrame == Time.frameCount)
 		{
 			if (envToolWon && edgeHitClip != null) PlaySfx(edgeHitClip, edgeHitVolume * loud);
+			else if (LastTier == PullTier.Perfect && !covered) RopeGives();
 		}
 		else if (LastTier == PullTier.Perfect && HasPerfect)
 		{
@@ -834,13 +858,23 @@ public class BondStruggle : MonoBehaviour
 	// Feel for the give (Day 263, PROTOTYPE) — the rules are in BondFeel
 	// ---------------------------------------------------------------------------------
 
-	bool FeelHeld(in RaraInput.Pad pad, bool justDismissed)
+	// Day 265 (Jack): "Holding RT in addition to moving the sticks is too much of a strain." So there's nothing to
+	// hold. A stick pushed out is a hand on the rope. On keys the mouse is both her hands once it's been clicked,
+	// and Esc gives it back.
+	bool HandsOnRope(in RaraInput.Pad pad)
 	{
-		bool held = Input.GetKey(KeyCode.Space) || pad.pullHeld;
-		if (!held) feelLetGo = false;
-		else if (justDismissed) feelLetGo = true;   // that Space closed a line of hers
-		return held && !feelLetGo && feelForTheGive && !InDuel && !MoveLayerHeld
-			&& Selected >= 0 && bonds[Selected].Bound && !CanCut(Selected);
+		float now = Time.time, out01 = Mathf.Max(pad.stick.magnitude, pad.look.magnitude);
+		if (!feelMouse && Input.GetMouseButtonDown(0)) { feelMouse = true; Cursor.lockState = CursorLockMode.Locked; }   // or it wanders off the window
+
+		if (MoveLayerHeld) { feelLetGo = true; feelHold = 0f; return false; }
+		if (out01 < feel.takeHold * 0.7f) feelLetGo = false;
+		bool sticks = !feelLetGo && out01 > feel.takeHold;
+		if (sticks || (feelMouse && RaraInput.MouseMove().sqrMagnitude > 0.2f))
+		{
+			feelByMouse = !sticks;
+			feelHold = now + (sticks ? 0.15f : 0.3f);   // a stick can cross the middle, and a mouse stops when she turns it round
+		}
+		return now < feelHold && now >= feelAfter && Selected >= 0 && bonds[Selected].Bound;
 	}
 
 	void FlipFeel()
@@ -855,11 +889,21 @@ public class BondStruggle : MonoBehaviour
 	static BondFeel.Pair PairOf(StruggleBond b) => (b.limb & BoundLimbs.Wrists) != 0 ? BondFeel.Pair.Free
 		: (b.limb & BoundLimbs.Elbows) != 0 ? BondFeel.Pair.Mirrored : BondFeel.Pair.Opposite;
 
-	void TickFeel(bool feeling, in RaraInput.Pad pad)
+	void TickFeel(in RaraInput.Pad pad)
 	{
-		if (!feeling) return;   // LateUpdate rests her hands
+		if (!HandsOnRope(pad)) return;   // LateUpdate rests her hands
 		float now = Time.time, dt = Time.deltaTime;
 		feelFrame = Time.frameCount;
+
+		int i = Selected;
+		var b = bonds[i];
+		if (now >= feelLookAt || !feel.Working)   // a physics query, and the chair can't move while she's at it
+		{
+			feelLookAt = now + 1f;
+			feelEdge = EdgeEngaged(i);
+			feelTool = ToolEngaged(i);
+		}
+		LastPullAtEdge = feelEdge;
 
 		if (!InBout)
 		{
@@ -870,32 +914,23 @@ public class BondStruggle : MonoBehaviour
 			OnPullResolved?.Invoke(PullKind.Start, false);
 		}
 		boutUntil = now + 0.4f;
-
-		int i = Selected;
-		var b = bonds[i];
-		if (now >= feelLookAt || !feel.Working)   // a physics query, and the chair can't move while she's at it
-		{
-			feelLookAt = now + 1f;
-			feelEdge = EdgeEngaged(i);
-			feelTool = ToolEngaged(i);
-		}
 		// Something sharp does the finding for her, and the spot stays where it is. The table edge: the top
 		// of both sticks, so she saws side to side. A blade in her hands: their outer sides, up and down.
 		Vector2? saw = feelEdge ? new Vector2(90f, 90f) : feelTool ? new Vector2(180f, 0f) : (Vector2?)null;
-		bool mouse = !pad.pullHeld;
-		if (mouse && !feelMouse) { feelMouse = true; Cursor.lockState = CursorLockMode.Locked; }   // or it wanders off the window
-		Vector2 left = mouse ? feel.Mouse(RaraInput.MouseMove(), dt) : pad.stick;
-		feel.Tick(i, PairOf(b), saw, mouse, left, pad.look, now, dt);
+		Vector2 left = feelByMouse ? feel.Mouse(RaraInput.MouseMove()) : pad.stick;
+		feel.Tick(i, PairOf(b), saw, feelByMouse, left, pad.look, now, dt);
+
+		// Speed is noise, and nothing else is: every second of it, on the spot or off it.
+		if (feel.Rubbing) AddNoise(Mathf.Lerp(feel.noiseASecond.x, feel.noiseASecond.y, feel.Pace) * dt);
 
 		if (feel.Hauled)
 		{
-			// Scrubbing hard at dead rope: it bites. A miss in every way, and it draws tighter.
-			LastPullAtEdge = feelEdge;
+			// Scrubbing hard at dead rope: it bites, she grunts, and it draws tighter.
 			PerfectStreak = 0;
 			LastTier = PullTier.None;
 			b.progress = Mathf.Max(0f, b.progress - feel.haulTightens);
 			if (i == WristsIndex) player.NotifyStruggleProgress();
-			AddNoise(noisePerMiss);
+			AddNoise(feel.biteNoise);
 			PlayVoice(PickMiss(), missVolume);
 			LastResult = "scrubbing at dead rope: it bites";
 			OnPullResolved?.Invoke(PullKind.Miss, feelTool);
@@ -903,22 +938,35 @@ public class BondStruggle : MonoBehaviour
 		if (!feel.Pulled) return;
 
 		// Under his eye it isn't how neatly, it's how slowly. Slow, he sees nothing (a covert
-		// Perfect, at half the gain). Faster, he does.
+		// Perfect, at half the gain). Faster, he does (GuardController.WatchHerWork).
 		PullTier tier = feel.Tier;
 		if (GuardController.Instance != null && GuardController.Instance.WatchingClosely)
-			tier = feel.Hard <= 0f ? PullTier.Perfect : tier == PullTier.Perfect ? PullTier.Great : tier;
+			tier = !TooFast ? PullTier.Perfect : tier == PullTier.Perfect ? PullTier.Great : tier;
 		float was = b.progress;
-		LastPullAtEdge = feelEdge;
-		Land(tier, feel.Share * feel.wear, Mathf.Lerp(feel.noise.x, feel.noise.y, feel.Hard), Mathf.Lerp(0.35f, 1f, feel.Hard), "");
+		Land(tier, feel.Share * feel.wear, 0f, Mathf.Lerp(0.35f, 1f, feel.Pace), "");
 
 		if (b.Bound && !saw.HasValue && Notch(b.progress) > Notch(was))
 		{
 			if (logTiming) Debug.Log($"[BondFeel] {b.name} slips to {b.progress:P0}: {feel.Tally()}");
 			feel.Slip(i, PairOf(b), now);
-			PlaySfx(PickPerfect(), perfectVolume * 0.7f, 0.8f, 0.5f);   // the rope jumping, over the creaks
+			PlaySfx(PickPerfect(), perfectVolume, 0.66f, 0.5f);   // the rope jumping: deeper and longer than a Perfect
+			feelGivesAt = now + feel.givesEvery;
 			LastResult = "IT SLIPS A NOTCH";
 			OnBondSlip?.Invoke(i);
 		}
+	}
+
+	// Day 265 (Jack): "I don't think I ever got a perfect struggle." He did, one pull in three, and nothing said so.
+	// The rope gives with the sound a Perfect has on the beat, climbing with the streak. Both hands feel it, and
+	// she goes further into the swing (CassieStruggleDriver).
+	void RopeGives()
+	{
+		if (Time.time < feelGivesAt) return;
+		feelGivesAt = Time.time + feel.givesEvery;
+		int steps = Mathf.Min(PerfectStreak - 1, perfectPitchMaxSteps);
+		if (HasPerfect) PlaySfx(PickPerfect(), feel.givesVolume, Mathf.Pow(2f, steps * perfectPitchStep / 12f), 0.5f);
+		feel.Gave(Time.time);
+		OnRopeGives?.Invoke();
 	}
 
 	int Notch(float progress) => Mathf.FloorToInt(progress / Mathf.Max(0.01f, feel.notch) + 0.0001f);
@@ -929,34 +977,45 @@ public class BondStruggle : MonoBehaviour
 	{
 		if (!feelForTheGive && !feelOn) return;   // the beat: none of this runs
 		feelOn = feelForTheGive;
-		if (!feelOn || feelFrame != Time.frameCount)
-		{
-			feel.Rest(Time.deltaTime);
-			if (feelMouse) { feelMouse = false; Cursor.lockState = CursorLockMode.None; }
-		}
+		if (!feelOn || feelFrame != Time.frameCount) feel.Rest(Time.deltaTime);
+		if (feelMouse && (!feelOn || Ending || Input.GetKeyDown(KeyCode.Escape))) GiveMouseBack();
 		float l = feel.Purr(0), r = feel.Purr(1);
 		RaraInput.Rumble(l * feel.rumble, r * feel.rumble);
 	}
 
+	void GiveMouseBack()
+	{
+		feelMouse = false;
+		Cursor.lockState = CursorLockMode.None;
+	}
+
 	/// <summary>Day 265, feel for the give: the rope creaks as it stops her, or the chair as her weight goes over.
-	/// CassieStruggleDriver says when, and how hard, 0 to 1. The sound is hers, not the thumbs'.</summary>
+	/// CassieStruggleDriver says when, and how hard, 0 to 1. The sound is hers, not the thumbs'. Going faster than
+	/// she can get away with, the rope squeals instead.</summary>
 	public void Creak(bool rope, float hard)
 	{
 		if (hard < 0.05f) return;
-		AudioClip[] from = rope ? feel.ropeCreaks : feel.chairCreaks;
+		bool squeal = rope && TooFast;
+		int kind = squeal ? 2 : rope ? 0 : 1;
+		string name = squeal ? "squeal" : rope ? "rope" : "chair";
+		AudioClip[] from = squeal ? feel.squeals : rope ? feel.ropeCreaks : feel.chairCreaks;
 		if (from == null || from.Length == 0) from = creaks ??= Resources.LoadAll<AudioClip>("BondFeel");
 		// Any of its kind but the last one: the same creak twice in a row sounds like a machine.
-		ref AudioClip last = ref (rope ? ref lastRope : ref lastChair);
 		AudioClip pick = null;
 		int seen = 0;
 		foreach (AudioClip c in from)
-			if (c != null && c != last && (from != creaks || c.name.StartsWith(rope ? "rope" : "chair")) && Random.Range(0, ++seen) == 0) pick = c;
-		if (pick == null) pick = last;
-		last = pick;
-		PlaySfx(pick, (rope ? feel.ropeVolume : feel.chairVolume) * hard);
+			if (c != null && c != lastCreak[kind] && (from != creaks || c.name.StartsWith(name)) && Random.Range(0, ++seen) == 0) pick = c;
+		if (pick == null) pick = lastCreak[kind];
+		lastCreak[kind] = pick;
+		// Just over the line it's already plain to hear. That's the point of it.
+		PlaySfx(pick, squeal ? feel.squealVolume * Mathf.Lerp(0.75f, 1f, feel.Pace) : (rope ? feel.ropeVolume : feel.chairVolume) * hard);
 	}
 
-	void OnDisable() => RaraInput.Rumble(0f, 0f);
+	void OnDisable()
+	{
+		RaraInput.Rumble(0f, 0f);
+		if (feelMouse) GiveMouseBack();
+	}
 	void OnApplicationFocus(bool focus) { if (!focus) RaraInput.Rumble(0f, 0f); }
 
 	// ---------------------------------------------------------------------------------
@@ -986,7 +1045,6 @@ public class BondStruggle : MonoBehaviour
 			t += NextTugGap();
 		}
 		boutUntil = 0f;   // her bout stops: she's bracing, not struggling
-		feelLetGo = feelForTheGive;   // Day 263: RT is held to struggle there. Let go, then brace
 		LastResult = $"he's re-tying your {bonds[i].name.ToLower()}";
 		return true;
 	}
@@ -1080,7 +1138,7 @@ public class BondStruggle : MonoBehaviour
 		duelBond = -1;
 		Braced = false;
 		feel.Retie(i);   // Day 263: the give isn't where it was
-		feelLetGo = feelForTheGive;
+		feelAfter = Time.time + 0.3f;
 		LastResult = $"re-tied: {bonds[i].name.ToLower()} {(duelNet >= 0f ? "+" : "")}{duelNet:P0}";
 		SyncLimbs();
 		OnDuelEnd?.Invoke(duelNet);
@@ -1406,8 +1464,8 @@ public class BondStruggle : MonoBehaviour
 	void Freed(StruggleBond b)
 	{
 		LastResult = b == bonds[WristsIndex] ? "WRISTS FREE — untie the rest, keep them hidden" : $"{b.name} FREE";
-		Selected = NearestBound(Selected);   // Day 208: nearest on screen, not next in list
-		feelLetGo = feelForTheGive;          // Day 263: it's off. She stops; the next one starts on a fresh press
+		Selected = chooseBond ? NearestBound(Selected) : NextBound(-1);   // Day 208: nearest on screen. Day 265: in order
+		feelAfter = Time.time + 0.8f;        // Day 263: it's off. She stops a moment, then goes on to the next
 		SyncLimbs();
 		OnBondFreed?.Invoke(b);
 
@@ -1443,7 +1501,7 @@ public class BondStruggle : MonoBehaviour
 		Noise = 0f;
 		boutUntil = 0f;   // Day 211: she's re-tied and still; the next press starts fresh
 		feel.Retie(-1);
-		feelLetGo = feelForTheGive;
+		feelAfter = Time.time + 0.5f;
 		handsOut = false;
 		hidingUntil = 0f;
 		player.SetFeignState(false);
@@ -1480,7 +1538,7 @@ public class BondStruggle : MonoBehaviour
 		}
 
 		foreach (var b in bonds) { b.knot.Clear(); FillKnot(b); }
-		if (Selected < 0 || !bonds[Selected].Bound) Selected = NextBound(-1);
+		if (!chooseBond || Selected < 0 || !bonds[Selected].Bound) Selected = NextBound(-1);
 
 		SyncLimbs();
 		player.NotifyStruggleProgress();

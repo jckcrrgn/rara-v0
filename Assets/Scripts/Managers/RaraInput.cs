@@ -7,9 +7,11 @@
 //
 // PAD MAP (Day 202; sticks Day 251)
 //   left stick   flick L/R rocks        (LT held: move the chair instead)
-//   right stick  select bond
-//   RT           pull (struggle)
+//   right stick  select bond            (only with BondStruggle.chooseBond, Day 265)
+//   RT           pull (struggle) · brace (he re-ties)
 //   LT  (hold)   move layer
+//   Day 265, feel for the give (BondStruggle.feelForTheGive): both sticks are her hands, no RT.
+//   LT held, both are the chair's: left moves it, right flicked L/R rocks it.
 //   D-pad        untie (follow the knot)
 //   LB           hide hands / feign
 //   A            pick up / set down (Day 214) · dismiss mutter (bubbleMode off only)
@@ -54,6 +56,7 @@ public static class RaraInput
 		public bool restart;       // Start pressed this frame
 		public bool secondary;     // Y pressed this frame (Day 215: end card channel link)
 		public int rock;           // Day 251: left stick flicked left / right this frame, LT not held: -1, +1, 0
+		public int flick;          // Day 265: the same for the right stick, LT or not
 		public bool usingPad;      // Day 215: last input came from the pad (prompts follow this)
 	}
 
@@ -104,7 +107,8 @@ public static class RaraInput
 	static bool stickWasOut, ltWasHeld;   // Day 239: edges, so a resting / drifting stick can't lock it
 	static bool moveLayerHeld;            // Day 252: LT hysteresis (press 0.2, release 0.1)
 	static float ltPeak;                  // Day 252: diagnostic, the furthest a short press got
-	static bool rockWasOut;               // Day 249: right-stick flick edge (the chair rock)
+	static bool rockWasOut;               // Day 249: left-stick flick edge (the chair rock)
+	static bool flickWasOut;              // Day 265: and the right stick's
 	static float rumbleL, rumbleR;        // Day 263: what the pad was last told
 #else
 	static bool axesChecked, hasRT, hasLT, hasDpad;
@@ -191,6 +195,9 @@ public static class RaraInput
 			if (!p.moveLayer) p.rock = lx > 0f ? 1 : -1;
 		}
 		else if (rockWasOut && Mathf.Abs(lx) < 0.3f) rockWasOut = false;
+		float rx = p.look.x;
+		if (!flickWasOut && Mathf.Abs(rx) > 0.6f && Mathf.Abs(rx) > Mathf.Abs(p.look.y)) { flickWasOut = true; p.flick = rx > 0f ? 1 : -1; }
+		else if (flickWasOut && Mathf.Abs(rx) < 0.3f) flickWasOut = false;
 
 		// Day 215: who touched what last. Pad wins at start if one is plugged in.
 		// Day 239: every pad signal is an EDGE (pressed this frame, or a stick / trigger

@@ -211,12 +211,28 @@ public class BondRopes : MonoBehaviour
 	}
 
 	[Header("Rope")]
-	[Tooltip("Mat_Rope_Cel, the room's rope (thin outline already).")]
+	[Tooltip("Mat_Rope_Cel, the room's rope (thin outline already). What's on her is a copy of it, recoloured below.")]
 	[SerializeField] private Material ropeMaterial;
-	[Tooltip("Rope radius (m). 0.0075 = 1.5 cm across.")]
-	public float ropeRadius = 0.0075f;
+	[Tooltip("Rope radius (m). 0.0115 = 2.3 cm across: about 8 pixels wide from the room's camera.")]
+	public float ropeRadius = 0.0115f;
 	[Range(3, 12)] public int sides = 6;
 	[Range(8, 64)] public int samplesPerTurn = 28;
+
+	// Day 265, Jack: "The bonds themselves are too dull-colored from the game camera's view. I want them to pop more, be
+	// more eye-catching, while still reading as ropes. To highlight the escalation of bonds." He picked this from
+	// pictures. The old rope was the tan of her sweater and her trousers, and it went as dark as they did.
+	[Header("Colour (Day 265: lit-up hemp)")]
+	public Color ropeColor = new Color(1f, 0.83f, 0.42f);
+	[Tooltip("However dark it gets where she's sitting, the rope on her gets no darker than this. 1 = its own colour.")]
+	[Range(0f, 1f)] public float ropeGlow = 0.75f;
+	[Tooltip("How dark the lines are where its strands turn into each other. 0 = none.")]
+	[Range(0f, 1f)] public float ropeTwist = 0.65f;
+	[Tooltip("The dark line round it (m).")]
+	[Range(0f, 0.02f)] public float ropeOutline = 0.006f;
+	[Tooltip("After a catch, the rope she didn't have on before shines when the lights come back: this bright...")]
+	[Range(0f, 2f)] public float newRopeGlow = 1.6f;
+	[Tooltip("...and for this long (s).")]
+	public float newRopeSeconds = 2.5f;
 
 	[Header("Fit")]
 	[Tooltip("Her boxy limbs are rounded off to this radius under the rope (m). Bigger = rounder.")]
@@ -315,16 +331,21 @@ public class BondRopes : MonoBehaviour
 
 	/// Bump this whenever the defaults above change, once Jack's own saved numbers are folded in. A
 	/// scene saved with an older set keeps its old numbers otherwise, and the new ones never show.
-	const int Tuning = 7;
+	const int Tuning = 8;
 	[SerializeField, HideInInspector] private int tuning;   // 0 in a scene saved before this existed
 
-	void OnValidate() => Retune();
+	void OnValidate()
+	{
+		Retune();
+		if (hemp != null) Paint(hemp, ropeGlow);   // in play: the colours above, as you move them
+	}
 
 	void Retune()
 	{
 		if (tuning == Tuning) return;
 		tuning = Tuning;
 		ropeTies = DefaultTies();
+		ropeRadius = 0.0115f;
 		limbRound = 0.024f; cornerPress = 0.007f; cinchPull = 0.03f; cinchSqueeze = 0.42f;
 		spanClearance = 0.09f;
 		gagWidth = 0.037f; gagPinch = 0.01f; gagThickness = 0.008f; gagMouthHalfWidth = 0.017f;
@@ -366,6 +387,7 @@ public class BondRopes : MonoBehaviour
 		public readonly Buf buf = new Buf();
 		public float loose, looseVel;
 		public bool shown, abreast;
+		public bool fresh;                   // Day 265: he's just added it
 		public float[] jitter, phase, amp;   // per turn, seeded: the same sloppiness every frame
 	}
 
@@ -416,6 +438,9 @@ public class BondRopes : MonoBehaviour
 	int lastCatches;
 	bool lastInDuel;
 	Material fallback, gagMaterial;
+	Material hemp, freshHemp;   // Day 265: the rope on her, and the rope he's just added while it shines
+	Texture2D twist;
+	float shineFrom = -1f;      // when the lights came back
 
 	// D136's head at her mouth, half of it (x >= 0): x across, y forward from the Head bone (m).
 	static readonly Vector2[] HeadAtMouth =
@@ -439,11 +464,14 @@ public class BondRopes : MonoBehaviour
 					foreach (Renderer r in old.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
 
 		Material ropeMat = ropeMaterial != null ? ropeMaterial : Fallback();
+		hemp = Hemp(ropeMat, "Rope on her (runtime)");
+		freshHemp = Hemp(ropeMat, "Rope he's just added (runtime)");
+		if (struggle != null) struggle.OnLightsBack += Shine;
 		live = new Live[ropeTies.Length];
 		for (int i = 0; i < ropeTies.Length; i++)
 		{
 			Live L = MakeLive("Rope (" + ropeTies[i].bond + (ropeTies[i].fromCatch > 0 || ropeTies[i].shape == TieShape.Band
-				? " " + ropeTies[i].shape + " " + i : "") + ")", ropeMat, i);
+				? " " + ropeTies[i].shape + " " + i : "") + ")", hemp, i);
 			L.bond = FindBond(ropeTies[i].bond);
 			if (L.bond < 0) Debug.LogWarning($"[BondRopes] No bond named '{ropeTies[i].bond}' on BondStruggle.");
 			live[i] = L;
@@ -507,6 +535,73 @@ public class BondRopes : MonoBehaviour
 		drops.Clear();
 		if (fallback != null) Destroy(fallback);
 		if (gagMaterial != null) Destroy(gagMaterial);
+		if (hemp != null) Destroy(hemp);
+		if (freshHemp != null) Destroy(freshHemp);
+		if (twist != null) Destroy(twist);
+		if (struggle != null) struggle.OnLightsBack -= Shine;
+	}
+
+	// ---------------------------------------------------------------------------------------
+	// Colour (Day 265)
+
+	Material Hemp(Material from, string name)
+	{
+		var m = new Material(from) { name = name };
+		if (ropeTwist > 0f && m.HasProperty("_BaseMap"))
+		{
+			if (twist == null) twist = Strands(1f - ropeTwist);
+			m.SetTexture("_BaseMap", twist);
+			m.SetTextureScale("_BaseMap", new Vector2(6f, 3f));   // three strands, once round for every 2 pi of its radius along (Tube's UVs)
+		}
+		Paint(m, ropeGlow);
+		return m;
+	}
+
+	void Paint(Material m, float glow)
+	{
+		if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", ropeColor);
+		if (m.HasProperty("_Color")) m.SetColor("_Color", ropeColor);
+		if (m.HasProperty("_MinLight")) m.SetFloat("_MinLight", glow);
+		if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", ropeOutline);
+	}
+
+	// One strand, as a tile: a dark line across it corner to corner, a third of it wide.
+	static Texture2D Strands(float dark)
+	{
+		const int Size = 32;
+		var t = new Texture2D(Size, Size, TextureFormat.RGBA32, true, true)
+			{ name = "Rope strands (runtime)", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+		var px = new Color[Size * Size];
+		for (int y = 0; y < Size; y++)
+			for (int x = 0; x < Size; x++)
+			{
+				float across = Mathf.Abs(Mathf.Repeat((y - x) / (float)Size, 1f) - 0.5f);
+				float k = Mathf.Lerp(dark, 1f, Mathf.Clamp01((across - 0.16f) * Size + 0.5f));
+				px[y * Size + x] = new Color(k, k, k, 1f);
+			}
+		t.SetPixels(px);
+		t.Apply(true, true);
+		return t;
+	}
+
+	// The lights are back on after a catch. What he's added to her shines, then settles to the look of the rest.
+	void Shine() => shineFrom = Time.time;
+
+	void TickShine()
+	{
+		if (shineFrom < 0f || live == null) return;
+		float t = (Time.time - shineFrom) / Mathf.Max(0.01f, newRopeSeconds);
+		Paint(freshHemp, Mathf.Lerp(newRopeGlow, ropeGlow, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1f, t))));
+		if (t < 1f) return;
+		shineFrom = -1f;
+		foreach (Live L in live) Fresh(L, false);
+	}
+
+	void Fresh(Live L, bool on)
+	{
+		if (L == null || L.fresh == on) return;
+		L.fresh = on;
+		L.mr.sharedMaterial = on ? freshHemp : hemp;
 	}
 
 	void LateUpdate()
@@ -517,6 +612,7 @@ public class BondRopes : MonoBehaviour
 
 		float dt = Time.deltaTime;
 		TrackBonds();
+		TickShine();
 
 		for (int i = 0; i < live.Length; i++)
 		{
@@ -570,6 +666,13 @@ public class BondRopes : MonoBehaviour
 		}
 
 		bool caught = struggle.Catches != lastCatches;
+		if (caught)
+		{
+			// It's dark. Whatever she wasn't wearing before is new, and it shines when the lights come back.
+			foreach (Live L in live) Fresh(L, !L.shown);
+			Paint(freshHemp, newRopeGlow);
+			shineFrom = -1f;
+		}
 		bool duelStarts = struggle.InDuel && !lastInDuel;
 		for (int j = 0; j < bonds.Length; j++)
 		{
@@ -613,7 +716,7 @@ public class BondRopes : MonoBehaviour
 			d.buf.mesh = new Mesh { name = d.go.name };
 			d.buf.mesh.MarkDynamic();
 			d.go.AddComponent<MeshFilter>().sharedMesh = d.buf.mesh;
-			d.go.AddComponent<MeshRenderer>().sharedMaterial = L.mr.sharedMaterial;
+			d.go.AddComponent<MeshRenderer>().sharedMaterial = hemp;
 
 			Vector3 sum = Vector3.zero;
 			foreach (Vector3 p in d.from) sum += p;

@@ -364,6 +364,8 @@ public class CassieStruggleDriver : CassieRigLayer
 	[SerializeField] private Vector2 trySize = new Vector2(0.5f, 0.75f);
 	[Tooltip("Seconds behind the thumbs she is, going into it and coming out.")]
 	[Range(0.05f, 1f)] [SerializeField] private float settleTime = 0.3f;
+	[Tooltip("A Perfect: the rope gives, and for a moment she goes this much further than it let her before.")]
+	[Range(0f, 1f)] [SerializeField] private float perfectSwing = 0.4f;
 
 	[Header("Wriggle: she cranes round to look (a Perfect, a good bit of rope won, a new bond)")]
 	[SerializeField] private LookPose craneWrists =
@@ -520,6 +522,7 @@ public class CassieStruggleDriver : CassieRigLayer
 	private float _settled = 1f, _settledVel, _own, _try = 1f, _tryNext = 1f, _tryVel, _folded;
 	private float _lookSide = 1f;            // which shoulder she looks over, when she's feeling for it
 	private float _ropeAt, _chairAt;         // on her clock: when the rope next creaks, and the chair
+	private float _squealed = -9f;           // ...and when it last squealed
 	/// <summary>How far round she's looking at the bond, 0 to 1: at rest, and while she's only feeling for it.
 	/// Not under his eye.</summary>
 	private float Looking => Mathf.Max(Mathf.SmoothStep(0f, 1f, _lookShare), (1f - _settled) * (1f - _sitUp));
@@ -535,6 +538,7 @@ public class CassieStruggleDriver : CassieRigLayer
 			_own = Feeling ? Mathf.Round(_own) : struggle.Beats;   // at rest: the next one starts from the middle
 			_ropeAt = _own + 0.25f;
 			_chairAt = _own + 1f;
+			_squealed = -9f;
 			_try = _tryNext = 1f;
 			_tryVel = 0f;
 			return;
@@ -554,7 +558,14 @@ public class CassieStruggleDriver : CassieRigLayer
 	private void Creaks()
 	{
 		float how = _intensity * (1f - _folded) * Mathf.Lerp(0.5f, 1f, _settled) * Mathf.Lerp(0.5f, 1f, struggle.feel.Pace);
-		if (_own >= _ropeAt)
+		// Going too fast, it squeals: straight away, so the thumbs know what did it, and then with every swing.
+		if (struggle.TooFast && _own >= _squealed + 0.7f)
+		{
+			_squealed = _own;
+			struggle.Creak(true, 1f);
+			_ropeAt = _own + 0.7f;
+		}
+		else if (_own >= _ropeAt)
 		{
 			struggle.Creak(true, how * Random.Range(0.7f, 1f));
 			_ropeAt = Mathf.Round(_own - 0.25f) + 0.25f + (Random.value < 0.35f * _settled ? 2f : 1f) + Random.Range(-0.05f, 0.08f);
@@ -608,14 +619,14 @@ public class CassieStruggleDriver : CassieRigLayer
 	{
 		base.OnEnable();
 		if (player != null) player.OnStruggleAttempt += OnStruggle;
-		if (struggle != null) { struggle.OnPerfectPull += OnPerfect; struggle.OnConPayoff += OnConPayoff; struggle.OnBondSlip += OnSlip; }
+		if (struggle != null) { struggle.OnPerfectPull += OnPerfect; struggle.OnConPayoff += OnConPayoff; struggle.OnBondSlip += OnSlip; struggle.OnRopeGives += OnGives; }
 	}
 
 	protected override void OnDisable()
 	{
 		base.OnDisable();
 		if (player != null) player.OnStruggleAttempt -= OnStruggle;
-		if (struggle != null) { struggle.OnPerfectPull -= OnPerfect; struggle.OnConPayoff -= OnConPayoff; struggle.OnBondSlip -= OnSlip; }
+		if (struggle != null) { struggle.OnPerfectPull -= OnPerfect; struggle.OnConPayoff -= OnConPayoff; struggle.OnBondSlip -= OnSlip; struggle.OnRopeGives -= OnGives; }
 		if (_ribs != null) _ribs.localRotation = _ribsRest;
 	}
 
@@ -762,13 +773,26 @@ public class CassieStruggleDriver : CassieRigLayer
 			if (Feeling && (a ? _dropA : _dropB) >= 0f) return;
 			if (a) _dropA = 0f; else _dropB = 0f;
 		}
-		else if (Feeling) { }          // the prototype: pulls come fast. She looks when the rope slips (OnSlip)
+		else if (Feeling) { }          // the prototype: OnGives, and she looks when the rope slips (OnSlip)
 		else if (Wriggling) Crane();   // Day 263: she's found purchase. She looks, she doesn't heave
 		else _heaveT = 0f;   // the older sways
 	}
 
 	// Day 263 prototype: the bond slipped a notch. She looks to see what she's got.
 	private void OnSlip(int bond) => Crane();
+
+	// Day 265 prototype: a Perfect. She was leaning on the rope and it gave: further than before, then it has her again.
+	private float _givesT = -1f;
+	private void OnGives() => _givesT = 0f;
+	private float Further(float dt)
+	{
+		if (_givesT < 0f) return 0f;
+		_givesT += dt;
+		if (_givesT < 0.22f) return Mathf.SmoothStep(0f, 1f, _givesT / 0.22f);
+		if (_givesT < 0.75f) return Mathf.SmoothStep(1f, 0f, (_givesT - 0.22f) / 0.53f);
+		_givesT = -1f;
+		return 0f;
+	}
 
 	// 0..1..0: eased into the drop over shoulderIn, out over shoulderOut.
 	private float ShimmyEnvelope(ref float t, float dt)
@@ -978,7 +1002,7 @@ public class CassieStruggleDriver : CassieRigLayer
 		}
 		float calm = 1f - _sitUp, e = _intensity;
 		SwingSize = Mathf.Lerp(swingTightToLoose.x, swingTightToLoose.y, _give) * Mathf.Lerp(1f, watchedShare, _sitUp) * (Catching ? catchSwing : 1f);
-		if (Feeling) SwingSize *= Mathf.Lerp(_try * Mathf.Lerp(trySize.x, trySize.y, struggle.feel.Warm), 1f, _settled);
+		if (Feeling) SwingSize *= Mathf.Lerp(_try * Mathf.Lerp(trySize.x, trySize.y, struggle.feel.Warm), 1f, _settled) * (1f + perfectSwing * Further(dt));
 
 		// At rest her head turns to the bond she's chosen (ApplyBondLook). Working, it's down in
 		// concentration instead, and she cranes round to look only when there's something to see.

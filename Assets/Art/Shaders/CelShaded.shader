@@ -6,6 +6,7 @@ Shader "Rara/CelShaded"
         [MainColor]   _BaseColor ("Base Color", Color) = (1,1,1,1)
         _ShadeBands ("Shading Bands", Range(1,4)) = 2
         _AmbientStrength ("Ambient Strength", Range(0,1)) = 0.6
+        _MinLight ("Never Darker Than (0 = off, 1 = its own colour)", Range(0,2)) = 0
 
         [Header(Outline)]
         _OutlineColor ("Outline Color", Color) = (0,0,0,1)
@@ -51,6 +52,7 @@ Shader "Rara/CelShaded"
                 half   _AmbientStrength;
                 half4  _OutlineColor;
                 half   _OutlineWidth;
+                half   _MinLight;
             CBUFFER_END
 
             TEXTURE2D(_BaseMap);
@@ -138,7 +140,8 @@ Shader "Rara/CelShaded"
                 // ---- Ambient: cool fill comes from scene Ambient Color (set in Lighting) ----
                 half3 ambient = SampleSH(N) * _AmbientStrength;
 
-                half3 color = baseTex.rgb * (ambient + lit);
+                // Day 265: however dark the room gets, no darker than _MinLight (the rope on her: BondRopes).
+                half3 color = baseTex.rgb * max(ambient + lit, _MinLight.xxx);
                 return half4(color, baseTex.a);
             }
             ENDHLSL
@@ -167,6 +170,7 @@ Shader "Rara/CelShaded"
                 half   _AmbientStrength;
                 half4  _OutlineColor;
                 half   _OutlineWidth;
+                half   _MinLight;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
@@ -233,6 +237,7 @@ Shader "Rara/CelShaded"
                 half   _AmbientStrength;
                 half4  _OutlineColor;
                 half   _OutlineWidth;
+                half   _MinLight;
             CBUFFER_END
 
             // Populated by URP per shadow-casting light.
@@ -314,6 +319,7 @@ Shader "Rara/CelShaded"
                 half   _AmbientStrength;
                 half4  _OutlineColor;
                 half   _OutlineWidth;
+                half   _MinLight;
             CBUFFER_END
 
             struct Attributes

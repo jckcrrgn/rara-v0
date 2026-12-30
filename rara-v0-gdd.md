@@ -298,14 +298,23 @@ once her hands are free. A bond with `barehandGain` 0 (cuffs) needs one.
 **Catches:** the proto rules, applied under the fade. Respawn, disarm and the caught
 lines are the VS ones. A seen catch has its own guard line. The 3rd catch = taken:
 guard line over black, then the end card (`EndCard`, Day 215; the scene no longer
-reloads).
+reloads). You hear him tie her up while it's dark, and the new rope shines when the lights
+come back: see **Hearing him tie her up** (Day 265).
 
-**Pad map (Day 251):** left stick = her body (flick ←/→ rocks; LT + left stick moves the
-chair) · right stick = her eyes (chooses the bond) · RT pull (brace in the cinch duel,
+**Which bond (Day 265, Jack):** "The RS to choose a bond is starting to feel vestigial... I occasionally
+have the realization of 'oh yeah, I can choose the bond', quickly followed by 'but why would I?'" So she takes
+them in order: elbows, wrists, ankles. `chooseBond` on `BondStruggle` brings the choice back, for when a freed
+limb changes what she can do (legs free: walk, kick; elbows free: the wrists go quicker; get up off the chair).
+Not before Jan 30.
+
+**Pad map (Day 251, 265):** left stick = her body (flick ←/→ rocks; LT + left stick moves the
+chair) · right stick = nothing on the beat · RT pull (brace in the cinch duel,
 Day 238) · D-pad untie · LB hide · A pick up / set down · X strike · Start restart (Day 214). Mutters are
 self-dismissing bubbles (Day 210), so A no longer dismisses them in the demo; the old
 dismiss path only runs with `bubbleMode` off. Keyboard (Day 252, mirrors the pad): A / D
-rock · Shift + WASD move · arrows choose the bond · Space · IJKL · G · E · H · R.
+rock · Shift + WASD move · Space · IJKL · G · E · H · R.
+**With feel for the give on:** both sticks are her hands, nothing to hold. LT held gives the chair both of them:
+left moves it, right flicked ←/→ rocks it. Keys: click once and the mouse is her hands, Esc gives it back.
 
 **Open (Day 202):**
 - [x] ~~First play in VS_Demo. Start `offstageRange` at 8–16 s.~~ Played. Now 6–12 s
@@ -469,55 +478,110 @@ good-looking animations. I, as a playtester, find myself seeking the good lookin
 reward in itself. That could be our positive feedback." The sticks play as they did. What you see and hear
 is new.
 
-- **Hold RT and the sticks are her two hands.** Each has one spot on its rim where the rope gives. Nothing
-  on screen shows it (F1 does, for tuning).
+**Version 4 (Rara Day 265), Jack after playing the third:** "There's promise there, but it feels opaque. Even
+though I could find the sweet spots no problem, it was unclear to me what was making noise or arousing
+suspicion, and I usually got caught. I also don't think I ever got a perfect struggle, even though I know
+intellectually what constitutes one." And "holding RT in addition to moving the sticks is too much of a
+strain." So: nothing to hold, one rule for noise that you can hear, and he answers it.
+
+- **The sticks are her two hands.** Push one out and it's on the rope. Each has one spot on its rim where the
+  rope gives. Nothing on screen shows it (F1 does, for tuning).
 - **Finding it:** push a stick out and roll it round. Within about 50 degrees the pad starts to purr in that
   hand, stronger as you get closer. Rolling round is free.
-- **Rubbing:** back and forth across the spot. A rub counts if it started close by, so tight ones are worth
-  the most and going right round is worth nothing. The pad ticks each time you cross it. Two rubs with each
-  hand make a pull.
-- **Both sticks crossing their spots at the same moment, every time, is a Perfect.** Tiers and streak work
-  as they do on the beat. One stick alone works, at half the rate, and never better than Good.
+- **Rubbing:** back and forth across the spot. A rub is one way across: there and back is two. It counts if it
+  started close by, so tight ones are worth the most and going right round is worth nothing. The pad ticks each
+  time you cross it. Two rubs with each hand make a pull.
+- **Speed is noise, and nothing else is.** Up to about 5 rubs a second (two or three times there and back) he
+  never hears her. Faster and **the creak turns to a squeal**: what you hear is what he knows. Up close, with
+  him looking, the line is at about 4. On the spot or off it makes no difference.
+- **He answers.** Outside you hear him pace. Squeal for a second or two and **his steps stop**: he's listening.
+  Ease off and he walks on. Keep it up and he calls out, then he comes. Up close his line ("the tell") comes
+  after two or three seconds of it, and he checks after about four. Ease off at the line and he doesn't.
+- **Both sticks crossing their spots at the same moment, every time, is a Perfect.** The rope gives: its own
+  sound, climbing with the streak, two thumps in the pad, and she swings further than it let her before. Up
+  to one every 0.9 s. One stick alone works, at half the rate, and never better than Good.
 - **The bond slips a notch every 20%.** The rope jumps, she cranes round to look, both spots have moved.
 - **The groove is what you see.** The sticks don't move her. While you're feeling for it she looks round at
   the rope and only tries it: one side, hold, then the other, a bit harder where it's about to give. A second
   or two of good rubs and she's in it: her head goes down and it's the calm wriggle (above) at full size, on
   her own time, 0.6 to 0.8 s a swing. Both sticks crossing together gets her there sooner.
-- **Lose the spot and she comes out of it,** over about two seconds. Find the next one quicker than that and
+- **Lose the spot and she comes out of it,** over about three seconds. Find the next one quicker than that and
   she never stops. That's the reward for being good at it.
 - **What you hear is her, not the thumbs.** The rope creaks as it stops her at the end of a swing, and every
-  second or third swing the chair creaks as her weight goes over. Faint while she's trying it, louder the
-  harder she goes: it's what he'd hear. Besides that, only the rope jumping when it slips, her grunt when it
-  bites, and the table edge sawing.
-- **Speed is noise.** Up to 2 or 3 rubs a second is silent, and up close he sees nothing (half the gain,
-  like any covert Perfect). Flat out is about a quarter quicker, and he calls out after a couple of seconds.
-- **Scrubbing hard where nothing gives bites:** a miss in every way, and it tightens a little.
+  second or third swing the chair creaks as her weight goes over. Faint while she's trying it.
+- **Scrubbing hard where nothing gives bites:** she grunts, and it tightens a little.
 - **Each bond has its own move.** Wrists: a spot for each hand. Elbows: squeeze them together, so the spots
   mirror. Ankles: rub them past each other, so the spots are opposite. Find one and you know the other.
 - **Something sharp finds it for her:** at the table edge the spots are at the top of both sticks, with a
   blade they're on the outer sides, and they stay put.
-- **Mouse:** hold Space. The mouse turns one spot's dial: circle it to feel, rub it back and forth to work.
-  With one spot there's nothing to cross together, so a Perfect is keeping the rub close round it.
-- **Left alone:** the cinch duel, catches, untying and his ears. Cutting a rope at the knot, with a blade in
-  her free hands, is still on the beat. RT held when he takes the rope doesn't count as a brace until it's
-  let go.
+- **Mouse:** click once and it's both her hands. It turns one spot's dial: circle it to feel, rub it back and
+  forth to work. With one spot there's nothing to cross together, so a Perfect is keeping the rub close round it.
+- **Left alone:** the cinch duel, untying and his ears on the beat. Cutting a rope at the knot, with a blade in
+  her free hands, is still on the beat.
+
+**Why he usually got caught in version 3,** besides not being told anything: her creaks cut the sound of the guard
+coming off partway through (`AudioManager` gave a playing source to the next sound), his steps were 9 dB
+quieter than her creaks and began two seconds late, and a slightly shaky thumb was measured as a fast one.
 
 **Checked outside Unity** by simulated thumbs on the real scripts, with him coming and going. Tight to off,
-bare hands: wrists about 34 s, elbows about 22 s, and about 50% longer done quietly. About a second of
-every notch is finding it. A thumb with better aim gets mostly Perfects and is about 20% quicker. Rubbing
-at a guess, or rolling round and round, gets nowhere.
+bare hands: wrists about 38 s, elbows and ankles about 22 s. About half as long again done carefully, about 30%
+quicker flat out. At a comfortable pace he never notices. Flat out from the first pull his steps stop after a
+second and a half, he calls out after three and he's on his way after six or seven. Rubbing at a guess, or
+rolling round and round, gets nowhere.
 
 **Not settled yet:** both at once = Perfect was a "perhaps". Jack said he'd mull over how the two sticks
-interact.
+interact. And at a comfortable pace he's hardly a threat: if that's dull, the next thing to try is making it
+matter where he is (go hard while his steps are far off).
 
-The creaks are stand-ins for the SFX pass: new runs of the slips inside `leather-creak-soft` and
-`chairCreak1`, in `Assets/Resources/BondFeel`. To try others, fill Rope Creaks and Chair Creaks on
-`BondStruggle` (Feel). How soon she's in it is **Groove In** and **Groove Out** there. How she looks doing it is
-on Cassie_D136's `CassieStruggleDriver`: **Groove Swing**, **Groove Effort**, **Try Swing**, **Try Size**.
+The creaks, the squeal and his steps are stand-ins for the SFX pass, cut together from sounds already in the game
+(`Assets/Resources/BondFeel`, `Assets/Resources/GuardSteps`). To try others, fill Rope Creaks, Chair Creaks and
+Squeals on `BondStruggle` (Feel), and the clips under Steps on `GuardController`. How fast is too fast: **Quiet Pace**,
+**Loud Pace** and **Noise A Second**. How soon she's in the groove and how long it lasts: **Groove In** and
+**Groove Lasts**. How she looks doing it is on Cassie_D136's `CassieStruggleDriver`: **Groove Swing**, **Groove
+Effort**, **Try Swing**, **Try Size**, **Perfect Swing**.
 
 **To judge on Jan 2:** is finding it the good part or the chore? Does the pad say enough without
-looking? Is getting her into it a reward you play for? Each notch logs how long it took and how much of
-that was looking for it (`[BondFeel]` in the console), and F1 shows the spots and the groove.
+looking? Is getting her into it a reward you play for? Do you know why he came in? Each notch logs how long it
+took and how much of that was looking for it (`[BondFeel]` in the console), and F1 shows the spots, the groove
+and the pace, with the line on it.
+
+### His steps (Rara Day 265)
+
+Both ways of struggling. On `BondStruggle` levels his feet are heard one step at a time (`GuardSteps`):
+
+| You hear | It means |
+|---|---|
+| Muffled steps, up and down, left and right | He's outside and hasn't heard a thing |
+| The steps stop | He's heard something and he's listening (noise 0.12). Under 0.06 for a bit over a second and he walks on |
+| Clear steps, getting louder | He's on his way in. Quicker if he heard something |
+
+A line on screen says it the first two times: "He's stopped to listen. Ease off."
+
+### Hearing him tie her up (Rara Day 265)
+
+**Jack:** "We need sfx to communicate that the guard is tying her up during the catch and fade-to-black. I'm
+thinking rope sounds and a muffled (read: gagged) cry of feminine indignation. (Think "ow! Hey!" muffled by a gag)"
+
+It starts with the fade: rope hauled tight, her cry through the gag, another haul, two tugs on the knot. About two
+and a half seconds, then his line, still in the dark. A different cry for each catch. `TieUpSounds` on
+`GuardController`, clips in `Assets/Resources/TieUp`.
+
+- [ ] **The cries are PLACEHOLDERS,** bent out of two of her grunts. Jack records "ow! Hey!" (his line). Any file in
+      that folder whose name starts with "cry" and doesn't say PLACEHOLDER replaces them.
+- [ ] Hauls and cinches: SFX pass.
+
+### The rope pops (Rara Day 265)
+
+**Jack:** "The bonds themselves are too dull-colored from the game camera's view. I want them to pop more, be more
+eye-catching, while still reading as ropes. To highlight the escalation of bonds."
+
+The old rope was the tan of her sweater and her trousers, 5 pixels wide, and as dark as the room. He picked **lit-up
+hemp** from pictures: pale gold, 8 pixels wide, a twist you can see, and it never gets darker than three quarters of
+its own colour (`_MinLight` in `CelShaded.shader`, off for everything else). Red was "impossible to miss, but it reads
+as fetish". Her clothes stay as they are for now.
+
+**What he's added shines.** After a catch, the rope she didn't have on before is twice as bright when the lights come
+back, and settles over two and a half seconds. Everything is under Colour on `BondRopes`, and moves while you play.
 
 ### Her gag comes down (Rara Day 263)
 
@@ -627,12 +691,14 @@ dies when this lands. **In the demo** (decided Day 207).
 | Job | Channel | Status |
 |---|---|---|
 | Beat | Her sway: the rope stops her on it (RopeCatches, Day 265; Wriggle Day 263; YankOnBeat before) | Timing runs to redo |
-| Give (prototype) | The pad's purr finds it. Working it puts her into the wriggle (the groove). Replaces Beat if it wins | Prototype Day 263, version 3 Day 265, judged Jan 2 |
+| Give (prototype) | The pad's purr finds it. Working it puts her into the wriggle (the groove). Replaces Beat if it wins | Prototype Day 263, version 4 Day 265, judged Jan 2 |
+| Too loud (prototype) | The rope squeals, then his steps stop | Day 265 |
+| Where he is | His steps: pacing, stopped, coming | Day 265 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
 | **Progress** | The rope gives: slack and slide with progress, snap on free. Strain on that limb grows | Next. Needs ankle ropes: only the wrists have rope today |
 | Hands out / hidden | Feign pose (`IsFeigning`) | Done |
-| Catches | Elbows tied on, ropes tighter, his line | Done |
+| Catches | You hear him tie her (Day 265), then his line. The rope he's added shines when the lights come back | Done, cries are PLACEHOLDERS |
 | **Knot** | Bight glyph pinned to the knot, pointing `knot[0]` (Day 212) | Code Day 212 (`BondStruggleHUD` knot cue). Interim for the 3D bight |
 
 **The knot — open.** Its job is a **speed tier**: struggle (slow, hands can stay hidden)
