@@ -273,7 +273,8 @@ Canonical Cassie. This is the reference the pass is aiming at.
 - **Hair:** auburn-red, **high ponytail** — slightly loose and tousled, with
   face-framing strands escaping at the temples. Small gold hair tie.
 - **Face:** defined, light freckles, full lips, arched brows, hazel-green eyes.
-- **Top:** cream/ivory ribbed cropped long-sleeve, **high mock/funnel neck**.
+- **Top:** forest green ribbed cropped long-sleeve, **high mock/funnel neck**. (Cream/ivory
+  until Rara Day 265, so older reference images show cream.)
 - **Trousers:** ultra high-waisted brown/camel, pleated, waistband **above the
   navel**. The high waist is the silhouette's waist break — it does structural
   work, not just styling.

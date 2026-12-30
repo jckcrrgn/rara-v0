@@ -578,7 +578,11 @@ eye-catching, while still reading as ropes. To highlight the escalation of bonds
 The old rope was the tan of her sweater and her trousers, 5 pixels wide, and as dark as the room. He picked **lit-up
 hemp** from pictures: pale gold, 8 pixels wide, a twist you can see, and it never gets darker than three quarters of
 its own colour (`_MinLight` in `CelShaded.shader`, off for everything else). Red was "impossible to miss, but it reads
-as fetish". Her clothes stay as they are for now.
+as fetish". Blue jeans made the rope pop but took her away from "stylish collegiate".
+
+**Her sweater is forest green** (Jack, same day, from pictures of four colourings). The old cream was tinted tan and
+read as skin, and it hid the rope. The trousers stay brown. Only the sweater's flat in `cassie_body_D.png` changed. The
+material's Base Color still tints everything on her, so that flat is painted lighter and bluer than it looks in game.
 
 **What he's added shines.** After a catch, the rope she didn't have on before is twice as bright when the lights come
 back, and settles over two and a half seconds. Everything is under Colour on `BondRopes`, and moves while you play.
@@ -938,7 +942,7 @@ sway, no timing grade; small noise. Each good cut tugs her hands sideways, alter
 
 - **Hair:** auburn-red, high ponytail, slightly loose and tousled, face-framing strands at the temples, small gold hair tie.
 - **Face:** defined, light freckles, full lips, arched brows, hazel-green eyes. Resting expression reads dry and unimpressed — never afraid.
-- **Top:** cream/ivory ribbed cropped long-sleeve, high mock/funnel neck.
+- **Top:** forest green (was cream until Rara Day 265) ribbed cropped long-sleeve, high mock/funnel neck.
 - **Trousers:** ultra high-waisted brown/camel, pleated, waistband above the navel. Beltless contoured waistband, no belt loops.
 - **Midriff:** narrow strip only. **Jewellery:** small gold hoops.
 - Height 1.68 m, 7.5 heads — half a head shorter than the guard.

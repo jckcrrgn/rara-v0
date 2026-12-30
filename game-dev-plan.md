@@ -24,7 +24,7 @@ Twelve levels, three acts:
 | Act 3 | L11–12 | Showpiece + Finale |
 
 **Cassie:** auburn-red hair in a high ponytail, slightly loose and tousled, with
-face-framing strands and a small gold hair tie. Cream/ivory ribbed cropped
+face-framing strands and a small gold hair tie. Forest green ribbed cropped
 long-sleeve with a high mock/funnel neck. Ultra high-waisted brown/camel pleated
 trousers, waistband above the navel, narrow midriff strip. Small gold hoops.
 Sardonic detective. Escapes on her own competence, every time, with no rescuer.
