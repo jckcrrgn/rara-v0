@@ -505,6 +505,8 @@ public class GuardController : MonoBehaviour
 	[SerializeField] private float lookUpSeconds = 1.2f;
 	[Tooltip("Extra strokes with nothing to sweep, once the glass is in the pan.")]
 	[SerializeField] private int tidyStrokes = 1;
+	[Tooltip("He saw her take a piece, so he clears up all of it: how much longer the haul-up stays black while he does (s).")]
+	[SerializeField] private float glassUnderFade = 1.1f;
 	[Tooltip("Day 266 (Jack): how long he's off looking for the broom, somewhere between these two (s). The " +
 		"walk out and the walk back come on top.")]
 	[SerializeField] private Vector2 broomHunt = new Vector2(10f, 16f);
@@ -684,6 +686,8 @@ public class GuardController : MonoBehaviour
 	private bool broomDue;          // he's going for it: it comes with him next time
 	private bool hunting;           // Day 266: he's off looking for it
 	private bool broomLineSaid;     // once is funny
+	private bool sweepLineSaid;     // once a visit...
+	private float sweepLineUntil;   // ...unless she cut him off before this
 	private bool sawShard;          // he saw her take a piece: he'll have it off her
 	private Pickupable lastHeld;
 	private float sweepWatch;       // his attention while he sweeps...
@@ -1175,7 +1179,8 @@ public class GuardController : MonoBehaviour
 	//   Finds her down in it    hauls her up and leaves the glass where it is (Day 266, Jack: clearing it
 	//                           under the fade was "bypassing the sweep"). The usual check and duel. Then
 	//                           he sweeps, if he has the broom with him, or goes for it.
-	//   Sees her take a piece   comes over, hauls her up and takes that one off her. Then the same.
+	//   Sees her take a piece   he knows what she's up to. He comes over, hauls her up and takes that one
+	//                           and all the rest. Then the usual check and duel, not a catch.
 	//   Swept glass is gone for good. A piece she took while he wasn't looking, she keeps.
 
 	private bool GlassOnFloor()
@@ -1221,6 +1226,7 @@ public class GuardController : MonoBehaviour
 			Log($"Heard noise {struggle.Noise:F2} while sweeping — looks up.");
 			struggle.SpendNoise();
 			lookUpUntil = Time.time + turnTime + lookUpSeconds;
+			if (Time.time < sweepLineUntil) sweepLineSaid = false;
 			listenStatus = "looks up from the glass";
 		}
 		if (sweepLook > 0f && InThePicture()) sweepLook -= Time.deltaTime;
@@ -1254,7 +1260,6 @@ public class GuardController : MonoBehaviour
 
 		Vector3 view = Camera.main != null ? Camera.main.transform.forward : Vector3.forward;
 		var cantReach = new System.Collections.Generic.HashSet<LampShard>();
-		bool said = false;
 		LampShard walkedTo = null;
 		int strokes = 0, tidy = 0;
 		for (int goes = 0; goes < 40; goes++)
@@ -1279,7 +1284,7 @@ public class GuardController : MonoBehaviour
 			broom.Plant(true);
 			while (!broom.Planted && !LookingUp) yield return null;
 			if (LookingUp) continue;
-			if (!said) { said = true; SayGuard(sweepLine); }
+			if (!sweepLineSaid) SaySweepLine();
 			if (next != null) { broom.BeginStroke(next, glass); strokes++; }
 			else broom.BeginTidy(tidy++ % 2 == 0 ? 0.22f : -0.12f);
 			while (!LookingUp && broom.Step(Time.deltaTime)) yield return null;
@@ -1296,6 +1301,16 @@ public class GuardController : MonoBehaviour
 		while (sweepWatch < 1f) yield return null;
 		if (inside) StartCoroutine(LeavingPhase());   // he's had his say already
 		else StartCoroutine(LeanInPhase(inside: true));
+	}
+
+	/// <summary>Returns how long it takes him (s).</summary>
+	private float SaySweepLine()
+	{
+		sweepLineSaid = true;
+		SayGuard(sweepLine);
+		float takes = MutterSystem.Instance != null ? MutterSystem.Instance.SpokenSeconds(sweepLine) : 0f;
+		sweepLineUntil = Time.time + takes;
+		return takes;
 	}
 
 	private IEnumerator LookAtHer()
@@ -1359,13 +1374,26 @@ public class GuardController : MonoBehaviour
 		while (!broom.InHand) yield return null;
 	}
 
-	/// <summary>The piece he saw her take. Call it under black. What's on the floor stays there: that's what the broom's for.</summary>
-	private void TakeHerPiece()
+	/// <summary>
+	/// He saw her take a piece, so he knows what she's up to: that one, and every piece on the floor. Call it under black.
+	/// Finding her chair down isn't enough for this (Day 266): what's on the floor then waits for the broom.
+	/// </summary>
+	private IEnumerator TakeAllTheGlass()
 	{
 		sawShard = false;
-		if (!(player.GetHeldItem() is LampShard)) return;
-		player.ConfiscateHeldItem();
-		if (broom != null) broom.PlayGlass();
+		if (player.GetHeldItem() is LampShard) player.ConfiscateHeldItem();
+		GlassOnFloor();
+		Log($"Took all the glass: {glass.Count} pieces off the floor.");
+		broom.TakeAll(glass);
+		broomDue = false;
+		messRemarked = true;
+		float beat = Mathf.Max(0f, glassUnderFade) / 3f;
+		broom.PlaySweep();
+		yield return new WaitForSeconds(beat);
+		broom.PlaySweep();
+		yield return new WaitForSeconds(beat);
+		broom.PlayGlass();
+		yield return new WaitForSeconds(beat);
 	}
 
 	/// <summary>
@@ -1472,17 +1500,17 @@ public class GuardController : MonoBehaviour
 	/// Day 249: he's beside her and her chair is down. Under a short fade he sets it back on
 	/// its feet where she lies (ChairRestraint.Upright), then the check carries on as usual.
 	/// Input is locked for the fade so she can't rock or pull mid-haul.
-	/// Day 266: and if he saw her take a piece of the glass, he has it off her.
+	/// Day 263: `andTheGlass` = he saw her take a piece, and clears it all up while it's black.
 	/// </summary>
-	private IEnumerator HaulUp()
+	private IEnumerator HaulUp(bool andTheGlass)
 	{
 		ChairRestraint chair = HerChairDown() ? (ChairRestraint)player.CurrentRestraint : null;
-		if (chair == null && !sawShard) yield break;
+		if (chair == null && !andTheGlass) yield break;
 		if (chair != null) Log("Hauling her chair upright.");
 		player.enabled = false;
 		yield return FadeOverlay(0f, 1f, haulFadeDuration);
 		if (chair != null) chair.Upright(player);
-		if (sawShard) TakeHerPiece();
+		if (andTheGlass) yield return TakeAllTheGlass();
 		yield return new WaitForSeconds(0.15f);
 		yield return FadeOverlay(1f, 0f, haulFadeDuration);
 		player.enabled = true;
@@ -1533,9 +1561,13 @@ public class GuardController : MonoBehaviour
 		if (broom != null) broom.SetDown();   // Day 263: he needs both hands
 
 		// Day 249: she's down (tipped before he came, or on his way over). Up first.
-		yield return HaulUp();
+		bool allTheGlass = broom != null && sawShard;
+		yield return HaulUp(allTheGlass);
 		SetLean(true);
-		yield return new WaitForSeconds(checkDuration);
+
+		float examine = checkDuration;
+		if (allTheGlass && !sweepLineSaid) examine = Mathf.Max(examine, SaySweepLine() - 0.3f);
+		yield return new WaitForSeconds(examine);
 
 		// Day 214: whatever she left on the floor goes back on the table.
 		if (player != null) player.ReturnStrayItemHome();
@@ -1898,6 +1930,7 @@ public class GuardController : MonoBehaviour
 		suspicion = 0f;
 		foundDown = false;
 		sawShard = false;
+		sweepLineSaid = false;
 		tellShown = false;
 		strayRolled = false;
 		checkPending = false;
