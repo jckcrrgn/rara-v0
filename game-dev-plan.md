@@ -75,15 +75,15 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
 - **On trial (Day 263):** "feel for the give", another way to struggle, behind a switch next to the
   beat (F5). Jack plays it from Dec 30 and judges it at the Jan 2 review. The beat ships on Jan 30
   unless this clearly beats it.
-- **Backlog, from Jack's Dec 30 play (Day 265), none of it started:**
+- **Backlog, from Jack's Dec 30 play (Day 265):**
   - [ ] **The other chairs match hers.** Replace them with copies of the chair Cass is tied to, for
     consistency. In VS_Demo: HisChair, CardChair_N, CardChair_S and RollingChair.
   - [ ] **He checks when we can see him.** Today he can see her from the doorway, off the top of the
     picture, and that "feels too soon". It should run once he's close enough "that WE can see HIM", so
     the door becomes the player's last chance. Measured on an ordinary visit: he sees her 1.1 s after
     the door opens, his legs come into the picture at about 3.8 s, half of him by 4.2 s.
-  - [ ] **No more bond progress bar.** The ropes show it: "I'm satisfied with the way progress is shown on
-    the bonds themselves." (`BondStruggleHUD.showBondBar`, and its line in the GDD.)
+  - [x] **No more bond progress bar** (Day 266). The ropes show it: "I'm satisfied with the way progress is
+    shown on the bonds themselves." The F1 readout still lists every bond.
   - [ ] **Animate her hiding her hands.** "Right now they just snap back there." The move has to fit in
     `handsBackTime` (0.4 s), because that's also how long she needs before he sees them.
   - [ ] **What her hands do after the strike.** "Right now her hands just kinda float in front of her. It

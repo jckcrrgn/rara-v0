@@ -711,7 +711,7 @@ dies when this lands. **In the demo** (decided Day 207).
 | Where he is | His steps: pacing, stopped, coming. The door: he can see her, he's gone | Day 265 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
-| **Progress** | The rope gives: slack and slide with progress, snap on free. Strain on that limb grows | Next. Needs ankle ropes: only the wrists have rope today |
+| **Progress** | The rope gives: it goes from tight and neat to loose and sloppy on her, and drops when it's free (`BondRopes`, Day 262). Nothing on screen: the bar under the bond went Day 266 | Done |
 | Hands out / hidden | Feign pose (`IsFeigning`) | Done |
 | Catches | You hear him tie her (Day 265), then his line. The rope he's added shines when the lights come back | Done, cries are PLACEHOLDERS |
 | **Knot** | Bight glyph pinned to the knot, pointing `knot[0]` (Day 212) | Code Day 212 (`BondStruggleHUD` knot cue). Interim for the 3D bight |
@@ -914,8 +914,9 @@ Same in VS_Demo and the code defaults.
 **Making the edge readable.**
 - **Sound.** `edgeHitClip` plays instead of the leather creak on a good pull at the edge.
   Placeholder: ripBedsheet.wav (0.4 s tear) until a real rasp.
-- **Bond bar.** Each pull's worn piece hangs 0.35 s, drops and fades, moving from the
-  pull's frame. Barehand slivers (~1.5 px) vanish; edge pulls (~7 px) shed a visible chunk.
+- ~~**Bond bar.** Each pull shed a piece of it; the edge shed a bigger one.~~ Gone Day 266: Jack's happy
+  with "the way progress is shown on the bonds themselves". An edge pull loosens the rope on her about
+  four times as much as a barehand one, and it sounds different.
 - **Cassie hints** (`EdgeHintMutters`). After 8 good barehand wrist pulls: "Could do this
   all night. Rather not." Inside the edge's reach with wrists bound: "That edge'll do."
   Background mutters, once each; both stand down once she uses the edge.
