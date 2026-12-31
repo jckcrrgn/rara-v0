@@ -84,8 +84,9 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
     to listen, which he does half the time (Jack's pick). Until then he can only hear her.
   - [x] **No more bond progress bar** (Day 266). The ropes show it: "I'm satisfied with the way progress is
     shown on the bonds themselves." The F1 readout still lists every bond.
-  - [ ] **Animate her hiding her hands.** "Right now they just snap back there." The move has to fit in
-    `handsBackTime` (0.4 s), because that's also how long she needs before he sees them.
+  - [x] **Animate her hiding her hands** (Day 266). "Right now they just snap back there." They go round
+    her sides and in behind her, the right one first, in the same 0.4 s (`handsBackTime`), because that's
+    also how long she needs before he sees them.
   - [ ] **What her hands do after the strike.** "Right now her hands just kinda float in front of her. It
     looks like she doesn't know what to do with her hands."
 

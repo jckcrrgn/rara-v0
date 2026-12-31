@@ -16,6 +16,7 @@ using UnityEngine;
 /// Ankles, shins for Knees later, one foot for a one-sided ankle bond) plus knotOffset.
 /// When the ropes exist, the knot moves onto the rope; until then it's computed, so this
 /// needs no scene setup. Hands out with nothing untieable selected: hands rest in her lap.
+/// From one to the other they travel, in front of her knees (Day 266).
 /// Never while the wrists are bound: a bound bond is worked by the bound + struggle pose.
 /// Lives on Cassie_D136 (the live model), next to CassieRig and the other layers.
 ///
@@ -30,8 +31,15 @@ using UnityEngine;
 /// is contributed normally, in Contribute, so it's in the pose the IK reads.
 ///
 /// IK sets world rotations on top of the composed pose and never touches the skeleton,
-/// so the bone-roll invariant holds. Blending is in local space, rest pose → solved pose,
-/// by the reach weight.
+/// so the bone-roll invariant holds.
+///
+/// THE WAY BEHIND HER (Day 266, Jack: "Right now they just snap back there.")
+/// --------------------------------------------------------------------------
+/// It used to blend one pose into the other. From her lap that was a single frame, because the
+/// place her hands were aimed at went as soon as she hid them, and from her ankles they went
+/// through the seat and her hips. Now each hand travels: elbows out, round her side, in behind
+/// her. Her right wrist lands first and the left one lands across it, while she sits up. Bringing
+/// them out is the same way round. It ends in exactly the pose underneath, so he can't tell.
 ///
 /// TIMING = THE MECHANIC
 /// ---------------------
@@ -41,8 +49,8 @@ using UnityEngine;
 ///
 /// YIELDS
 /// ------
-/// The strike owns the arms while it plays or holds (CassieStrikeDriver.OwnsArms) and fades
-/// this layer out over reachTime. Day 214: a held item (the bottle) no longer yields. Out,
+/// The strike owns the arms while it plays or holds (CassieStrikeDriver.OwnsArms) and takes them
+/// from wherever they are, over reachTime. Day 214: a held item (the bottle) no longer yields. Out,
 /// it rides to her lap with the hands; hidden, it's back behind her (heldItemShowsOut).
 ///
 /// WORK MOTION
@@ -119,6 +127,18 @@ public class CassieHandsDriver : CassieRigLayer
 		"side (+ = outward). Flip y or z if the elbows bend the wrong way.")]
 	[SerializeField] private Vector3 elbowPole = new Vector3(0.35f, -0.1f, -0.1f);
 
+	[Header("Hiding her hands (Day 266)")]
+	[Tooltip("On the way behind her and back, each hand goes round her side here (m): out, up and forward from between her hip joints.")]
+	[SerializeField] private Vector3 roundHerSide = new Vector3(0.25f, 0.15f, 0.04f);
+	[Tooltip("...then in here, between her back and the back of the chair.")]
+	[SerializeField] private Vector3 inBehindHer = new Vector3(0.175f, 0.13f, -0.155f);
+	[Tooltip("Coming from her ankles they swing this far out and forward first, to clear her knees and the seat (m).")]
+	[SerializeField] private Vector2 clearHerKnees = new Vector2(0.17f, 0.17f);
+	[Tooltip("Where her elbows point on the way round: out, up, forward.")]
+	[SerializeField] private Vector3 elbowsGoingRound = new Vector3(1f, -0.5f, -0.35f);
+	[Tooltip("Her right hand gets there first, and the left one lands across it. How far behind it is, as a share of handsBackTime.")]
+	[Range(0f, 0.5f)] [SerializeField] private float secondHandLate = 0.12f;
+
 	[Header("Elbows tied (Day 262)")]
 	[Tooltip("Once he's tied her elbows: elbows pulled together behind her, wrists side by side. Off = she " +
 		"keeps the crossed wrists of the first tie.")]
@@ -162,7 +182,12 @@ public class CassieHandsDriver : CassieRigLayer
 		"sits behind her back, even while the guard counts her hands as out.")]
 	[SerializeField] private bool heldItemShowsOut = true;
 
-	private float _weight;        // 0 = rest pose (bound / feigning), 1 = solved
+	private float _weight;        // her torso: 0 = sitting (bound / feigning), 1 = leaning to where her hands are
+	private float _left, _right;  // Day 266: each hand. 0 = behind her, 1 = at the knot or in her lap
+	private float _hidingFor;     // seconds since she started to hide them
+	private float _yield;         // 1 = the strike has her arms
+	private float _atKnot;        // where in front: 0 = her lap, 1 = the knot
+	private Vector3 _knotAt;      // the last knot, in the rig's space
 	private float _lean;          // eased torso share: 1 at a knot, lapLeanShare in the lap
 	private float _workT = 1f;    // 0..1 through the current tug; 1 = idle
 	private Vector3 _workDir;     // world-space tug direction, signed
@@ -319,18 +344,21 @@ public class CassieHandsDriver : CassieRigLayer
 	{
 		EaseElbows(dt);
 		bool hiding = struggle != null && struggle.IsHidingHands;
-		float time = WantOut ? reachTime : hiding ? Mathf.Max(0.01f, struggle.handsBackTime) : reachTime;
-		_weight = Mathf.MoveTowards(_weight, WantOut ? 1f : 0f, dt / Mathf.Max(0.01f, time));
+		float time = Mathf.Max(0.01f, hiding ? struggle.handsBackTime : reachTime), to = WantOut ? 1f : 0f;
+		_weight = Mathf.MoveTowards(_weight, to, dt / time);
+		MoveHands(to, time, hiding, dt);
 		_lean = Mathf.MoveTowards(_lean, AtKnot ? 1f : lapLeanShare,
 			dt / Mathf.Max(0.01f, reachTime));
 		if (_workT < 1f) _workT = Mathf.Min(1f, _workT + dt / Mathf.Max(0.01f, workTime));
 
 		// Fold: eases toward what the reach asked for last frame. Comes back on the same clock
 		// as the hands (handsBackTime while hiding), so the fold never outlives the hide budget.
+		// Day 266: on the way back it's _weight alone that brings her up, so she comes up evenly.
 		float baseP = reachSpinePitch + reachChestPitch;
 		float foldMax = Mathf.Max(0f, maxFoldPitch - baseP);
-		float foldGoal = WantOut && AtKnot ? Mathf.Clamp(_foldWanted, 0f, foldMax) : 0f;
-		_fold = Mathf.MoveTowards(_fold, foldGoal, Mathf.Max(foldMax, 1f) * dt / Mathf.Max(0.01f, time));
+		float foldGoal = AtKnot ? Mathf.Clamp(_foldWanted, 0f, foldMax) : 0f;
+		if (WantOut) _fold = Mathf.MoveTowards(_fold, foldGoal, Mathf.Max(foldMax, 1f) * dt / time);
+		else if (_weight <= 0f) _fold = 0f;
 
 		float e = Ease(_weight) * _lean;
 		_applied = 0f;
@@ -344,6 +372,20 @@ public class CassieHandsDriver : CassieRigLayer
 		AddLocalEuler(HumanBodyBones.Spine, torso * spineShare, 0f, 0f);
 		AddLocalEuler(HumanBodyBones.Chest, torso * (1f - spineShare), 0f, 0f);
 		_applied = total;
+	}
+
+	/// <summary>Day 266: her two hands, each on its own clock. Hiding them, the right one gets there first and the left
+	/// one lands across it, both inside handsBackTime. Tied up again, they're behind her at once: he did that, in the dark.</summary>
+	void MoveHands(float to, float time, bool hiding, float dt)
+	{
+		_yield = Mathf.MoveTowards(_yield, Yielding ? 1f : 0f, dt / Mathf.Max(0.01f, reachTime));
+		bool his = _yield >= 1f || (struggle != null && !struggle.HandsFree && !DebugKnot);
+		if (his) _left = _right = 0f;
+		if (Yielding || his) return;   // the strike takes her arms from wherever they are
+		_hidingFor = hiding ? _hidingFor + dt : 0f;
+		float late = hiding ? secondHandLate * time : 0f, step = dt / Mathf.Max(0.01f, time - late);
+		_right = Mathf.MoveTowards(_right, to, step);
+		if (!hiding || _hidingFor > late) _left = Mathf.MoveTowards(_left, to, step);
 	}
 
 	/// <summary>
@@ -441,44 +483,137 @@ public class CassieHandsDriver : CassieRigLayer
 	{
 		_gizValid = false;
 		PinLegs();   // before anything reads the pose
-		float w = Ease(_weight);
-		// Day 262: fades out as her hands come round to a knot or her lap, back in as they go behind her.
-		float behind = RealOut || AtKnot ? 1f - w : 1f;
+		float left = Go(_left), right = Go(_right), side = Ease(_side);
 		_shift = Wriggle(out float saw) * elbowShift;
-		TieElbows(Ease(_side) * behind);
-		if (Mathf.Abs(saw) * behind > 1e-5f)
+		bool reaching = _left > 0f || _right > 0f;
+		Vector3 wristL = Vector3.zero, elbowL = Vector3.zero, wristR = Vector3.zero, elbowR = Vector3.zero;
+		if (reaching && _armsOk) Behind(side, out wristL, out elbowL, out wristR, out elbowR);
+		// Day 262: fades out as her hands come round to a knot or her lap, back in as they go behind her.
+		TieElbows(side * (1f - left), side * (1f - right));
+		if (Mathf.Abs(saw) > 1e-5f)
 		{
 			// Day 263: along each forearm, one toward her hand and the other back.
-			Nudge(_armL, (_armL.hand.position - _armL.lo.position).normalized * (saw * behind));
-			Nudge(_armR, (_armR.hand.position - _armR.lo.position).normalized * (-saw * behind));
+			Nudge(_armL, (_armL.hand.position - _armL.lo.position).normalized * (saw * (1f - left)));
+			Nudge(_armR, (_armR.hand.position - _armR.lo.position).normalized * (-saw * (1f - right)));
 		}
-		if (w <= 0.0001f || animator == null) return;
-		if (!Facing(out Vector3 right, out Vector3 up, out Vector3 fwd)) return;
+		if (!reaching || !_armsOk) return;
+		if (!Facing(out Vector3 across, out Vector3 up, out Vector3 fwd)) return;
+		if (!InFront(up, dt, out Vector3 center)) return;
 
-		Vector3 center;
-		Vector3 half = right * (handSpread * 0.5f);
-		int sel = struggle != null ? struggle.Selected : -1;
-		if (AtKnot && TryKnotWorld(sel, out center))
+		Vector3 half = across * (handSpread * 0.5f);
+		_foldWanted = 0f;
+		if (AtKnot)
 		{
 			// Measured before the tug, so a tug never pumps the fold.
 			float baseP = reachSpinePitch + reachChestPitch;
-			_foldWanted = Mathf.Max(0f, _applied + FoldDelta(center - half, center + half, right, baseP) - baseP);
+			_foldWanted = Mathf.Max(0f, _applied + FoldDelta(center - half, center + half, across, baseP) - baseP);
 		}
-		else
-		{
-			_foldWanted = 0f;
-			if (!RealOut || !Lap(up, out center)) return;   // lap only for real hands-out
-		}
-
 		if (_workT < 1f) center += _workDir * workAmplitude * Mathf.Sin(Mathf.PI * _workT);
 
 		_gizL = center - half;
 		_gizR = center + half;
-		Solve(HumanBodyBones.LeftUpperArm,  HumanBodyBones.LeftLowerArm,  HumanBodyBones.LeftHand,
-			_gizL, -1f, right, up, fwd, w, out _gizPoleL);
-		Solve(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,
-			_gizR, +1f, right, up, fwd, w, out _gizPoleR);
+		_gizPoleL = Reach(_armL, _gizL, wristL, elbowL, -1f, left, across, up, fwd);
+		_gizPoleR = Reach(_armR, _gizR, wristR, elbowR, +1f, right, across, up, fwd);
 		_gizValid = true;
+	}
+
+	/// <summary>Where her hands go in front of her: the knot, or her lap. Changing from one to the other they travel,
+	/// in front of her knees.</summary>
+	bool InFront(Vector3 up, float dt, out Vector3 center)
+	{
+		center = Vector3.zero;
+		Transform root = animator.transform;
+		bool knot = AtKnot && TryKnotWorld(struggle.Selected, out center);
+		if (knot) _knotAt = root.InverseTransformPoint(center);
+		if (!Lap(up, out Vector3 lap)) return knot;
+		bool started = Mathf.Max(_left, _right) <= dt / Mathf.Max(0.01f, reachTime) + 1e-4f && WantOut;
+		if (started) _atKnot = knot ? 1f : 0f;
+		else if (WantOut) _atKnot = Mathf.MoveTowards(_atKnot, knot ? 1f : 0f, dt / Mathf.Max(0.01f, reachTime));
+		if (_atKnot >= 1f) { center = root.TransformPoint(_knotAt); return true; }
+		center = lap;
+		if (_atKnot > 0f) center = Vector3.Lerp(lap, root.TransformPoint(_knotAt), Ease(_atKnot)) + root.forward * (0.25f * Mathf.Sin(Mathf.PI * Ease(_atKnot)));
+		return true;
+	}
+
+	/// <summary>Where her wrists and elbows are behind her, as he tied them: crossed, or side by side.</summary>
+	void Behind(float side, out Vector3 wristL, out Vector3 elbowL, out Vector3 wristR, out Vector3 elbowR)
+	{
+		Quaternion a = _armL.up.localRotation, b = _armL.lo.localRotation, c = _armL.hand.localRotation;
+		Quaternion d = _armR.up.localRotation, e = _armR.lo.localRotation, f = _armR.hand.localRotation;
+		TieElbows(side, side);
+		wristL = _armL.hand.position; elbowL = _armL.lo.position;
+		wristR = _armR.hand.position; elbowR = _armR.lo.position;
+		_armL.up.localRotation = a; _armL.lo.localRotation = b; _armL.hand.localRotation = c;
+		_armR.up.localRotation = d; _armR.lo.localRotation = e; _armR.hand.localRotation = f;
+	}
+
+	/// <summary>
+	/// Day 266. One arm, `p` of the way from behind her (0) to `target` (1). Her hand goes round her side, never
+	/// through her or the seat, and her elbow points outward on the way. At 0 it's the pose underneath, exactly.
+	/// Analytic two-bone IK: the elbow bends in the plane of her shoulder, her wrist and the pole. Returns the pole.
+	/// </summary>
+	Vector3 Reach(in ArmRest arm, Vector3 target, Vector3 wristBehind, Vector3 elbowBehind, float side, float p,
+		Vector3 across, Vector3 up, Vector3 fwd)
+	{
+		if (p <= 0f) return arm.up.position;
+		Quaternion up0 = arm.up.localRotation, lo0 = arm.lo.localRotation;
+		Vector3 s = arm.up.position, e = arm.lo.position, w = arm.hand.position;
+
+		// The wrist stops short of the target, so the fingers sit on the knot.
+		Vector3 front = target - (target - s).normalized * wristBack;
+		Transform root = animator.transform;
+		Vector3 x = root.right * side, y = root.up, z = root.forward;
+		Vector3 hips = (animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position + animator.GetBoneTransform(HumanBodyBones.RightUpperLeg).position) * 0.5f;
+		Vector3 round = hips + x * roundHerSide.x + y * roundHerSide.y + z * roundHerSide.z;
+		Vector3 inside = hips + x * inBehindHer.x + y * inBehindHer.y + z * inBehindHer.z;
+		float far = Mathf.InverseLerp(0.25f, 0.5f, (front - round).magnitude);   // from her lap there's nothing to clear
+		Vector3 clear = Vector3.Lerp(round, front, 0.5f) + (x * clearHerKnees.x + z * clearHerKnees.y) * far;
+		Vector3 at = Along(p, wristBehind, inside, round, clear, front);
+
+		Vector3 to = at - s;
+		float d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, (arm.a + arm.b) * 0.999f);
+		Vector3 dir = to.normalized;
+		Vector3 poleFront = across * (elbowPole.x * side) + up * elbowPole.y + fwd * elbowPole.z;
+		Vector3 poleRound = x * elbowsGoingRound.x + y * elbowsGoingRound.y + z * elbowsGoingRound.z;
+		Vector3 poleBehind = Off(elbowBehind - s, (wristBehind - s).normalized);
+		float q = 1f - p;
+		Vector3 bend = Off(Off(poleBehind, dir) * (q * q) + Off(poleRound, dir) * (2f * p * q) + Off(poleFront, dir) * (p * p), dir);
+		if (bend.sqrMagnitude < 0.5f) bend = Off(e - s, dir);
+		if (bend.sqrMagnitude < 0.5f) return s;
+
+		float cosA = Mathf.Clamp((arm.a * arm.a + d * d - arm.b * arm.b) / (2f * arm.a * d), -1f, 1f);
+		Vector3 elbow = s + (dir * cosA + bend * Mathf.Sqrt(1f - cosA * cosA)) * arm.a;
+		arm.up.rotation = Quaternion.FromToRotation(e - s, elbow - s) * arm.up.rotation;
+		arm.lo.rotation = Quaternion.FromToRotation(arm.hand.position - arm.lo.position, s + dir * d - arm.lo.position) * arm.lo.rotation;
+		if (_yield > 0f)
+		{
+			float keep = 1f - Ease(_yield);
+			arm.up.localRotation = Quaternion.Slerp(up0, arm.up.localRotation, keep);
+			arm.lo.localRotation = Quaternion.Slerp(lo0, arm.lo.localRotation, keep);
+		}
+		return s + bend * 0.35f;
+	}
+
+	/// <summary>The part of v square to dir, length 1 (or 0 if there's none).</summary>
+	static Vector3 Off(Vector3 v, Vector3 dir)
+	{
+		v -= dir * Vector3.Dot(v, dir);
+		float m = v.magnitude;
+		return m > 1e-4f ? v / m : Vector3.zero;
+	}
+
+	/// <summary>A smooth line through five points, `p` of the way along it by distance.</summary>
+	static Vector3 Along(float p, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 e)
+	{
+		Vector3 P(int i) => i <= 0 ? a : i == 1 ? b : i == 2 ? c : i == 3 ? d : e;
+		float T(int i) => i <= 0 ? 0f : T(i - 1) + Mathf.Max(1e-4f, (P(i) - P(i - 1)).magnitude);
+		float t = p * T(4);
+		int k = 0;
+		while (k < 3 && t > T(k + 1)) k++;
+		Vector3 Slope(int i) => i == 0 ? (P(1) - P(0)) / T(1) : i == 4 ? (P(4) - P(3)) / (T(4) - T(3)) : (P(i + 1) - P(i - 1)) / (T(i + 1) - T(i - 1));
+		float h = T(k + 1) - T(k), u = Mathf.Clamp01((t - T(k)) / h), u2 = u * u, u3 = u2 * u;
+		return P(k) * (2f * u3 - 3f * u2 + 1f) + Slope(k) * (h * (u3 - 2f * u2 + u))
+			+ P(k + 1) * (3f * u2 - 2f * u3) + Slope(k + 1) * (h * (u3 - u2));
 	}
 
 	// ---- Elbows tied (Day 262) ---------------------------------------------------------
@@ -588,9 +723,9 @@ public class CassieHandsDriver : CassieRigLayer
 	/// Elbows pulled together behind her back, forearms straight down, hands flat together, by w. Runs on the
 	/// pose CassieRig has just written, so it follows her chest through every lean and yank.
 	/// </summary>
-	void TieElbows(float w)
+	void TieElbows(float byLeft, float byRight)
 	{
-		if (!_armsOk || w <= 0.0001f) return;
+		if (!_armsOk || Mathf.Max(byLeft, byRight) <= 0.0001f) return;
 		Vector3 sL = _armL.up.position, sR = _armR.up.position, mid = (sL + sR) * 0.5f;
 		Vector3 right = (sR - sL).normalized;
 		Vector3 up = Vector3.ProjectOnPlane(_chest.rotation * _chestUp, right).normalized;
@@ -619,8 +754,8 @@ public class CassieHandsDriver : CassieRigLayer
 		Vector3 eL = ElbowAt(_armL, -gap * 0.5f + _shift, mid, right, fwd, ref wL);
 		Vector3 eR = ElbowAt(_armR, gap * 0.5f + _shift, mid, right, fwd, ref wR);
 		Vector3 along = (wL - eL).normalized + (wR - eR).normalized;
-		BendArm(_armL, eL, wL, along, w);
-		BendArm(_armR, eR, wR, along, w);
+		BendArm(_armL, eL, wL, along, byLeft);
+		BendArm(_armR, eR, wR, along, byRight);
 	}
 
 	/// <summary>Where the elbow goes: `x` out from the middle of her back, on the circle the two bones allow,
@@ -684,59 +819,10 @@ public class CassieHandsDriver : CassieRigLayer
 		return true;
 	}
 
-	/// <summary>
-	/// Analytic two-bone IK. Elbow bends in the plane of shoulder, target and pole. Solves in
-	/// world space, then blends each bone's LOCAL rotation from the composed pose to the
-	/// solution by w.
-	/// </summary>
-	void Solve(HumanBodyBones upB, HumanBodyBones loB, HumanBodyBones handB, Vector3 target,
-		float side, Vector3 right, Vector3 up, Vector3 fwd, float w, out Vector3 polePos)
-	{
-		polePos = Vector3.zero;
-		Transform upT = animator.GetBoneTransform(upB);
-		Transform loT = animator.GetBoneTransform(loB);
-		Transform hT  = animator.GetBoneTransform(handB);
-		if (upT == null || loT == null || hT == null) return;
-
-		Quaternion upLocal0 = upT.localRotation, loLocal0 = loT.localRotation;
-
-		Vector3 S = upT.position, E = loT.position, W = hT.position;
-		float a = (E - S).magnitude, b = (W - E).magnitude;
-		if (a < 1e-4f || b < 1e-4f) return;
-
-		// The wrist stops short of the target, so the fingers sit on the knot.
-		Vector3 toT = target - S;
-		if (toT.sqrMagnitude < 1e-6f) return;
-		Vector3 wristTarget = target - toT.normalized * wristBack;
-
-		Vector3 ST = wristTarget - S;
-		float d = Mathf.Clamp(ST.magnitude, Mathf.Abs(a - b) + 1e-3f, (a + b) * 0.999f);
-		Vector3 dir = ST.normalized;
-
-		polePos = S + right * (elbowPole.x * side) + up * elbowPole.y + fwd * elbowPole.z;
-		Vector3 toPole = polePos - S;
-		Vector3 bend = toPole - Vector3.Project(toPole, dir);
-		if (bend.sqrMagnitude < 1e-8f) bend = (E - S) - Vector3.Project(E - S, dir);
-		if (bend.sqrMagnitude < 1e-8f) return;
-		bend.Normalize();
-
-		float cosA = Mathf.Clamp((a * a + d * d - b * b) / (2f * a * d), -1f, 1f);
-		float sinA = Mathf.Sqrt(1f - cosA * cosA);
-		Vector3 elbow = S + (dir * cosA + bend * sinA) * a;
-
-		upT.rotation = Quaternion.FromToRotation(E - S, elbow - S) * upT.rotation;
-		Vector3 E2 = loT.position, W2 = hT.position;
-		loT.rotation = Quaternion.FromToRotation(W2 - E2, (S + dir * d) - E2) * loT.rotation;
-
-		Quaternion upLocalIK = upT.localRotation, loLocalIK = loT.localRotation;
-		upT.localRotation = Quaternion.Slerp(upLocal0, upLocalIK, w);
-		loT.localRotation = Quaternion.Slerp(loLocal0, loLocalIK, w);
-	}
-
 	/// <summary>Her facing, from the seated pose: forward = hips → knees, flattened.</summary>
 	bool Facing(out Vector3 right, out Vector3 up, out Vector3 fwd)
 	{
-		up = Vector3.up;
+		up = animator.transform.up;   // Day 266: hers, not the room's, so it holds with her chair on its side
 		right = fwd = Vector3.zero;
 		Transform hl = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
 		Transform hr = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
@@ -765,6 +851,7 @@ public class CassieHandsDriver : CassieRigLayer
 	}
 
 	static float Ease(float x) => x * x * (3f - 2f * x);   // smoothstep
+	static float Go(float x) => Mathf.Lerp(x, Ease(x), 0.7f);   // her hands: off at once, and they land
 
 	void OnDrawGizmosSelected()
 	{

@@ -808,6 +808,14 @@ strike and a held item own the arms; the layer fades out for them. Knot = the bo
 anchor midpoint + `knotOffset` until the ropes carry it. IK runs in a post-apply pass on
 `CassieRig` so it sees the torso lean. Knees (escalation, post-demo) are a new bond with
 knee anchors: no new animation.
+
+**Hiding them (Rara Day 266).** Jack: "we need to animate her hiding her hands. Right now they just snap
+back there." From her lap, or holding the bottle, they did it in one frame. From her ankles they went
+straight through the seat and her hips. Now her elbows go out, each hand goes round her side and in behind
+her, and her right wrist lands first with the left one across it, while she sits up. It's still 0.4 s, and
+it ends in exactly the pose she's in when they've never been out, so he still can't tell. Bringing them out
+goes the same way round, in 0.25 s. The bottle goes round with her hand. With her chair on its side it's
+the same move: her hands, elbows and lean go by her own up, not the room's.
 - [ ] Set targets, pole, lean in VS_Demo by eye (Debug Force Reach holds the pose).
 - [ ] Untested: can she reach her ankles seated without the arms locking straight? If not,
       more lean, then knot higher on the rope.
