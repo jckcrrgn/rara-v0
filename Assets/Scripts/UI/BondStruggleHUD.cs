@@ -398,9 +398,9 @@ public class BondStruggleHUD : MonoBehaviour
 			string captor = guard.CurrentState switch
 			{
 				GuardController.GuardState.Offstage => guard.IsAlerted ? "LISTENING" : "offstage",
-				GuardController.GuardState.Approaching => looking ? "LOOKING IN..." : "footsteps...",
-				GuardController.GuardState.AtDoor => "WATCHING",
-				GuardController.GuardState.LeanIn => "IN YOUR FACE",
+				GuardController.GuardState.Approaching => looking ? "AT THE DOOR, can hear you" : "footsteps...",
+				GuardController.GuardState.AtDoor => "IN THE DOORWAY, can hear you",
+				GuardController.GuardState.LeanIn => guard.InThePicture() ? "CAN SEE YOU" : "COMING IN, can hear you",
 				GuardController.GuardState.Leaving => looking ? "turning away" : "walking off",
 				GuardController.GuardState.Caught => "CAUGHT",
 				GuardController.GuardState.Downed => "down",

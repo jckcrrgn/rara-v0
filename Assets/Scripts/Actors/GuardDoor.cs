@@ -3,10 +3,10 @@ using UnityEngine;
 /// <summary>
 /// Day 265, Jack: "we should add a door sound when he enters and leaves."
 ///
-/// It's shut while he's out. It opens as his eyes start to come up on the way in, so the handle is a warning: about a
-/// second before he can see what she's doing, and a little over half that when he's heard something and he's in a
-/// hurry. It stays open while he's in the room. He pulls it to behind him, and that means he's gone. After a catch he
-/// goes in the dark, so it shuts as the lights come back.
+/// It's shut while he's out. It opens just before he's through it, and that's her last chance (Day 266, Jack): from
+/// here he can hear her, and in 2.7 seconds he can see her. Up to 4.2 if he stops in the doorway to listen, 2.1 if he's
+/// heard something and he's in a hurry. It stays open while he's in the room. He pulls it to behind him, and that means
+/// he's gone. After a catch he goes in the dark, so it shuts as the lights come back.
 ///
 /// Shut, his steps come through it muffled. Open, they're clear (GuardSteps).
 ///

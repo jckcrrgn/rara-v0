@@ -78,10 +78,10 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
 - **Backlog, from Jack's Dec 30 play (Day 265):**
   - [ ] **The other chairs match hers.** Replace them with copies of the chair Cass is tied to, for
     consistency. In VS_Demo: HisChair, CardChair_N, CardChair_S and RollingChair.
-  - [ ] **He checks when we can see him.** Today he can see her from the doorway, off the top of the
-    picture, and that "feels too soon". It should run once he's close enough "that WE can see HIM", so
-    the door becomes the player's last chance. Measured on an ordinary visit: he sees her 1.1 s after
-    the door opens, his legs come into the picture at about 3.8 s, half of him by 4.2 s.
+  - [x] **He checks when we can see him** (Day 266). He used to see her from the doorway, off the top of
+    the picture, 1.1 s after the door opened, and that "feels too soon". Now it's when his belt is in the
+    picture, so the door is the player's last chance: 2.7 s, or up to 4.2 s when he stops in the doorway
+    to listen, which he does half the time (Jack's pick). Until then he can only hear her.
   - [x] **No more bond progress bar** (Day 266). The ropes show it: "I'm satisfied with the way progress is
     shown on the bonds themselves." The F1 readout still lists every bond.
   - [ ] **Animate her hiding her hands.** "Right now they just snap back there." The move has to fit in

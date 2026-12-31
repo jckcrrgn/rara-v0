@@ -138,7 +138,7 @@ public class GuardController : MonoBehaviour
 	[Tooltip("How long the guard stays at the door during inspection before the " +
 		"outcome fires (pass → walk in / LeanIn, fail → Caught). A beat of held " +
 		"tension " +
-		"before the branch. 1–2s is enough to let the pause land.")]
+		"before the branch. 1–2s is enough to let the pause land. Day 266: not on BondStruggle levels, see stopsInDoorway.")]
 	[SerializeField] private float inspectionHoldDuration = 1.5f;
 
 	[Tooltip("How long the guard stays in LeanIn after he's finished closing the " +
@@ -258,7 +258,7 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Day 265, BondStruggle levels: his own steps. He paces outside, stops when he hears her, and you hear " +
 		"every step of the way in. Used instead of the two footstep clips above.")]
 	[SerializeField] private GuardSteps steps = new GuardSteps();
-	[Tooltip("Day 265: the door he comes and goes by. It opens as his eyes come up (turnTime), and shuts behind him.")]
+	[Tooltip("Day 265: the door he comes and goes by. It opens just before he's through it (turnTime), and shuts behind him.")]
 	[SerializeField] private GuardDoor hallDoor = new GuardDoor();
 
 	// -------------------------------------------------------------------------
@@ -374,11 +374,13 @@ public class GuardController : MonoBehaviour
 	//                         noise >= inspectNoise, or glanceNoise again while
 	//                         alerted               -> he comes NOW (hurried approach)
 	//                       The sound that drew him is spent.
-	//   Approaching         footsteps = the telegraph. Attention 0 until the last
-	//                       turnTime seconds, then ramps to 1 (the turn is the tell).
-	//   AtDoor / LeanIn     watching, attention 1. Struggle on the beat all she likes.
-	//                       Misses build suspicion, only within missNoticeRange (Day 214:
-	//                       not from the door). Free hands out = caught.
+	//   Approaching         footsteps = the telegraph. Attention 0 until the door opens,
+	//                       turnTime before he's through it. Day 266: from there he can
+	//                       hear her (earsOnly), and that's all.
+	//   AtDoor              Day 266: he may stop and listen. He can't see her from here.
+	//   LeanIn              he sees her once we can see him (InThePicture), attention 1.
+	//                       Struggle on the beat all she likes. Misses build suspicion.
+	//                       Free hands out = caught.
 	//   Checking            walks in, examines (Day 211). Attention 1.
 	//   Leaving             attention ramps 1 -> 0 over turnAwayTime, then he's
 	//                       listening again on his way out (and can turn back).
@@ -397,11 +399,12 @@ public class GuardController : MonoBehaviour
 	[SerializeField] private float inspectNoise = 0.6f;
 	[Tooltip("How long a call-out leaves him listening hard. More glance-level noise in this window brings him in.")]
 	[SerializeField] private float alertWindow = 1.6f;
-	[Tooltip("Attention ramp at the end of a normal approach — the turn. Fixed on purpose.")]
+	[Tooltip("How long before he's through it the door opens, when he comes on his own. Fixed on purpose. Day 266: it's her " +
+		"last chance. From here he can hear her, and he sees her once he's in the picture (seesHerFrom).")]
 	[SerializeField] private float turnTime = 1.4f;
 	[Tooltip("Approach length when he heard something. Shorter than approachDuration: noise costs you warning time.")]
 	[SerializeField] private float heardApproachDuration = 2.5f;
-	[Tooltip("Attention ramp at the end of a hurried approach. Faster — he's reacting, not idly checking.")]
+	[Tooltip("The same when he heard something. Shorter: he's reacting, not idly checking.")]
 	[SerializeField] private float heardTurnTime = 0.8f;
 	[Tooltip("Attention ramp down when he starts leaving.")]
 	[SerializeField] private float turnAwayTime = 0.8f;
@@ -411,6 +414,23 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Optional SFX for a call-out. The line below plays as a background (non-blocking) mutter.")]
 	[SerializeField] private AudioClip calloutClip;
 	[SerializeField] private string[] calloutLines = { "Hm?", "You say something?", "Quiet in there." };
+
+	[Header("Coming in — the door is her last chance (Day 266, Jack)")]
+	[Tooltip("He sees her once we can see him: this far up him (m) has to be in the picture. 0.9 = his belt. His boots " +
+		"come in about 0.8 s before that. Until then he can only hear her.")]
+	[SerializeField] private float seesHerFrom = 0.9f;
+	[Tooltip("His attention from the door opening until then. A miss counts, and so does the rope squealing. Keep it under " +
+		"seenAttention, or he sees her hands from the doorway.")]
+	[Range(0f, 1f)]
+	[SerializeField] private float earsOnly = 0.5f;
+	[Tooltip("How often he stops in the doorway and listens before he walks in. You hear his steps stop. If a noise brought " +
+		"him he never does. 0 = always straight in, 1 = he always stops.")]
+	[Range(0f, 1f)]
+	[SerializeField] private float stopsInDoorway = 0.5f;
+	[Tooltip("How long he stands there (s, at least and at most).")]
+	[SerializeField] private Vector2 doorwayListens = new Vector2(0.8f, 1.5f);
+	[Tooltip("The noise that ends it and brings him straight in. A good pull is 0.05, a fumbled knot 0.1, a miss 0.25.")]
+	[SerializeField] private float doorwayHears = 0.08f;
 
 	[Header("Watching — suspicion and bond check (Day 211)")]
 	[Tooltip("Suspicion from one missed pull while he's watching. 1 = he checks. Day 254 (Jack): " +
@@ -665,6 +685,7 @@ public class GuardController : MonoBehaviour
 	private Pickupable lastHeld;
 	private float sweepWatch;       // his attention while he sweeps...
 	private float sweepEyes;        // ...and where it's heading
+	private float sweepLook;        // Day 266: he takes a look at her on his way in, before he minds the floor
 	private float lookUpUntil;
 	private float strollUntil;      // on his way out, still saying the broom line...
 	private float strollPace;       // ...so he walks at the speed that gets him off screen as it ends
@@ -697,6 +718,16 @@ public class GuardController : MonoBehaviour
 		&& CurrentState != GuardState.Caught && CurrentState != GuardState.Downed
 		&& attention >= seenAttention && WithinNoticeRange(out _);
 	public bool IsAlerted => Time.time < alertUntil;
+	/// <summary>Day 266: we can see him, so he can see her. His belt has to be in the picture (or he's right in front of her,
+	/// wherever the camera is).</summary>
+	public bool InThePicture()
+	{
+		Camera cam = Camera.main;
+		if (cam == null || guardBody == null) return true;
+		if (player != null && Flat(player.transform.position - guardBody.position).magnitude < leanInStandoff + 0.3f) return true;
+		Vector3 at = cam.WorldToViewportPoint(guardBody.position + Vector3.up * seesHerFrom);
+		return at.z > 0f && at.x > 0f && at.x < 1f && at.y > 0f && at.y < 1f;
+	}
 	/// <summary>Day 265: he's outside, he's heard something, and his steps have stopped.</summary>
 	public bool StoppedToListen => steps.Listening;
 	/// <summary>Day 211: 0..1 this visit. 1 = he checks her bonds. HUD reads it.</summary>
@@ -853,7 +884,7 @@ public class GuardController : MonoBehaviour
 		Listen();
 	}
 
-	// Day 265: the door. Shut while he's out, open from the moment his eyes start to come up until he's back through it.
+	// Day 265: the door. Shut while he's out, open from just before he's through it (turnTime) until he's back out.
 	private void TickDoor()
 	{
 		if (struggle == null || guardBody == null || offstageAnchor == null || doorAnchor == null) return;
@@ -910,9 +941,11 @@ public class GuardController : MonoBehaviour
 	// Day 265: feel for the give has no beat to miss. Looking at her, he goes by the same thing he goes by outside, and
 	// the thing she can hear herself: she's going too fast, and the rope squeals (BondStruggle.TooFast). It builds for
 	// as long as that lasts. She stops it by easing off.
+	// Day 266: on his way in, before he can see her, the squeal is enough.
 	private void WatchHerWork()
 	{
-		if (attention < seenAttention || !struggle.TooFast) return;
+		bool comingIn = CurrentState == GuardState.AtDoor || (CurrentState == GuardState.LeanIn && !InThePicture());
+		if ((attention < seenAttention && !comingIn) || !struggle.TooFast) return;
 		if (CurrentState == GuardState.Checking) return;
 		float over = Mathf.InverseLerp(struggle.TooFastPast, 1f, struggle.feel.Pace);
 		float add = Mathf.Lerp(suspicionASecond.x, suspicionASecond.y, over);
@@ -920,7 +953,15 @@ public class GuardController : MonoBehaviour
 		AddSuspicion(add * Time.deltaTime, null);
 	}
 
+	// Day 266 (Jack): "Let's run it when he gets close enough that WE can see HIM. That way the door sound functions as a
+	// 'last chance' indicator to the player." So from the door until he's in the picture, he's only listening.
 	private float ComputeAttention()
+	{
+		float looking = Looking();
+		return looking > earsOnly && !InThePicture() ? earsOnly : looking;
+	}
+
+	private float Looking()
 	{
 		switch (CurrentState)
 		{
@@ -1178,7 +1219,8 @@ public class GuardController : MonoBehaviour
 			lookUpUntil = Time.time + turnTime + lookUpSeconds;
 			listenStatus = "looks up from the glass";
 		}
-		float want = LookingUp ? 1f : sweepEyes;
+		if (sweepLook > 0f && InThePicture()) sweepLook -= Time.deltaTime;
+		float want = LookingUp || sweepLook > 0f ? 1f : sweepEyes;
 		float over = want > sweepWatch ? turnTime : turnAwayTime;
 		sweepWatch = Mathf.MoveTowards(sweepWatch, want, (1f - sweepAttention) * Time.deltaTime / Mathf.Max(0.01f, over));
 	}
@@ -1196,6 +1238,7 @@ public class GuardController : MonoBehaviour
 		struggle.SpendNoise();   // what she did before he came in is over
 		sweepWatch = 1f;
 		sweepEyes = sweepAttention;
+		sweepLook = 0.6f;
 		lookUpUntil = 0f;
 
 		if (leanInWaypoints != null)
@@ -1409,7 +1452,7 @@ public class GuardController : MonoBehaviour
 		MutterSystem.Instance.PlayAmbient(line, MutterSystem.Speaker.Guard);
 	}
 
-	// Taunts keep him watching. Waited on at the end of AtDoor and LeanIn.
+	// Taunts keep him watching. Waited on at the end of LeanIn.
 	private IEnumerator HoldWhileLingering()
 	{
 		while (Time.time < watchExtendUntil) yield return null;
@@ -1879,6 +1922,19 @@ public class GuardController : MonoBehaviour
 	private IEnumerator AtDoorPhase()
 	{
 		SetState(GuardState.AtDoor);
+
+		// Day 202: on BondStruggle levels the inspection is continuous. Update judges her hands and
+		// what he hears. Day 266: he can't see her from here, so he doesn't stand and inspect either.
+		if (struggle != null)
+		{
+			yield return ListenInDoorway();
+			if (checkPending) { StartCoroutine(CheckBondsPhase(true)); yield break; }
+			if (broom != null && broom.Out && GlassOnFloor()) { StartCoroutine(SweepPhase()); yield break; }
+			Log("Walking in.");
+			StartCoroutine(LeanInPhase());
+			yield break;
+		}
+
 		Log("Guard at door — feign window CLOSED. Inspecting...");
 
 		// Hold beat before sampling — lets the tension land. He turns to look at
@@ -1889,20 +1945,6 @@ public class GuardController : MonoBehaviour
 		float remaining = inspectionHoldDuration - (Time.time - holdStart);
 		if (remaining > 0f)
 			yield return new WaitForSeconds(remaining);
-
-		// Day 202: on BondStruggle levels the inspection is continuous — Update has
-		// been judging noise and hands since his attention started rising. Getting
-		// here means she held still. He walks in.
-		if (struggle != null)
-		{
-			if (checkPending) { StartCoroutine(CheckBondsPhase(true)); yield break; }
-			yield return HoldWhileLingering();
-			if (checkPending) { StartCoroutine(CheckBondsPhase(true)); yield break; }
-			if (broom != null && broom.Out && GlassOnFloor()) { StartCoroutine(SweepPhase()); yield break; }
-			Log("Inspection (listening): she held still. Walking in.");
-			StartCoroutine(LeanInPhase());
-			yield break;
-		}
 
 		// Inspection outcome. Feign is only load-bearing once Cassie has visible
 		// escape evidence to hide. No evidence + not feigning = a bound prisoner
@@ -1917,6 +1959,31 @@ public class GuardController : MonoBehaviour
 			StartCoroutine(CaughtPhase());
 		else
 			StartCoroutine(LeanInPhase());
+	}
+
+	/// <summary>
+	/// Day 266: he's come on his own, and some of the time he stops in the doorway and listens. His steps stop, and
+	/// nobody knows for how long: randomise WHEN he looks. Anything he hears brings him straight in, and if a noise
+	/// brought him here in the first place he doesn't stop at all.
+	/// </summary>
+	private IEnumerator ListenInDoorway()
+	{
+		if (hurrying || checkPending || Random.value >= stopsInDoorway) yield break;
+		float until = Time.time + Random.Range(doorwayListens.x, doorwayListens.y);
+		float before = suspicion;
+		listenStatus = "stands in the doorway, listening";
+		Log($"Stops in the doorway to listen, {until - Time.time:F1} s.");
+		while (Time.time < until)
+		{
+			if (struggle.Noise >= doorwayHears || suspicion > before || checkPending)
+			{
+				listenStatus = "heard that from the doorway";
+				Log($"Heard her from the doorway (noise {struggle.Noise:F2}, suspicion {suspicion:F2}) — straight in.");
+				yield break;
+			}
+			if (player != null) StepTurn(FacingFor(player.transform.position - guardBody.position));
+			yield return null;
+		}
 	}
 
 	/// <summary>

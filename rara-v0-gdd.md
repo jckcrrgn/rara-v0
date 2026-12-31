@@ -255,6 +255,8 @@ level" pivot, and stays parked for the weekly review.
    `turnTime` (1.4 s), then it ramps. Door + lean-in = watching. Leaving ramps down
    over 0.8 s, then he's listening again and can turn back. The door evidence check is
    off on these levels. Inspection is continuous.
+   *Day 266: from the door until he's in the picture he can only hear her. See **He sees her
+   once we can see him**.*
    **Revised Day 202 after first play: noise never catches her.** He doesn't punish
    sound. He likes watching her struggle. What he's stopping is the escape, so the
    only catch is free hands out at attention ≥ 0.75. Noise only decides how often he
@@ -282,7 +284,7 @@ reach of where she took it, it goes back on the table and nothing's out of place
 else, it goes on the floor beside her (`setDownOffset`), where she can pick it up again.
 Hands come out, `noisePerSetDown` 0.05, the knot cue returns.
 **A bottle on the floor is evidence.** One roll per visit, made when his body first comes
-within `strayNoticeRange` 2 m of it while watching (so the walk in, not the door):
+within `strayNoticeRange` 2 m of it while watching (so once he's well into the room):
 `strayNoticeChance` 0.4 that he notices: +`suspicionPerStray` 0.65 and a line. That's past
 the tell, so one miss after it sends him in to check. On a check or a catch he puts it back
 on the table. **Bottle in hand = hands out, and it shows:** hands out carries it to her lap,
@@ -554,19 +556,42 @@ Both ways of struggling. On `BondStruggle` levels his feet are heard one step at
 | Muffled steps, up and down, left and right | He's outside and hasn't heard a thing |
 | The steps stop | He's heard something and he's listening (noise 0.12). Under 0.06 for a bit over a second and he walks on |
 | Steps getting louder | He's on his way in. Quicker if he heard something |
-| The handle, and the door opening | About a second before he can see her. 0.6 s if he heard something, and he's rougher with it. His steps are clear from here on |
+| The handle, and the door opening | Her last chance: 2.7 s before he can see her. 2 s if he heard something, and he's rougher with it. His steps are clear from here on (Day 266) |
+| His steps stop in the doorway | He's listening. Any noise brings him straight in (Day 266) |
 | The door shutting | He's gone. His steps are muffled again |
 
 A line on screen says it the first two times: "He's stopped to listen. Ease off."
 
-**The door is Jack's:** "We should add a door sound when he enters and leaves." It opens the moment his eyes start to
-come up on the way in (`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while
-he's in the room. If he turns round before he's out, it never shut, and there's no second sound. After a catch
+**The door is Jack's:** "We should add a door sound when he enters and leaves." It opens just before he's through it
+(`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while he's in the room. If he turns round before he's out, it never shut, and there's no second sound. After a catch
 he leaves in the dark: it bangs just as the lights are back. When he takes her, or goes down, or she slips out,
 there's no door. Sound only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
 `Assets/Resources/GuardDoor`.
 
 - [ ] The door clips are stand-ins, like the steps: SFX pass.
+
+### He sees her once we can see him (Rara Day 266)
+
+Jack, after playing the door: "Having the check run when he's in the doorway (and therefore offscreen) feels too soon.
+Let's run it when he gets close enough that WE can see HIM. That way the door sound functions as a 'last chance'
+indicator to the player."
+
+| On his way in | What he can tell | Lasts |
+|---|---|---|
+| The door opens | He can hear her. A miss counts, and so does the rope squealing. Her hands don't | 1.4 s (0.8 s if he heard something) |
+| Half the time he stops in the doorway and listens (Jack's pick from three) | The same. A miss or a fumbled knot ends it and he comes straight in. A good pull doesn't | 0.8 to 1.5 s |
+| He walks in. His boots come into the picture | The same | 1.3 s |
+| His belt is in the picture | He sees her: free hands out are a catch, and pulls under his eye count | until he turns to go |
+
+So the door gives her 2.7 s, up to 4.2 s if he stops, and never less than 2 s. She needs 0.4 s of it to get her
+hands back (`handsBackTime`).
+
+- In the picture means the game camera's picture, measured (`InThePicture`). Move the camera and it follows. Leaning
+  over her he always sees her, wherever the camera is.
+- He never stops in the doorway when a noise brought him. How long he listens is random, how fast he looks isn't.
+- With the broom he takes one look at her as he comes into the picture, then minds the floor.
+- Knobs on `GuardController`, under "Coming in": `seesHerFrom`, `earsOnly`, `stopsInDoorway`, `doorwayListens`,
+  `doorwayHears`.
 
 ### Hearing him tie her up (Rara Day 265)
 
@@ -708,7 +733,7 @@ dies when this lands. **In the demo** (decided Day 207).
 | Beat | Her sway: the rope stops her on it (RopeCatches, Day 265; Wriggle Day 263; YankOnBeat before) | Timing runs to redo |
 | Give (prototype) | The pad's purr finds it. Working it puts her into the wriggle (the groove). Replaces Beat if it wins | Prototype Day 263, version 4 Day 265, judged Jan 2 |
 | Too loud (prototype) | The rope squeals, then his steps stop | Day 265 |
-| Where he is | His steps: pacing, stopped, coming. The door: he can see her, he's gone | Day 265 |
+| Where he is | His steps: pacing, stopped, coming. The door: last chance, he's gone. He sees her once you see him | Day 265, 266 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
 | **Progress** | The rope gives: it goes from tight and neat to loose and sloppy on her, and drops when it's free (`BondRopes`, Day 262). Nothing on screen: the bar under the bond went Day 266 | Done |
@@ -856,7 +881,8 @@ Free hands seen while he's watching are still the instant, heavy catch.
 - Suspicion resets every visit and after a clean check. Only pulls made while he's
   looking count (attention > 0). A freed bond counts as evidence (100%).
 - Filled on the approach: he finishes walking up, then checks. From the door he takes the
-  lean-in route; from inside the room he goes straight to her.
+  lean-in route; from inside the room he goes straight to her. (Day 266: filled in the doorway,
+  he comes straight in and checks.)
 - New state `Checking` (attention 1, no strike window). `BondStruggle.OnPullResolved`
   (Start / Hit / Miss / Spam, tool engaged) is what he reads.
 
@@ -871,6 +897,7 @@ Free hands seen while he's watching are still the instant, heavy catch.
 2.5 m of her (flat). From the door (~6 m) a miss looks like any other squirm; on the walk in
 and at the lean-in (`leanInStandoff` 1 m) he can tell. Free hands and mashing still read from
 the door. A stray bottle works the same way (`strayNoticeRange`, see Bottle vs. untie).
+*Day 254: misses count at any range. Day 266: free hands read once he's in the picture.*
 
 **Day 254 (Jack, Dec 19): pulls under his eye.** Recording the perfect-pull GIF, Cass
 pulled a 10-Perfect streak while he leaned over her and was free seconds after he left.
