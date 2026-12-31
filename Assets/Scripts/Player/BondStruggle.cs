@@ -820,6 +820,8 @@ public class BondStruggle : MonoBehaviour
 
 	// Day 220: true when the last ToolMultFor picked an EnvironmentalTool (the table edge).
 	bool envToolWon;
+	/// <summary>Day 266: the pull that has just landed was against the table edge (not a blade in her hand).</summary>
+	public bool LastPullOnEdge => envToolWon;
 
 	// Barehand gain x best available tool. Env tools reach only envToolsReach bonds (wrists,
 	// hands behind her back). A held tool works the wrists while bound, and anything she

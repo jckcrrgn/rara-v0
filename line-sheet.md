@@ -21,13 +21,17 @@ Rules from the page copy: lead with competence, not peril. She's been in worse.
 - That's it. Trust the knots.
 - → Hmph. / Ooo, a tough guy. / Grrrr. / Oh please.
 
-**Hint, barehand** — after 8 good barehand pulls on the wrists (`EdgeHintMutters.barehandLine`)
+**Hint, look around** — after 8 good barehand pulls on the wrists, while he's out (`EdgeHintMutters.lookAroundLine`)
 - Could do this all night. Rather not.
-- → This could take a while...
+- ~~This could take a while...~~ (until Day 266)
+- → There's gotta be something around here I can use to cut these ropes.
 
 **Hint, edge** — inside the table edge's reach, wrists bound (`EdgeHintMutters.edgeLine`)
 - That edge'll do.
 - → The table edge...
+
+**First good pull on the edge** — once, and not to his face (`EdgeHintMutters.edgePullLine`)
+- → Yes!
 
 **Caught** — after he catches her and re-ties (`GuardController.caughtCassieReaction`)
 - Back to square one. Think, Cassie.

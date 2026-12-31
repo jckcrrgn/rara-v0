@@ -93,8 +93,9 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   - [x] **Make the lamp's glass usable.** "It feels like the lamp shards are almost impossible to make use
     of." He's off looking for the broom for longer and can't hear her from there (Jack's pick), so she has
     21 to 27 s with the glass instead of 4. Hauling her up, he leaves it on the floor.
-  - [ ] **Tell the player what the table edge does.** A line from Cass, Jack's to write, in place of "This
-    could take a while...", and maybe one for her first good pull on the edge.
+  - [x] **Tell the player what the table edge does** (Day 266). Two lines from Cass, by Jack: "There's gotta be
+    something around here I can use to cut these ropes" in place of "This could take a while...", and "Yes!"
+    on her first good pull against the edge. She says neither with him in the room.
 
 **Checkpoints (confirmed Day 235):**
 

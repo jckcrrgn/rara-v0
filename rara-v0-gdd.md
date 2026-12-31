@@ -953,9 +953,12 @@ Same in VS_Demo and the code defaults.
 - ~~**Bond bar.** Each pull shed a piece of it; the edge shed a bigger one.~~ Gone Day 266: Jack's happy
   with "the way progress is shown on the bonds themselves". An edge pull loosens the rope on her about
   four times as much as a barehand one, and it sounds different.
-- **Cassie hints** (`EdgeHintMutters`). After 8 good barehand wrist pulls: "Could do this
-  all night. Rather not." Inside the edge's reach with wrists bound: "That edge'll do."
-  Background mutters, once each; both stand down once she uses the edge.
+- **Cassie hints** (`EdgeHintMutters`, lines by Jack). After 8 good barehand wrist pulls:
+  "There's gotta be something around here I can use to cut these ropes." Inside the edge's
+  reach with wrists bound: "The table edge..." On her first good pull against it: "Yes!"
+  (Day 266), because with the bar gone something has to say that this is the better way.
+  Background mutters, once each, never with him in the room. The first waits until he's out
+  in the hall, and isn't needed once she's seen the edge. Neither hint is once she's used it.
 - **The cost.** A missed saw in his sight is `suspicionPerToolMiss` 0.7 (Day 211): the
   edge is fast, and loud with him watching.
 
