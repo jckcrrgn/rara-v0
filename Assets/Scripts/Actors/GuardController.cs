@@ -505,10 +505,12 @@ public class GuardController : MonoBehaviour
 	[SerializeField] private float lookUpSeconds = 1.2f;
 	[Tooltip("Extra strokes with nothing to sweep, once the glass is in the pan.")]
 	[SerializeField] private int tidyStrokes = 1;
-	[Tooltip("Found tipped over with glass this close to her (m), he clears it up on the spot, under the haul-up fade.")]
-	[SerializeField] private float glassNearHer = 2.5f;
-	[Tooltip("How much longer the haul-up stays black while he does (s).")]
-	[SerializeField] private float glassUnderFade = 1.1f;
+	[Tooltip("Day 266 (Jack): how long he's off looking for the broom, somewhere between these two (s). The " +
+		"walk out and the walk back come on top.")]
+	[SerializeField] private Vector2 broomHunt = new Vector2(10f, 16f);
+	[Tooltip("Day 266: on = noise brings him back from the hunt like any other time. Tipping over is loud, so the " +
+		"glass is then only hers for the four seconds he takes to get back to her.")]
+	[SerializeField] private bool hearsFromTheHunt = false;
 	[Tooltip("Guard line when the check finds evidence. Plays over black.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string caughtCheckGuardLine = "Thought so. Let's tighten these.";
@@ -680,6 +682,7 @@ public class GuardController : MonoBehaviour
 	private GuardBroom broom;
 	private readonly System.Collections.Generic.List<LampShard> glass = new System.Collections.Generic.List<LampShard>();
 	private bool broomDue;          // he's going for it: it comes with him next time
+	private bool hunting;           // Day 266: he's off looking for it
 	private bool broomLineSaid;     // once is funny
 	private bool sawShard;          // he saw her take a piece: he'll have it off her
 	private Pickupable lastHeld;
@@ -930,7 +933,9 @@ public class GuardController : MonoBehaviour
 		}
 		bool was = steps.Listening;
 		Vector3 her = player.transform.position, door = doorAnchor.position, far = offstageAnchor.position;
-		if (CurrentState == GuardState.Offstage)
+		if (CurrentState == GuardState.Offstage && OutOfEarshot)
+			steps.Away(far, her, Time.time);
+		else if (CurrentState == GuardState.Offstage)
 			steps.Outside(Vector3.Lerp(door, far, 0.25f), far, her, struggle.Noise, IsAlerted, Time.time);
 		else
 			steps.Walk(guardBody.position, her, hallDoor.Between(Time.time),
@@ -1161,13 +1166,16 @@ public class GuardController : MonoBehaviour
 	// -------------------------------------------------------------------------
 	//
 	//   He's seen the mess      on his way out he looks at it and grumbles off for a broom. That
-	//                           line is her warning: the glass goes next time he's in. Until then
-	//                           (15 to 20 s) it's hers.
+	//                           line is her warning: the glass goes next time he's in.
+	//   Off looking for it      once the door's shut behind him he's out of earshot, however much noise
+	//                           she makes (Day 266). His steps fade to nothing down the hall, and don't
+	//                           stop to listen. When she hears them again, that's over.
 	//   Next visit              broom and pan. He sweeps it all up (SweepPhase), then the usual
 	//                           lean-in, so there's still a strike window every visit.
-	//   Finds her down in it    clears it on the spot, under the haul-up fade.
-	//   Sees her take a piece   comes over, hauls her up, takes that one and all the rest. Then the
-	//                           usual check and duel, not a catch.
+	//   Finds her down in it    hauls her up and leaves the glass where it is (Day 266, Jack: clearing it
+	//                           under the fade was "bypassing the sweep"). The usual check and duel. Then
+	//                           he sweeps, if he has the broom with him, or goes for it.
+	//   Sees her take a piece   comes over, hauls her up and takes that one off her. Then the same.
 	//   Swept glass is gone for good. A piece she took while he wasn't looking, she keeps.
 
 	private bool GlassOnFloor()
@@ -1184,13 +1192,9 @@ public class GuardController : MonoBehaviour
 		return glass.Count > 0 ? sum / glass.Count : guardBody.position + guardBody.forward;
 	}
 
-	private bool GlassNearHer()
-	{
-		if (player == null || !GlassOnFloor()) return false;
-		foreach (LampShard g in glass)
-			if (Flat(g.transform.position - player.transform.position).magnitude <= glassNearHer) return true;
-		return false;
-	}
+	/// <summary>Day 266: off looking for the broom, and the door's shut behind him. He can't hear her from there.</summary>
+	private bool OutOfEarshot => hunting && !hearsFromTheHunt && !hallDoor.IsOpen
+		&& (CurrentState == GuardState.Offstage || CurrentState == GuardState.Leaving);
 
 	// He only minds if he sees her take it. Every frame, so it's caught as it happens.
 	private void WatchForShard()
@@ -1230,18 +1234,20 @@ public class GuardController : MonoBehaviour
 	/// (GuardBroom.StandFor), drag it into the pan. When he straightens up his eyes come back to her,
 	/// and he walks over for the usual lean-in.
 	/// </summary>
-	private IEnumerator SweepPhase()
+	/// <param name="inside">Day 266: he's in the room already, done with checking her. No lean-in after: he leaves.</param>
+	private IEnumerator SweepPhase(bool inside = false)
 	{
+		SetLean(false);
 		SetState(GuardState.Sweeping);
 		Log($"Back with a broom: {glass.Count} pieces of glass to clear.");
 		listenStatus = "sweeping up the glass";
 		struggle.SpendNoise();   // what she did before he came in is over
 		sweepWatch = 1f;
 		sweepEyes = sweepAttention;
-		sweepLook = 0.6f;
+		sweepLook = inside ? 0f : 0.6f;
 		lookUpUntil = 0f;
 
-		if (leanInWaypoints != null)
+		if (!inside && leanInWaypoints != null)
 			foreach (Transform wp in leanInWaypoints)
 				if (wp != null) yield return MoveBodyAtSpeed(wp.position, guardMoveSpeed);
 		yield return FetchBroom();
@@ -1288,7 +1294,8 @@ public class GuardController : MonoBehaviour
 		while (!broom.Upright) yield return null;
 		yield return TurnToFace(player.transform.position);
 		while (sweepWatch < 1f) yield return null;
-		StartCoroutine(LeanInPhase(inside: true));
+		if (inside) StartCoroutine(LeavingPhase());   // he's had his say already
+		else StartCoroutine(LeanInPhase(inside: true));
 	}
 
 	private IEnumerator LookAtHer()
@@ -1352,23 +1359,13 @@ public class GuardController : MonoBehaviour
 		while (!broom.InHand) yield return null;
 	}
 
-	/// <summary>Takes every piece on the floor, and the one in her hand if he saw her take it. Call it under black.</summary>
-	private IEnumerator ClearGlass()
+	/// <summary>The piece he saw her take. Call it under black. What's on the floor stays there: that's what the broom's for.</summary>
+	private void TakeHerPiece()
 	{
-		if (sawShard && player.GetHeldItem() is LampShard) player.ConfiscateHeldItem();
 		sawShard = false;
-		GlassOnFloor();
-		Log($"Cleared the glass: {glass.Count} pieces.");
-		broom.TakeAll(glass);
-		broomDue = false;
-		messRemarked = true;
-		float beat = Mathf.Max(0f, glassUnderFade) / 3f;
-		broom.PlaySweep();
-		yield return new WaitForSeconds(beat);
-		broom.PlaySweep();
-		yield return new WaitForSeconds(beat);
-		broom.PlayGlass();
-		yield return new WaitForSeconds(beat);
+		if (!(player.GetHeldItem() is LampShard)) return;
+		player.ConfiscateHeldItem();
+		if (broom != null) broom.PlayGlass();
 	}
 
 	/// <summary>
@@ -1475,17 +1472,17 @@ public class GuardController : MonoBehaviour
 	/// Day 249: he's beside her and her chair is down. Under a short fade he sets it back on
 	/// its feet where she lies (ChairRestraint.Upright), then the check carries on as usual.
 	/// Input is locked for the fade so she can't rock or pull mid-haul.
-	/// Day 263: `andTheGlass` = he clears that up while it's black.
+	/// Day 266: and if he saw her take a piece of the glass, he has it off her.
 	/// </summary>
-	private IEnumerator HaulUp(bool andTheGlass)
+	private IEnumerator HaulUp()
 	{
 		ChairRestraint chair = HerChairDown() ? (ChairRestraint)player.CurrentRestraint : null;
-		if (chair == null && !andTheGlass) yield break;
+		if (chair == null && !sawShard) yield break;
 		if (chair != null) Log("Hauling her chair upright.");
 		player.enabled = false;
 		yield return FadeOverlay(0f, 1f, haulFadeDuration);
 		if (chair != null) chair.Upright(player);
-		if (andTheGlass) yield return ClearGlass();
+		if (sawShard) TakeHerPiece();
 		yield return new WaitForSeconds(0.15f);
 		yield return FadeOverlay(1f, 0f, haulFadeDuration);
 		player.enabled = true;
@@ -1536,18 +1533,9 @@ public class GuardController : MonoBehaviour
 		if (broom != null) broom.SetDown();   // Day 263: he needs both hands
 
 		// Day 249: she's down (tipped before he came, or on his way over). Up first.
-		// Day 263: down in the glass, or he saw her take a piece: that goes too.
-		bool clearGlass = broom != null && (sawShard || (HerChairDown() && GlassNearHer()));
-		yield return HaulUp(clearGlass);
+		yield return HaulUp();
 		SetLean(true);
-
-		float examine = checkDuration;
-		if (clearGlass)
-		{
-			SayGuard(sweepLine);
-			if (MutterSystem.Instance != null) examine = Mathf.Max(examine, MutterSystem.Instance.SpokenSeconds(sweepLine) - 0.3f);
-		}
-		yield return new WaitForSeconds(examine);
+		yield return new WaitForSeconds(checkDuration);
 
 		// Day 214: whatever she left on the floor goes back on the table.
 		if (player != null) player.ReturnStrayItemHome();
@@ -1598,7 +1586,7 @@ public class GuardController : MonoBehaviour
 				warinessOffstage = 0f;
 				Log($"Wariness {wariness}: next check catches at {CheckEvidenceNow:P0}, misses ×{Mathf.Pow(warinessSuspicionMult, wariness):F2}.");
 				yield return new WaitForSeconds(0.6f);
-				StartCoroutine(LeavingPhase());
+				DoneWithHer();
 				yield break;
 			}
 		}
@@ -1608,7 +1596,14 @@ public class GuardController : MonoBehaviour
 		Log($"Check: nothing ({(i >= 0 ? $"{struggle.bonds[i].name} {found:P0} loose" : "clean")}). Cinched.");
 
 		yield return new WaitForSeconds(1f);
-		StartCoroutine(LeavingPhase());
+		DoneWithHer();
+	}
+
+	// Day 266: he has the broom with him and there's glass. That's next. If he hasn't, he goes for it on his way out.
+	private void DoneWithHer()
+	{
+		if (broom != null && broom.Out && GlassOnFloor()) StartCoroutine(SweepPhase(inside: true));
+		else StartCoroutine(LeavingPhase());
 	}
 
 	private void DebugCheckNow()
@@ -1670,6 +1665,7 @@ public class GuardController : MonoBehaviour
 	private void Listen()
 	{
 		if (CurrentState != GuardState.Offstage && CurrentState != GuardState.Leaving) return;
+		if (OutOfEarshot) { listenStatus = "off after a broom, can't hear her"; return; }
 
 		float n = struggle.Noise;
 		bool alerted = IsAlerted;
@@ -1840,7 +1836,6 @@ public class GuardController : MonoBehaviour
 		float wait = (struggle != null && offstageRange.y > 0f)
 			? Random.Range(offstageRange.x, offstageRange.y)
 			: offstageDuration;
-		Log($"Offstage phase — waiting {wait:F1}s.");
 
 		// Snap the body to its offstage anchor — he's out of sight between
 		// check-ins. No-op if no body/anchor wired.
@@ -1855,10 +1850,14 @@ public class GuardController : MonoBehaviour
 		// Day 263: out of sight. Whatever's in the pan is gone, and if he went for the broom he has it.
 		if (broom != null)
 		{
+			bool hadIt = broom.Out;
 			broom.PutAway();
 			broomDue = broomDue && GlassOnFloor();
+			hunting = broomDue && !hadIt;
+			if (hunting) wait = Random.Range(broomHunt.x, broomHunt.y);
 			if (broomDue) broom.Take();
 		}
+		Log($"Offstage phase — {(hunting ? "looking for a broom" : "waiting")} {wait:F1}s.");
 
 		// Auto-release feign at the start of the offstage window. The guard
 		// has left; there's no reason to hold the pose. Covers the case where
@@ -1889,6 +1888,7 @@ public class GuardController : MonoBehaviour
 	private IEnumerator ApproachPhase(bool heard = false)
 	{
 		float duration = heard ? heardApproachDuration : approachDuration;
+		hunting = false;
 		approachStart = Time.time;
 		approachLen = duration;
 		approachTurn = Mathf.Min(heard ? heardTurnTime : turnTime, duration);
@@ -2118,6 +2118,7 @@ public class GuardController : MonoBehaviour
 		// before any anchors/waypoints are placed.
 		// Day 263: glass on the floor, and he hasn't been for the broom.
 		if (struggle != null && broom != null && !broomDue && GlassOnFloor()) yield return GoForBroom();
+		hunting = broomDue && broom != null && !broom.Out;
 
 		if (guardBody != null)
 			foreach (Vector3 stop in WayOut())
@@ -2460,9 +2461,11 @@ public class GuardController : MonoBehaviour
 	private Quaternion ropeBaseRot;
 	private Vector3 ropeAway;   // flat, from the bond toward him: the way he leans
 
-	/// <summary>Where he stands to tie bond i: beside the bond, on the side he's nearer.</summary>
-	private Vector3 ComputeRopePoint(int i)
+	/// <summary>Where he stands to tie bond i: beside the bond, on the side he's nearer. Day 266: if that's in the
+	/// furniture he takes the other side (`round`). She goes down right by the table now.</summary>
+	private Vector3 ComputeRopePoint(int i, out bool round)
 	{
+		round = false;
 		if (guardBody == null || player == null) return guardBody != null ? guardBody.position : Vector3.zero;
 		Vector3 her = player.transform.position;
 		Vector3 bond = struggle != null && struggle.TryAnchorWorld(i, out Vector3 a) ? a : her;
@@ -2470,15 +2473,21 @@ public class GuardController : MonoBehaviour
 		side.y = 0f;
 		if (side.sqrMagnitude < 0.0001f) side = Vector3.right;
 		side.Normalize();
-		Vector3 p1 = bond + side * ropeSideOffset;
-		Vector3 p2 = bond - side * ropeSideOffset;
 		Vector3 me = guardBody.position;
-		Vector3 p = (Flat(p1 - me).sqrMagnitude <= Flat(p2 - me).sqrMagnitude) ? p1 : p2;
-		Vector3 fromHer = Flat(p - her);
-		if (fromHer.sqrMagnitude < ropeMinFromHer * ropeMinFromHer)
-			p = her + (fromHer.sqrMagnitude > 0.0001f ? fromHer.normalized : side) * ropeMinFromHer;
-		p.y = me.y;
-		return p;
+		if (Flat(bond - side * ropeSideOffset - me).sqrMagnitude < Flat(bond + side * ropeSideOffset - me).sqrMagnitude) side = -side;
+		Vector3 Beside(Vector3 way)
+		{
+			Vector3 p = bond + way * ropeSideOffset;
+			Vector3 fromHer = Flat(p - her);
+			if (fromHer.sqrMagnitude < ropeMinFromHer * ropeMinFromHer)
+				p = her + (fromHer.sqrMagnitude > 0.0001f ? fromHer.normalized : way) * ropeMinFromHer;
+			p.y = me.y;
+			return p;
+		}
+		Vector3 near = Beside(side), far = Beside(-side);
+		round = GuardBroom.InFurniture(near, player.transform, bodyCollider)
+			&& !GuardBroom.InFurniture(far, player.transform, bodyCollider);
+		return round ? far : near;
 	}
 
 	private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
@@ -2488,7 +2497,9 @@ public class GuardController : MonoBehaviour
 	{
 		if (guardBody == null || ropeSideOffset <= 0f) yield break;
 		SetLean(false);
-		yield return MoveBodyAtSpeed(ComputeRopePoint(i), guardMoveSpeed);
+		Vector3 spot = ComputeRopePoint(i, out bool round);
+		if (round) yield return WalkAround(spot);
+		else yield return MoveBodyAtSpeed(spot, guardMoveSpeed);
 		Vector3 bond = struggle.TryAnchorWorld(i, out Vector3 a) ? a
 			: player != null ? player.transform.position : guardBody.position;
 		yield return TurnToFace(bond);

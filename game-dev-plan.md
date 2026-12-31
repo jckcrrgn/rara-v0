@@ -60,7 +60,7 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   synthesis by Jan 30 is not realistic.
 - **Scope to the freeze (Day 254):** IN: room pass (her collider to chair size, a legged
   table, a lived-in layout), step 3b glass sweep (he sweeps what he can see; a palmed
-  shard survives; if he watched, he takes it all), SFX pass (table bump, lamp crash,
+  shard survives; if he watched, he takes that one), SFX pass (table bump, lamp crash,
   rock, tip). IF TIME: the guard tracks her while she hops; Cass's tip animation.
   NEXT SLICE: hop/scoot animation, the kick, anything new.
 - **Where that stands (Day 263):** room pass ✓ (Day 258). Visible rope joined the slice Dec 27
@@ -69,9 +69,9 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   yanking at it (Day 263). Free, she hooks her gag down with a flourish before her line, in both
   endings; it hangs round her neck (Day 263, her mouth is a stand-in). Glass sweep (Day 263,
   Jack's calls): he grumbles, goes off for a broom, and sweeps on his next visit, eyes on the
-  floor. Swept glass is gone for good. Found down in it, or seen taking a piece: he clears it on
-  the spot. Left for the freeze: SFX pass (the broom, the glass, the rope drop and the rope
-  rubbing have stand-in sounds, the gag has none).
+  floor. Swept glass is gone for good. He takes a piece off her only if he saw her pick it up, and
+  the rest waits for the broom (Day 266). Left for the freeze: SFX pass (the broom, the glass, the
+  rope drop and the rope rubbing have stand-in sounds, the gag has none).
 - **On trial (Day 263):** "feel for the give", another way to struggle, behind a switch next to the
   beat (F5). Jack plays it from Dec 30 and judges it at the Jan 2 review. The beat ships on Jan 30
   unless this clearly beats it.
@@ -89,6 +89,12 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
     also how long she needs before he sees them.
   - [ ] **What her hands do after the strike.** "Right now her hands just kinda float in front of her. It
     looks like she doesn't know what to do with her hands."
+- **From Jack's Dec 31 play (Day 266):**
+  - [x] **Make the lamp's glass usable.** "It feels like the lamp shards are almost impossible to make use
+    of." He's off looking for the broom for longer and can't hear her from there (Jack's pick), so she has
+    21 to 27 s with the glass instead of 4. Hauling her up, he leaves it on the floor.
+  - [ ] **Tell the player what the table edge does.** A line from Cass, Jack's to write, in place of "This
+    could take a while...", and maybe one for her first good pull on the edge.
 
 **Checkpoints (confirmed Day 235):**
 

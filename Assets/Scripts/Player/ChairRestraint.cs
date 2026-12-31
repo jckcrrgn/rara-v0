@@ -249,7 +249,7 @@ public class ChairRestraint : RestraintBase
 	[SerializeField] private float rockNoise = 0.06f;
 
 	[Tooltip("Noise added when the chair goes over (0..1). 1 = he hears it from anywhere " +
-		"and comes, hurried.")]
+		"and comes, hurried. Except while he's off looking for a broom (Day 266).")]
 	[SerializeField] private float tipNoise = 1f;
 
 	[Tooltip("Plays once when the chair goes over without breaking: the crash of a chair " +

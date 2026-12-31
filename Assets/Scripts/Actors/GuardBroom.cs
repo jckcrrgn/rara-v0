@@ -190,17 +190,6 @@ public class GuardBroom : MonoBehaviour
 	/// <summary>Where he stood it, or false if it's in his hands.</summary>
 	public bool StandingAt(out Vector3 at) { at = stoodAt; return Out && setDown; }
 
-	/// <summary>All of these at once, under a fade: into the pan if he has it with him, else just gone.</summary>
-	public void TakeAll(List<LampShard> glass)
-	{
-		foreach (LampShard s in glass)
-		{
-			if (!Out) { s.gameObject.SetActive(false); continue; }
-			SetLoose(s, false);
-			PutInPan(s);
-		}
-	}
-
 	void PutInPan(LampShard s)
 	{
 		if (!inPan.Contains(s)) inPan.Add(s);
@@ -218,7 +207,6 @@ public class GuardBroom : MonoBehaviour
 			if (s.gameObject.activeInHierarchy && !inPan.Contains(s)) into.Add(s);
 	}
 
-	public void PlaySweep() => Play(sweepClip, 1f);
 	public void PlayGlass() => Play(glassClip, 1f);
 
 	void Play(AudioClip clip, float loud)
@@ -393,9 +381,12 @@ public class GuardBroom : MonoBehaviour
 		return true;
 	}
 
-	static bool Blocked(Vector3 p, Transform her, Collider mine)
+	static bool Blocked(Vector3 p, Transform her, Collider mine) =>
+		(her != null && Flat(her.position - p).magnitude < ClearOfHer) || InFurniture(p, her, mine);
+
+	/// <summary>Would he be standing in the furniture there? She and the glass don't count.</summary>
+	public static bool InFurniture(Vector3 p, Transform her, Collider mine)
 	{
-		if (her != null && Flat(her.position - p).magnitude < ClearOfHer) return true;
 		Vector3 floor = p;
 		foreach (Collider c in Physics.OverlapCapsule(floor + Vector3.up * 0.36f, floor + Vector3.up * 1.3f, BodyRadius,
 			~0, QueryTriggerInteraction.Ignore))
