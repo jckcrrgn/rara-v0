@@ -563,9 +563,10 @@ Both ways of struggling. On `BondStruggle` levels his feet are heard one step at
 A line on screen says it the first two times: "He's stopped to listen. Ease off."
 
 **The door is Jack's:** "We should add a door sound when he enters and leaves." It opens just before he's through it
-(`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while he's in the room. If he turns round before he's out, it never shut, and there's no second sound. After a catch
-he leaves in the dark: it bangs just as the lights are back. When he takes her, or goes down, or she slips out,
-there's no door. Sound only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
+(`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while he's in the room.
+If he turns round before he's out, it never shut, and there's no second sound. After a catch he leaves in the dark:
+it bangs just as the lights are back. When he takes her, or goes down, or she slips out, there's no door. Sound
+only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
 `Assets/Resources/GuardDoor`.
 
 - [ ] The door clips are stand-ins, like the steps: SFX pass.
