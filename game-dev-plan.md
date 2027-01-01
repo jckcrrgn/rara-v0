@@ -71,7 +71,7 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   Jack's calls): he grumbles, goes off for a broom, and sweeps on his next visit, eyes on the
   floor. Swept glass is gone for good. If he sees her take a piece he clears it all on the
   spot. Finding her down in it, he leaves it for the broom (Day 266). Left for the freeze: SFX pass (the broom, the glass, the
-  rope drop and the rope rubbing have stand-in sounds, the gag has none).
+  rope drop, the rope rubbing and the bottle's neck have stand-in sounds, the gag has none).
 - **On trial (Day 263):** "feel for the give", another way to struggle, behind a switch next to the
   beat (F5). Jack plays it from Dec 30 and judges it at the Jan 2 review. The beat ships on Jan 30
   unless this clearly beats it.
@@ -88,9 +88,9 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
     her sides and in behind her, the right one first, in the same 0.4 s (`handsBackTime`), because that's
     also how long she needs before he sees them.
   - [x] **What her hands do after the strike** (Day 267). "Right now her hands just kinda float in front of
-    her. It looks like she doesn't know what to do with her hands." She grips the seat with her left and
-    raises her right fist, watches him go down, then eases off and says her line. In the GDD: **Making sure
-    he's down**.
+    her. It looks like she doesn't know what to do with her hands." She grips the seat with her left,
+    raises the broken neck of the bottle in her right and watches him go down. Then she tosses it over her
+    shoulder, eases off and says her line. In the GDD: **Making sure he's down**.
 - **From Jack's Dec 31 play (Day 266):**
   - [x] **Make the lamp's glass usable.** "It feels like the lamp shards are almost impossible to make use
     of." He's off looking for the broom for longer and can't hear her from there (Jack's pick), so she has

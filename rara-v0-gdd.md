@@ -635,21 +635,27 @@ Before this her hands ended up hanging between her knees while she looked at her
 
 - **It lands.** Her eyes go to him. The swing itself hasn't changed.
 - **Braced,** a third of a second after the swing. Her left hand grips the edge of the seat and she leans off it
-  towards him, her shoulders up and her right hand back up as a fist.
+  towards him, her shoulders up and her right hand back up, with the neck of the bottle still in it, broken end out.
 - **Watching.** She stays like that while he goes down, and half a second longer in case he moves.
-- **Eased,** over three quarters of a second. She turns back and sits up, and her shoulders drop. Her right hand
-  comes down on her thigh, and her left lies on the edge of the seat.
+- **Eased,** over three quarters of a second. A flick of her wrist sends the neck back over her shoulder, and it
+  clinks on the floor behind her. She turns back and sits up, and her shoulders drop. Her right hand comes down on
+  her thigh, and her left lies on the edge of the seat.
 - **Her gag and her line,** as they were. Her left hand leaves the seat for the gag and goes back to it.
 
+**The neck** is Jack's pick: "Yes, and she drops it once he's down." The bottle still shatters on him, so this is
+what's left in her hand. If she only opens her hand, it falls through her own forearm and the seat. So she tosses
+it, and that's also how you know she's satisfied he's down.
+
 It all fits in the pause that was already there (`SliceCoordinator.beatPause`, 1.5 s), so the ending is no longer.
-It works wherever he's standing. With her chair on the floor she settles the way she used to.
+It works wherever he's standing. With her chair on the floor she settles the way she used to, and keeps no neck.
 
 **Code:** `CassieStrikeDriver`, under "Making sure he's down" in the Inspector, with a tick box to turn it off.
-`CassieArm` puts her hand where it's told; her gag uses it too.
+`CassieArm` puts her hand where it's told; her gag uses it too. `BottleNeck` is what's left of the bottle, made when
+`BottleSmashOnContact` hides the whole one (`Leaves Neck` there turns it off, and she raises a bare fist).
 
 **Open:**
-- [ ] Jack's eye on the pose and the timing.
-- [ ] The bottle breaks when it lands, so what she raises is a bare fist. Leave the broken neck in her hand?
+- [ ] Jack's eye on the pose, the toss and the timing.
+- [ ] The neck's clink is a stand-in: SFX pass.
 
 ### Her gag comes down (Rara Day 263)
 

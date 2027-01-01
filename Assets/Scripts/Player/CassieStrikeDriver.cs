@@ -290,7 +290,9 @@ public class CassieStrikeDriver : CassieRigLayer
 		GripFingers = new Vector3(0.05f, -1f, 0f), GripPalm = new Vector3(1f, 0.05f, 0f),
 		LooseFingers = new Vector3(-0.3f, -0.12f, 0.95f), LoosePalm = new Vector3(0.1f, -1f, -0.1f), SeatElbow = new Vector3(-0.5f, 0.1f, -1f),
 		FistFingers = new Vector3(0.05f, 0.97f, -0.25f), FistPalm = new Vector3(-0.5f, 0.2f, 0.85f), FistElbow = new Vector3(1f, -0.1f, 0.1f),
-		RestFingers = new Vector3(-0.35f, -0.1f, 0.93f), RestPalm = new Vector3(0.1f, -1f, 0f), RestElbow = new Vector3(1f, -0.2f, -0.5f);
+		NeckFingers = new Vector3(-0.35f, 0.9f, 0.25f), NeckPalm = new Vector3(-0.85f, -0.2f, -0.5f),   // the same fist with the bottle's neck in it: broken end up, and back at him
+		RestFingers = new Vector3(-0.35f, -0.1f, 0.93f), RestPalm = new Vector3(0.1f, -1f, 0f), RestElbow = new Vector3(1f, -0.2f, -0.5f),
+		TossWay = new Vector3(0.5f, 0.9f, -0.7f);   // what's left of the bottle, back over her shoulder (m/s)
 
 	[Header("Debug")]
 	[Tooltip("Overrides the timeline with the scrub slider below so you can tune " +
@@ -346,6 +348,15 @@ public class CassieStrikeDriver : CassieRigLayer
 	/// <summary>Day 208: the strike is driving the arms (swing, post-strike hold, or debug
 	/// scrub). CassieHandsDriver yields to it. Read-only; no authored value is touched.</summary>
 	public bool OwnsArms => _playing || _holdingArms || debugScrubEnabled;
+	/// <summary>Day 267: after this strike she makes sure he's down.</summary>
+	public bool MakingSure => _sure;
+	/// <summary>How far she's relaxed since: 0 = braced, 1 = at ease.</summary>
+	public float Eased => _easy;
+	/// <summary>She still has the neck of the bottle in that hand, so she holds it up instead of a fist. BottleNeck sets it when the blow lands.</summary>
+	public bool Armed { get; set; }
+	public bool SwingsRight => swingWithRightHand;
+	/// <summary>Which way she tosses it once she's easing off, and how fast (m/s).</summary>
+	public Vector3 Toss => _animator.transform.rotation * Mine(TossWay);
 
 	private float TotalDuration =>
 		Mathf.Max(0.01f, windupDuration) +
@@ -412,6 +423,7 @@ public class CassieStrikeDriver : CassieRigLayer
 		_onComplete = onComplete;
 		_hitAt = _downAt = -1f;
 		_braced = _easy = 0f;
+		Armed = false;
 		_sure = makesSure && FindHer();
 
 		Log($"Swing started. Contact at s={contactAt:F2}, total {TotalDuration:F2}s.");
@@ -573,9 +585,12 @@ public class CassieStrikeDriver : CassieRigLayer
 			facing * Mine(SeatElbow), chest, facing * Mine(new Vector3(-0.1f, 0f, 0f)));
 
 		// The one that swung: a fist, up by her head. Then her elbow drops to her side, and her hand comes down in front of her.
+		// If it has the bottle's neck in it, a flick of her wrist sends that back over her shoulder first.
+		float flick = Armed ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(_easy / 0.25f)) : 0f;
 		Hand(_fistArm, Vector3.Lerp(_chest.position + chest * Mine(readyFist), hips + facing * Mine(handAtRest), _easy)
-				+ facing * Mine(new Vector3(0.05f, 0f, 0.08f)) * midway,
-			Quaternion.Slerp(chest * Turned(_fistArm, FistFingers, FistPalm), facing * Turned(_fistArm, RestFingers, RestPalm), _easy),
+				+ facing * Mine(new Vector3(0.05f, 0f, 0.08f)) * midway + Toss * 0.05f * flick,
+			Quaternion.AngleAxis(40f * flick, Vector3.Cross(Vector3.up, Toss))
+				* Quaternion.Slerp(chest * (Armed ? Turned(_fistArm, NeckFingers, NeckPalm) : Turned(_fistArm, FistFingers, FistPalm)), facing * Turned(_fistArm, RestFingers, RestPalm), _easy),
 			Vector3.Lerp(chest * Mine(FistElbow), facing * Mine(RestElbow), _easy) + Vector3.down * 3f * midway, chest, Vector3.zero);
 	}
 
