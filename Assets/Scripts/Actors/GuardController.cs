@@ -607,8 +607,8 @@ public class GuardController : MonoBehaviour
 	[Header("Listening — Caught lines (Day 202)")]
 	[TextArea(2, 4)]
 	[SerializeField] private string caughtSeenGuardLine = "Busy hands. Let's fix that.";
-	[Tooltip("Cassie's reaction when the catch tied on a NEW bond (elbows on the first catch). " +
-		"Falls back to caughtCassieReaction when empty or nothing was added.")]
+	[Tooltip("Cassie's reaction to the catch that ties her elbows (the first). Any other catch, or this " +
+		"left empty: caughtCassieReaction.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string escalationCassieReaction = "My ELBOWS? Really?";
 	[Tooltip("Day 218: added to his line on the catch before the last one, so the player hears " +
@@ -2198,8 +2198,8 @@ public class GuardController : MonoBehaviour
 				guardLine = caughtCheckGuardLine;
 			else if (pendingBump && !string.IsNullOrEmpty(caughtBumpGuardLine))
 				guardLine = caughtBumpGuardLine;
-			if (lastCatch.addedBond != null && !string.IsNullOrEmpty(escalationCassieReaction))
-				cassieLine = escalationCassieReaction;
+			if ((lastCatch.addedLimbs & BoundLimbs.Elbows) != 0 && !string.IsNullOrEmpty(escalationCassieReaction))
+				cassieLine = escalationCassieReaction;   // Day 267: "My ELBOWS?" Only the catch that ties them
 
 			// Day 218: the catch before the last. One line, not a second Play: the sequence
 			// waits on his first line only, and a second would play after he's snapped offstage.

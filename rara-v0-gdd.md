@@ -269,6 +269,7 @@ level" pivot, and stays parked for the weekly review.
 3. **Bonds: wrists + Ankles at start** (the L/R ankle pair became one Ankles bond,
    Day 208: her ankles are tied together). **Elbows tied on at the first catch** (struggle-
    only, can't untie). Later catches only tighten. Escalation line: "My ELBOWS? Really?"
+   *Day 267: the first catch also ties her above her knees, and the second below them. See **Every rope costs her**.*
 4. **Every bond free = slipped out.** A stub second win alongside the bottle strike.
    The guard stands down, Cassie says "Rookie knots.", and `OnPlayerFreed` fires. The
    real free state (pillar 2) replaces this.
@@ -305,7 +306,7 @@ come back: see **Hearing him tie her up** (Day 265).
 
 **Which bond (Day 265, Jack):** "The RS to choose a bond is starting to feel vestigial... I occasionally
 have the realization of 'oh yeah, I can choose the bond', quickly followed by 'but why would I?'" So she takes
-them in order: elbows, wrists, ankles. `chooseBond` on `BondStruggle` brings the choice back, for when a freed
+them in order: elbows, wrists, then down her legs. `chooseBond` on `BondStruggle` brings the choice back, for when a freed
 limb changes what she can do (legs free: walk, kick; elbows free: the wrists go quicker; get up off the chair).
 Not before Jan 30.
 
@@ -624,6 +625,38 @@ material's Base Color still tints everything on her, so that flat is painted lig
 **What he's added shines.** After a catch, the rope she didn't have on before is twice as bright when the lights come
 back, and settles over two and a half seconds. Everything is under Colour on `BondRopes`, and moves while you play.
 
+### Every rope costs her (Rara Day 267)
+
+**Jack:** "Bonds are the literal and mechanical constraints on Cass, and each one must matter. The cost of each bond
+is that she must expend time and energy escaping each one. All this means: even if her hands are free, she has to
+untie each bond on her legs, and we need the animations to match."
+
+So a rope you can see round a limb is a bond, with a knot of its own. Before this the game drew three ropes on her
+legs and counted one: her ankles. She untied those, and the two round her knees fell off with them.
+
+- **What he adds.** His first catch ties her above her knees, as well as her elbows. His second ties her below them.
+- **She works down:** elbows, wrists, above her knees, below her knees, ankles. A cutter in her hands goes the same way.
+- **One knot at a time.** She turns to face her legs, leans as far as that knot needs, and looks at it. The prompt sits
+  on the knot you can see. When the rope's off it falls by itself, and her hands go on to the next one.
+- **Caught again,** any she'd got off go back on. He undoes 30% of each and ties it tighter, the same as her other bonds.
+
+| Caught | Ropes on her legs | Correct presses, from the start | Before |
+|---|---|---|---|
+| Never | Ankles | 10 | 10 |
+| Once | Above her knees, ankles | 13 + 13 = 26 | 13 |
+| Twice | Above, below, ankles | 16 + 13 + 16 = 45 | 16 |
+
+**Code:** `kneeRopes` on `BondStruggle` puts "Knees" and "Shins" in the list just before the ankles, so a scene saved
+with the old list gets them too. `BondRopes` draws each and says where its knot is. The moves are under "Her knees",
+"Torso" and "Timing" on `CassieHandsDriver`.
+
+**Open:**
+- [ ] Jack's eye on the three poses, and on how long her legs take now.
+- [ ] The wraps round her chest still come off with her elbows, as one rope.
+- [ ] **Rope on the floor.** Jack: "the spent bonds on the floor are eye-catching, and they would be to the guard,
+      too." For a design session of its own. It matters more now, because there's rope on the floor while she's still
+      working on the rest.
+
 ### Making sure he's down (Rara Day 267)
 
 **Jack:** "After the strike, she wants to make sure he's down and she wants to be ready in case he's not. I'm
@@ -654,7 +687,7 @@ It works wherever he's standing. With her chair on the floor she settles the way
 `BottleSmashOnContact` hides the whole one (`Leaves Neck` there turns it off, and she raises a bare fist).
 
 **Open:**
-- [ ] Jack's eye on the pose, the toss and the timing.
+- [x] ~~Jack's eye on the pose, the toss and the timing.~~ "It looks good."
 - [ ] The neck's clink is a stand-in: SFX pass.
 
 ### Her gag comes down (Rara Day 263)
@@ -816,8 +849,8 @@ Hiding the hands lifts it. Defaults are unverified on this rig, so flip signs by
 
 **Bond selection (Day 208): relative, in screen space.** A flick moves the selection from
 the current bond to the nearest bound bond that way *on screen*. Down from wrists is
-ankles, up is elbows. Later, down from knees is ankles, and with each ankle tied to its
-own chair leg, left and right step between them as the camera shows them. Each bond sits
+ankles, up is elbows. Down from her knees is the rope below them, then her ankles (Day 267). Later, with each
+ankle tied to its own chair leg, left and right step between them as the camera shows them. Each bond sits
 at the midpoint of its anchor bones (default by limb, overridable per bond). Cone ±45°;
 closest wins, alignment breaks near-ties. One flick, one step: holding doesn't repeat.
 Nothing that way: stay put. A freed bond hands the selection to the nearest one still tied.
@@ -839,8 +872,8 @@ Out in 0.25 s. Back in `handsBackTime` (0.4 s), which is the hide budget, so the
 matches what he sees. Hands out with nothing untieable selected: hands in her lap. The
 strike and a held item own the arms; the layer fades out for them. Knot = the bond's
 anchor midpoint + `knotOffset` until the ropes carry it. IK runs in a post-apply pass on
-`CassieRig` so it sees the torso lean. Knees (escalation, post-demo) are a new bond with
-knee anchors: no new animation.
+`CassieRig` so it sees the torso lean. The ropes round her knees are bonds too (Day 267), and her hands go to the
+knot you can see: **Every rope costs her**.
 
 **Hiding them (Rara Day 266).** Jack: "we need to animate her hiding her hands. Right now they just snap
 back there." From her lap, or holding the bottle, they did it in one frame. From her ankles they went

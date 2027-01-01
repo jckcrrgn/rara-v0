@@ -98,6 +98,13 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   - [x] **Tell the player what the table edge does** (Day 266). Two lines from Cass, by Jack: "There's gotta be
     something around here I can use to cut these ropes" in place of "This could take a while...", and "Yes!"
     on her first good pull against the edge. She says neither with him in the room.
+- **From Jack's Jan 1 play (Day 267):**
+  - [x] **Each rope on her legs has to be untied** (Day 267). "Once she finishes, all bonds on her legs drop away.
+    This is wrong." Above her knees, below them and her ankles are three ropes now, each with its own knot. In the
+    GDD: **Every rope costs her**.
+  - [ ] **Rope on the floor gives her away.** "The spent bonds on the floor are eye-catching, and they would be to
+    the guard, too." Maybe she picks it up and wraps it back round herself to feign, maybe she sits so he can't see
+    it. "Probably deserves it's own design session."
 
 **Checkpoints (confirmed Day 235):**
 

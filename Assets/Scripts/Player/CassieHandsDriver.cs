@@ -11,12 +11,17 @@ using UnityEngine;
 ///
 /// HOW
 /// ---
-/// Two-bone IK per arm (upper arm + forearm), aimed at the knot of the selected bond. The
-/// knot is the bond's anchor midpoint on her body (BondStruggle.TryAnchorWorld: feet for
-/// Ankles, shins for Knees later, one foot for a one-sided ankle bond) plus knotOffset.
-/// When the ropes exist, the knot moves onto the rope; until then it's computed, so this
-/// needs no scene setup. Hands out with nothing untieable selected: hands rest in her lap.
+/// Two-bone IK per arm (upper arm + forearm), aimed at the knot of the selected bond: the one
+/// BondRopes draws (Day 267). A bond it draws no knot for gets a computed one, its anchor
+/// midpoint on her body (BondStruggle.TryAnchorWorld) plus knotOffset, so this needs no scene
+/// setup. Hands out with nothing untieable selected: hands rest in her lap.
 /// From one to the other they travel, in front of her knees (Day 266).
+///
+/// DOWN HER LEGS (Day 267)
+/// -----------------------
+/// Each rope on her legs is untied on its own: above her knees, below them, her ankles. She turns
+/// to face her legs, leans as far as that knot needs, and when the rope falls her hands go on to
+/// the next one's knot.
 /// Never while the wrists are bound: a bound bond is worked by the bound + struggle pose.
 /// Lives on Cassie_D136 (the live model), next to CassieRig and the other layers.
 ///
@@ -84,10 +89,14 @@ public class CassieHandsDriver : CassieRigLayer
 	[SerializeField] private CassieStruggleDriver torso;
 	[Tooltip("Cassie's Humanoid Animator. Empty = found on this object, parents, children.")]
 	[SerializeField] private Animator animator;
+	[Tooltip("Empty = found in the scene. Where the knot on each leg rope is drawn.")]
+	[SerializeField] private BondRopes ropes;
 
 	[Header("Timing")]
 	[Tooltip("Seconds for the hands to come out to the knot. Back uses BondStruggle.handsBackTime.")]
 	[SerializeField] private float reachTime = 0.25f;
+	[Tooltip("Day 267: one rope's off. Seconds for her hands to go on to the next one's knot.")]
+	[SerializeField] private float nextKnotTime = 0.5f;
 
 	[Header("Torso (makes the reach possible)")]
 	[Tooltip("Spine pitch (degrees, + forward like the struggle lean) while reaching a knot.")]
@@ -96,6 +105,9 @@ public class CassieHandsDriver : CassieRigLayer
 	[SerializeField] private float reachChestPitch = 12f;
 	[Tooltip("Share of the lean kept for the lap rest (hands out, no knot).")]
 	[Range(0f, 1f)] [SerializeField] private float lapLeanShare = 0.25f;
+	[Tooltip("Day 267: her legs swing off to one side of the chair. How far she turns to face them at a knot: " +
+		"1 = square to them, 0 = she leans straight ahead.")]
+	[Range(0f, 1f)] [SerializeField] private float turnToLegs = 1f;
 
 	[Header("Fold (Day 209: the reach decides the lean)")]
 	[Tooltip("Total forward pitch cap (spine + chest, degrees) at a knot. The two pitches above " +
@@ -109,9 +121,14 @@ public class CassieHandsDriver : CassieRigLayer
 		"legs and the seat contact stay put. 0 = old spine-only fold.")]
 	[Range(0f, 1f)] [SerializeField] private float hipFoldShare = 0.6f;
 
+	[Header("Her knees (Day 267)")]
+	[Tooltip("The least she leans at the knots above and below her knees, in place of the two pitches above (deg, " +
+		"spine + chest). They're close to her, so she needn't lean as far.")]
+	[SerializeField] private float kneeLean = 42f;
+
 	[Header("Targets")]
-	[Tooltip("Knot = bond anchor midpoint + this, in her facing frame (x right, y up, z forward). " +
-		"Default: a little above and in front of the ankles, where a knot sits on top of the rope.")]
+	[Tooltip("Only for a bond BondRopes draws no knot for. Knot = bond anchor midpoint + this, in her facing " +
+		"frame (x right, y up, z forward).")]
 	[SerializeField] private Vector3 knotOffset = new Vector3(0f, 0.06f, 0.05f);
 	[Tooltip("Lap rest, as a blend from her hips (0) to her knees (1), plus lapLift up.")]
 	[Range(0f, 1f)] [SerializeField] private float lapAlongThigh = 0.55f;
@@ -121,6 +138,9 @@ public class CassieHandsDriver : CassieRigLayer
 	[Tooltip("Wrist sits this far short of the target, towards the shoulder: the fingers do the " +
 		"work, not the wrist bone. ~half her hand length (0.16).")]
 	[SerializeField] private float wristBack = 0.07f;
+	[Tooltip("Day 267: at a knot, how much of that is straight off her, not up toward her shoulder, so her hands come at it " +
+		"from in front of her legs and not through her knees. 1 = half and half.")]
+	[SerializeField] private float wristOff = 1f;
 
 	[Header("Elbow pole")]
 	[Tooltip("Where each elbow points, from the shoulder, in her facing frame. x is mirrored per " +
@@ -174,7 +194,7 @@ public class CassieHandsDriver : CassieRigLayer
 	[Header("Debug")]
 	[Tooltip("Tuning only. Holds the reach on the selected bond's knot even while her wrists " +
 		"are bound, so you can set knotOffset / pole / lean without freeing her first. Only for " +
-		"bonds that have a knot (untieable: Ankles, later Knees). Wrists or elbows selected = " +
+		"bonds that have a knot (untieable: the ropes on her legs). Wrists or elbows selected = " +
 		"nothing, as in play. Remember to untick.")]
 	[SerializeField] private bool debugForceReach = false;
 	[Tooltip("Day 214: holding the bottle with hands out shows it — hands in her lap, bottle in " +
@@ -188,9 +208,16 @@ public class CassieHandsDriver : CassieRigLayer
 	private float _yield;         // 1 = the strike has her arms
 	private float _atKnot;        // where in front: 0 = her lap, 1 = the knot
 	private Vector3 _knotAt;      // the last knot, in the rig's space
+	private Vector3 _knotOff;     // ...and which way is off her there
+	private Vector3 _offHer;      // that in the world, as much of it as her hands are at a knot (wristOff)
+	private int _knotOn = -1;     // Day 267: whose knot it is
+	private float _next = 1f;     // going on to the next one: 0 = at the last, 1 = there
+	private Vector3 _lastAt, _lastOff;     // the last one
+	private float _lastLeast, _lastFold;   // and how far she was leaning there
 	private float _lean;          // eased torso share: 1 at a knot, lapLeanShare in the lap
 	private float _workT = 1f;    // 0..1 through the current tug; 1 = idle
 	private Vector3 _workDir;     // world-space tug direction, signed
+	private float _least;         // Day 267: eased minimum pitch, degrees. Less at her knees
 	private float _fold;          // eased extra pitch past the minimum, degrees
 	private float _foldWanted;    // what the last PostApply asked for
 	private float _applied;       // total pitch applied this frame (hips + spine + chest)
@@ -246,6 +273,7 @@ public class CassieHandsDriver : CassieRigLayer
 		if (struggle == null && player != null) struggle = player.GetComponent<BondStruggle>();
 		if (strike == null) strike = GetComponent<CassieStrikeDriver>();
 		if (torso == null) torso = GetComponent<CassieStruggleDriver>();
+		if (ropes == null) ropes = FindFirstObjectByType<BondRopes>();
 		if (animator == null) animator = GetComponent<Animator>();
 		if (animator == null) animator = GetComponentInParent<Animator>();
 		if (animator == null) animator = GetComponentInChildren<Animator>();
@@ -316,12 +344,15 @@ public class CassieHandsDriver : CassieRigLayer
 	bool AtKnot => DebugKnot || (struggle != null
 		&& (struggle.CanUntie(struggle.Selected) || struggle.CanCut(struggle.Selected)));
 
+	bool AtKnees => AtKnot && RoundKnees(struggle.Selected);
+	bool RoundKnees(int i) => i >= 0 && i < struggle.bonds.Length && (struggle.bonds[i].limb & BoundLimbs.Knees) != 0;
+
 	void OnUntie(int dir, bool correct)
 	{
 		Camera cam = Camera.main;
 		if (cam == null) return;
 		Vector3 up = cam.transform.up, right = cam.transform.right;
-		Vector3 d = dir == 0 ? up : dir == 1 ? right : dir == 2 ? -up : -right;
+		Vector3 d = AlongHer(dir == 0 ? up : dir == 1 ? right : dir == 2 ? -up : -right, cam);
 		_workDir = correct ? d : -d * fumbleShare;
 		_workT = 0f;
 	}
@@ -334,8 +365,19 @@ public class CassieHandsDriver : CassieRigLayer
 		if (struggle == null || !struggle.CanCut(struggle.Selected)) return;
 		Camera cam = Camera.main;
 		if (cam == null) return;
-		_workDir = -cam.transform.up;
+		_workDir = AlongHer(-cam.transform.up, cam);
 		_workT = 0f;
+	}
+
+	/// <summary>Day 267: a tug at her knees slides along her leg. On screen it still goes the way the arrow points, but it
+	/// doesn't pull her hands through her.</summary>
+	Vector3 AlongHer(Vector3 d, Camera cam)
+	{
+		if (!AtKnees || _knotOff == Vector3.zero) return d;
+		Vector3 n = animator.transform.TransformDirection(_knotOff), see = cam.transform.forward;
+		float facing = Vector3.Dot(see, n);
+		if (Mathf.Abs(facing) < 0.15f) return Vector3.ProjectOnPlane(d, n);   // she's side on to us there
+		return Vector3.ClampMagnitude(d - see * (Vector3.Dot(d, n) / facing), 1.5f);
 	}
 
 	// ---- Contribute: weights + the torso lean ----------------------------------------
@@ -343,8 +385,10 @@ public class CassieHandsDriver : CassieRigLayer
 	public override void Contribute(float dt)
 	{
 		EaseElbows(dt);
+		NextKnot(dt);
 		bool hiding = struggle != null && struggle.IsHidingHands;
 		float time = Mathf.Max(0.01f, hiding ? struggle.handsBackTime : reachTime), to = WantOut ? 1f : 0f;
+		bool resting = _weight <= 0f;
 		_weight = Mathf.MoveTowards(_weight, to, dt / time);
 		MoveHands(to, time, hiding, dt);
 		_lean = Mathf.MoveTowards(_lean, AtKnot ? 1f : lapLeanShare,
@@ -354,24 +398,56 @@ public class CassieHandsDriver : CassieRigLayer
 		// Fold: eases toward what the reach asked for last frame. Comes back on the same clock
 		// as the hands (handsBackTime while hiding), so the fold never outlives the hide budget.
 		// Day 266: on the way back it's _weight alone that brings her up, so she comes up evenly.
-		float baseP = reachSpinePitch + reachChestPitch;
-		float foldMax = Mathf.Max(0f, maxFoldPitch - baseP);
+		float baseP = reachSpinePitch + reachChestPitch, least = Least;
+		float foldMax = Mathf.Max(0f, maxFoldPitch - least), step = Mathf.Max(maxFoldPitch - baseP, 1f) * dt / time;
 		float foldGoal = AtKnot ? Mathf.Clamp(_foldWanted, 0f, foldMax) : 0f;
-		if (WantOut) _fold = Mathf.MoveTowards(_fold, foldGoal, Mathf.Max(foldMax, 1f) * dt / time);
+		if (_next < 1f)
+		{
+			// Day 267: on to the next rope, she leans over to it as her hands go.
+			_least = Mathf.Lerp(_lastLeast, least, Ease(_next));
+			_fold = Mathf.Lerp(_lastFold, foldGoal, Ease(_next));
+		}
+		else if (WantOut)
+		{
+			_least = resting ? least : Mathf.MoveTowards(_least, least, step);
+			_fold = Mathf.MoveTowards(_fold, foldGoal, step);
+		}
 		else if (_weight <= 0f) _fold = 0f;
 
 		float e = Ease(_weight) * _lean;
 		_applied = 0f;
 		_hipsDeg = 0f;
 		if (e <= 0.0001f) return;
-		float total = (baseP + _fold) * e;
+		float total = (_least + _fold) * e;
 		float hipsDeg = HipsFold(_fold * e * hipFoldShare);
 		_hipsDeg = hipsDeg;
 		float torso = total - hipsDeg;
 		float spineShare = baseP > 0.01f ? reachSpinePitch / baseP : 0.67f;
-		AddLocalEuler(HumanBodyBones.Spine, torso * spineShare, 0f, 0f);
+		float turn = turnToLegs * LegsAside() * Ease(_weight) * Ease(_atKnot);   // not with her hands in her lap
+		AddLocalEuler(HumanBodyBones.Spine, torso * spineShare, turn, 0f);
 		AddLocalEuler(HumanBodyBones.Chest, torso * (1f - spineShare), 0f, 0f);
 		_applied = total;
+	}
+
+	/// <summary>How far to her right her legs swing off the way she's sitting (deg).</summary>
+	float LegsAside() => Facing(out _, out Vector3 up, out Vector3 fwd) ? Vector3.SignedAngle(animator.transform.forward, fwd, up) : 0f;
+
+	float Least => AtKnees ? kneeLean : reachSpinePitch + reachChestPitch;
+
+	/// <summary>Day 267: that rope's off, and there's another. Her hands go on to its knot from the last one.</summary>
+	void NextKnot(float dt)
+	{
+		_next = Mathf.MoveTowards(_next, 1f, dt / Mathf.Max(0.01f, nextKnotTime));
+		int on = AtKnot ? struggle.Selected : -1;
+		if (on >= 0 && _knotOn >= 0 && on != _knotOn && _weight > 0f && _atKnot > 0f)
+		{
+			_next = 0f;
+			_lastAt = _knotAt;
+			_lastOff = _knotOff;
+			_lastLeast = _least;
+			_lastFold = _fold;
+		}
+		_knotOn = on;
 	}
 
 	/// <summary>Day 266: her two hands, each on its own clock. Hiding them, the right one gets there first and the left
@@ -451,8 +527,7 @@ public class CassieHandsDriver : CassieRigLayer
 		{
 			Quaternion q = Quaternion.AngleAxis(deg, right);   // + tips the shoulders forward
 			Vector3 l = P + q * (sL - P), r = P + q * (sR - P);
-			return (tL - l).magnitude - wristBack <= rL - reachMargin
-				&& (tR - r).magnitude - wristBack <= rR - reachMargin;
+			return (WristAt(tL, l) - l).magnitude <= rL - reachMargin && (WristAt(tR, r) - r).magnitude <= rR - reachMargin;
 		}
 
 		float lo = baseP - _applied, hi = maxFoldPitch - _applied;
@@ -466,6 +541,10 @@ public class CassieHandsDriver : CassieRigLayer
 		}
 		return hi;
 	}
+
+	/// <summary>The wrist stops short of the target, so the fingers sit on the knot.</summary>
+	Vector3 WristAt(Vector3 target, Vector3 shoulder) =>
+		target + ((shoulder - target).normalized + _offHer).normalized * wristBack;
 
 	bool Arm(HumanBodyBones upB, HumanBodyBones loB, HumanBodyBones handB, out Vector3 shoulder, out float reach)
 	{
@@ -498,15 +577,17 @@ public class CassieHandsDriver : CassieRigLayer
 		}
 		if (!reaching || !_armsOk) return;
 		if (!Facing(out Vector3 across, out Vector3 up, out Vector3 fwd)) return;
-		if (!InFront(up, dt, out Vector3 center)) return;
+		if (!InFront(up, dt, out Vector3 center, out Vector3 goal)) return;
+		// Off her at the knot, but never to one side: her two hands come at it alike.
+		_offHer = Vector3.ProjectOnPlane(animator.transform.TransformDirection(_knotOff), across).normalized * (wristOff * Ease(_atKnot));
 
 		Vector3 half = across * (handSpread * 0.5f);
 		_foldWanted = 0f;
 		if (AtKnot)
 		{
 			// Measured before the tug, so a tug never pumps the fold.
-			float baseP = reachSpinePitch + reachChestPitch;
-			_foldWanted = Mathf.Max(0f, _applied + FoldDelta(center - half, center + half, across, baseP) - baseP);
+			float least = Least;
+			_foldWanted = Mathf.Max(0f, _applied + FoldDelta(goal - half, goal + half, across, least) - least);
 		}
 		if (_workT < 1f) center += _workDir * workAmplitude * Mathf.Sin(Mathf.PI * _workT);
 
@@ -518,21 +599,44 @@ public class CassieHandsDriver : CassieRigLayer
 	}
 
 	/// <summary>Where her hands go in front of her: the knot, or her lap. Changing from one to the other they travel,
-	/// in front of her knees.</summary>
-	bool InFront(Vector3 up, float dt, out Vector3 center)
+	/// in front of her knees. Day 267: going on from one knot to the next, `goal` is the one she's going to.</summary>
+	bool InFront(Vector3 up, float dt, out Vector3 center, out Vector3 goal)
 	{
-		center = Vector3.zero;
+		goal = Vector3.zero;
+		Vector3 off = Vector3.zero;
 		Transform root = animator.transform;
-		bool knot = AtKnot && TryKnotWorld(struggle.Selected, out center);
-		if (knot) _knotAt = root.InverseTransformPoint(center);
+		bool knot = AtKnot && TryKnotWorld(struggle.Selected, out goal, out off);
+		if (knot)
+		{
+			_knotAt = root.InverseTransformPoint(goal);
+			_knotOff = root.InverseTransformDirection(off);
+			if (_next < 1f)
+			{
+				_knotAt = Round(_lastAt, _lastOff, _knotAt, _knotOff, Ease(_next));
+				_knotOff = Vector3.Lerp(_lastOff, _knotOff, Ease(_next)).normalized;
+			}
+		}
+		center = knot ? root.TransformPoint(_knotAt) : Vector3.zero;
 		if (!Lap(up, out Vector3 lap)) return knot;
 		bool started = Mathf.Max(_left, _right) <= dt / Mathf.Max(0.01f, reachTime) + 1e-4f && WantOut;
 		if (started) _atKnot = knot ? 1f : 0f;
 		else if (WantOut) _atKnot = Mathf.MoveTowards(_atKnot, knot ? 1f : 0f, dt / Mathf.Max(0.01f, reachTime));
-		if (_atKnot >= 1f) { center = root.TransformPoint(_knotAt); return true; }
-		center = lap;
-		if (_atKnot > 0f) center = Vector3.Lerp(lap, root.TransformPoint(_knotAt), Ease(_atKnot)) + root.forward * (0.25f * Mathf.Sin(Mathf.PI * Ease(_atKnot)));
+		if (_atKnot >= 1f) center = root.TransformPoint(_knotAt);
+		else
+		{
+			center = lap;
+			if (_atKnot > 0f) center = Vector3.Lerp(lap, root.TransformPoint(_knotAt), Ease(_atKnot)) + root.forward * (0.25f * Mathf.Sin(Mathf.PI * Ease(_atKnot)));
+		}
+		if (_next >= 1f) goal = center;
 		return true;
+	}
+
+	/// <summary>`t` of the way from knot `a` to knot `b`: off her at the one and back onto her at the other, so it goes over
+	/// her knees and down in front of her shins.</summary>
+	static Vector3 Round(Vector3 a, Vector3 offA, Vector3 b, Vector3 offB, float t)
+	{
+		float h = (b - a).magnitude * 0.45f, u = 1f - t;
+		return a * (u * u * u) + (a + offA * h) * (3f * u * u * t) + (b + offB * h) * (3f * u * t * t) + b * (t * t * t);
 	}
 
 	/// <summary>Where her wrists and elbows are behind her, as he tied them: crossed, or side by side.</summary>
@@ -559,8 +663,7 @@ public class CassieHandsDriver : CassieRigLayer
 		Quaternion up0 = arm.up.localRotation, lo0 = arm.lo.localRotation;
 		Vector3 s = arm.up.position, e = arm.lo.position, w = arm.hand.position;
 
-		// The wrist stops short of the target, so the fingers sit on the knot.
-		Vector3 front = target - (target - s).normalized * wristBack;
+		Vector3 front = WristAt(target, s);
 		Transform root = animator.transform;
 		Vector3 x = root.right * side, y = root.up, z = root.forward;
 		Vector3 hips = (animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position + animator.GetBoneTransform(HumanBodyBones.RightUpperLeg).position) * 0.5f;
@@ -571,7 +674,10 @@ public class CassieHandsDriver : CassieRigLayer
 		Vector3 at = Along(p, wristBehind, inside, round, clear, front);
 
 		Vector3 to = at - s;
-		float d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, (arm.a + arm.b) * 0.999f);
+		float most = (arm.a + arm.b) * 0.999f, d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, most);
+		// Day 267: out in front the last of her reach comes on softly, or her elbow snaps straight as her hand gets to her ankles.
+		float soft = most * 0.94f;
+		if (d > soft) d = Mathf.Lerp(d, soft + (most - soft) * (1f - Mathf.Exp((soft - to.magnitude) / (most - soft))), p);
 		Vector3 dir = to.normalized;
 		Vector3 poleFront = across * (elbowPole.x * side) + up * elbowPole.y + fwd * elbowPole.z;
 		Vector3 poleRound = x * elbowsGoingRound.x + y * elbowsGoingRound.y + z * elbowsGoingRound.z;
@@ -807,14 +913,20 @@ public class CassieHandsDriver : CassieRigLayer
 	/// knotOffset in her facing frame. The hands reach for it (PostApply), and
 	/// BondStruggleHUD pins the bight cue to it, so the two can't drift apart.
 	/// Day 213: if the bond has a rope with an authored knotPoint, that wins.
+	/// Day 267: if not, it's the knot BondRopes draws on that bond's rope.
 	/// </summary>
-	public bool TryKnotWorld(int bond, out Vector3 world)
+	public bool TryKnotWorld(int bond, out Vector3 world) => TryKnotWorld(bond, out world, out _);
+
+	/// `off` = straight off her there.
+	bool TryKnotWorld(int bond, out Vector3 world, out Vector3 off)
 	{
-		world = Vector3.zero;
+		world = off = Vector3.zero;
 		if (struggle == null || animator == null) return false;
+		if (!Facing(out Vector3 right, out Vector3 up, out Vector3 fwd)) return struggle.TryKnotPoint(bond, out world);
+		off = fwd;
 		if (struggle.TryKnotPoint(bond, out world)) return true;
+		if (ropes != null && ropes.TryKnot(bond, out Vector3 at, out Vector3 away)) { world = at; off = away; return true; }
 		if (!struggle.TryAnchorWorld(bond, out Vector3 anchor)) return false;
-		if (!Facing(out Vector3 right, out Vector3 up, out Vector3 fwd)) return false;
 		world = anchor + right * knotOffset.x + up * knotOffset.y + fwd * knotOffset.z;
 		return true;
 	}

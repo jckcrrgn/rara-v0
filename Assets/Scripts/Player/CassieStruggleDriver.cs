@@ -403,13 +403,15 @@ public class CassieStruggleDriver : CassieRigLayer
 	[Tooltip("Elbows: same shoulder as the wrists, higher.")]
 	[SerializeField] private LookPose lookElbows =
 		new LookPose { head = new Vector3(-5f, 45f, 0f), spine = new Vector3(-5f, 8f, 0f) };
-	[Tooltip("Ankles. They're tied TOGETHER (one Ankles bond): down, centred on the one knot.")]
+	[Tooltip("The ropes on her legs, knees to ankles. They're tied TOGETHER: down, centred on the one knot.")]
 	[SerializeField] private LookPose lookAnkles =
 		new LookPose { head = new Vector3(30f, 0f, 0f), spine = new Vector3(6f, 0f, 0f) };
 
-	[Tooltip("Extra pitch (head, spine) when her hands are OUT and an ankle is selected: " +
-		"she's down at the knot, untying. Hidden hands drop this, so her head comes back up.")]
-	[SerializeField] private Vector2 untieExtraPitch = new Vector2(15f, 12f);
+	[Tooltip("Extra pitch (head, spine) when her hands are OUT at her ankles, untying. Day 267: bent this far over, her " +
+		"back has her face down already, so her neck straightens and she looks at the knot. Hidden hands drop this.")]
+	[SerializeField] private Vector2 untieAnklesPitch = new Vector2(-20f, 12f);
+	[Tooltip("The same at the two ropes round her knees.")]
+	[SerializeField] private Vector2 untieKneesPitch = new Vector2(-16f, 0f);
 
 	[Tooltip("Ease time constant (s) for the look. 0.08 ≈ 95% of the way in 0.25 s.")]
 	[SerializeField] private float lookTau = 0.08f;
@@ -1143,20 +1145,21 @@ public class CassieStruggleDriver : CassieRigLayer
 		{
 			var b = struggle.bonds[sel];
 			LookPose p;
-			bool ankle = (b.limb & BoundLimbs.Ankles) != 0;
+			bool knees = (b.limb & BoundLimbs.Knees) != 0, legs = knees || (b.limb & BoundLimbs.Ankles) != 0;
 			if ((b.limb & BoundLimbs.Elbows) != 0)      p = lookElbows;
 			else if ((b.limb & BoundLimbs.Wrists) != 0) p = lookWrists;
-			else if (ankle) p = lookAnkles;   // one rope, one knot: same target for L and R
+			else if (legs) p = lookAnkles;   // one rope, one knot: same target for L and R
 			else            p = default;
 
 			headT = p.head;
 			spineT = p.spine;
 			if (!Feeling) _lookSide = 1f;
 			else { headT.y *= _lookSide; headT.z *= _lookSide; spineT.y *= _lookSide; spineT.z *= _lookSide; }   // whichever shoulder she last looked over
-			if (ankle && struggle.HandsOut && struggle.CanUntie(sel))
+			if (legs && struggle.HandsOut && struggle.CanUntie(sel))
 			{
-				headT.x  += untieExtraPitch.x;
-				spineT.x += untieExtraPitch.y;
+				Vector2 more = knees ? untieKneesPitch : untieAnklesPitch;
+				headT.x  += more.x;
+				spineT.x += more.y;
 			}
 			looking = true;
 		}

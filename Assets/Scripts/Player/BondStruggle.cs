@@ -21,6 +21,10 @@
 //   - Wrists free -> PlayerController.WristsFree -> OnWristsFreed (bottle / strike path).
 //   - Every bond free -> slipped out (Day 202 stub for the free state): second win.
 //
+// EVERY ROPE COSTS HER (Day 267, Jack): "Bonds are the literal and mechanical constraints on Cass, and each one
+// must matter. The cost of each bond is that she must expend time and energy escaping each one." A rope you can
+// see round a limb is a bond here, with its own knot, and comes off on its own.
+//
 // BARE HANDS MAKE PROGRESS (GDD Day 201 supersedes Bond.cs's Day 31 rule). Tools are
 // multipliers: a reachable EnvironmentalTool (the TableEdge) on the wrists, or a held
 // tool. A bond with barehandGain 0 (cuffs) needs one.
@@ -93,7 +97,8 @@ public class BondStruggle : MonoBehaviour
 	{
 		public bool taken;
 		public bool seen;
-		public string addedBond;   // null if nothing new was tied on
+		public string addedBond;        // everything new he tied on, by name. null if nothing was
+		public BoundLimbs addedLimbs;   // and where
 		public int catches;
 	}
 
@@ -107,6 +112,19 @@ public class BondStruggle : MonoBehaviour
 		// Day 208: her ankles are tied TOGETHER — one rope, one bond. Separate L/R ankle bonds
 		// come back when a level ties each ankle to its own chair leg (set their anchors).
 		new StruggleBond { name = "Ankles",  dir = new Vector2(0f, -2f), limb = BoundLimbs.Ankles },
+	};
+	// Day 267. Before, he tied these on and they fell off with her ankle rope. Kept out of the list above so that a
+	// scene saved with the old list gets them too.
+	[Tooltip("The ropes round her knees: above them from the first catch, below them from the second. They go in the " +
+		"list above, just before her ankles, when the level starts, so she works her way down her legs. BondRopes draws " +
+		"them, by name. A level that lists its own knee ropes above keeps those.")]
+	public StruggleBond[] kneeRopes =
+	{
+		new StruggleBond { name = "Knees", dir = new Vector2(0f, -1.5f), limb = BoundLimbs.Knees,
+			startsBound = false, addedOnCatch = 1 },
+		new StruggleBond { name = "Shins", dir = new Vector2(0f, -1.75f), limb = BoundLimbs.Knees,
+			startsBound = false, addedOnCatch = 2, anchors = new[] { HumanBodyBones.LeftLowerLeg,
+				HumanBodyBones.RightLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot } },
 	};
 
 	[Header("Rhythm")]
@@ -206,7 +224,7 @@ public class BondStruggle : MonoBehaviour
 	public float boutTimeoutBeats = 2f;
 
 	[Header("Which bond (Day 265)")]
-	[Tooltip("Off (Jack): she works through them in order, elbows, wrists, ankles. Choosing didn't matter yet: " +
+	[Tooltip("Off (Jack): she works through them in order, elbows, wrists, knees, ankles. Choosing didn't matter yet: " +
 		"'oh yeah, I can choose the bond', then 'but why would I?' On = the right stick or the arrow keys choose, " +
 		"as before. For when a freed limb changes what she can do: kick, walk, get up.")]
 	public bool chooseBond;
@@ -517,6 +535,7 @@ public class BondStruggle : MonoBehaviour
 	{
 		player = GetComponent<PlayerController>();
 		BuildVoice();
+		AddKneeRopes();
 		for (int i = 0; i < bonds.Length; i++)
 			if (bonds[i].limb == BoundLimbs.Wrists) { WristsIndex = i; break; }
 		if (WristsIndex < 0)
@@ -531,6 +550,15 @@ public class BondStruggle : MonoBehaviour
 			FillKnot(b);
 		}
 		Selected = NextBound(-1);
+	}
+
+	void AddKneeRopes()
+	{
+		int ankles = System.Array.FindIndex(bonds, b => (b.limb & BoundLimbs.Ankles) != 0);
+		if (ankles < 0 || kneeRopes == null || System.Array.Exists(bonds, b => (b.limb & BoundLimbs.Knees) != 0)) return;
+		var all = new List<StruggleBond>(bonds);
+		all.InsertRange(ankles, kneeRopes);
+		bonds = all.ToArray();
 	}
 
 	// One frame late: PlayerController.Start resolves currentRestraint, and script order
@@ -1494,7 +1522,7 @@ public class BondStruggle : MonoBehaviour
 	/// The guard caught her. Called by GuardController under the fade, before the respawn.
 	/// Proto rules: every active bond loses `setback` and tightens; caught with free hands =
 	/// wrists from scratch and extra tight. Reserve bonds whose addedOnCatch is reached get
-	/// tied on (Day 202: elbows on the first catch). New knots. Returns taken = loss.
+	/// tied on (elbows and knees on the first catch, shins on the second). New knots. Returns taken = loss.
 	/// </summary>
 	public CatchResult RegisterCatch(bool seenFreeHands)
 	{
@@ -1528,7 +1556,8 @@ public class BondStruggle : MonoBehaviour
 			b.active = true;
 			b.progress = 0f;
 			b.tightness = 1f + tightenPerCatch;
-			r.addedBond = b.name;
+			r.addedBond = r.addedBond == null ? b.name : r.addedBond + ", " + b.name;
+			r.addedLimbs |= b.limb;
 		}
 
 		if (seenFreeHands && WristsIndex >= 0)
@@ -1661,7 +1690,7 @@ public class BondStruggle : MonoBehaviour
 	}
 
 	/// <summary>World position of bond i on her body: the midpoint of its anchor bones.
-	/// Day 208: also where CassieHandsDriver puts the knot.</summary>
+	/// Day 208: also CassieHandsDriver's knot, for a bond with no drawn one.</summary>
 	public bool TryAnchorWorld(int i, out Vector3 world)
 	{
 		world = Vector3.zero;

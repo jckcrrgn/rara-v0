@@ -17,11 +17,13 @@ using UnityEngine;
 ///                    plays the drop sound. A re-tie picks it up again.
 ///   tightness        each catch adds 0.3 (BondStruggle.tightenPerCatch); each tightnessPerTurn
 ///                    of it adds a turn on the wrists and ankles.
-///   catches          some ties only go on from a catch number (fromCatch): above her knees and
-///                    under her bust on the first, below her knees and over her bust on the second.
+///   catches          some ties only go on from a catch number (fromCatch): over her bust on the second.
+///
+/// Her leg ropes are three bonds (Day 267): Knees, above them, from the first catch; Shins, below them, from
+/// the second; Ankles. Each comes off on its own.
 ///
 /// Purely visual: it reads BondStruggle and her bones and writes to neither, so no gameplay value
-/// changes. Her hands still reach for CassieHandsDriver's knot point.
+/// changes. CassieHandsDriver asks where a knot is (TryKnot), so her hands work the one you see.
 ///
 /// Shapes:
 ///   Bundle   turns around both limbs together, cinched between them, the knot and its two tails
@@ -79,8 +81,8 @@ public class BondRopes : MonoBehaviour
 	[System.Serializable]
 	public class Tie
 	{
-		[Tooltip("The BondStruggle bond this rope belongs to, by name (Wrists, Ankles, Elbows). It loosens, " +
-			"drops and comes back with that bond.")]
+		[Tooltip("The BondStruggle bond this rope belongs to, by name (Wrists, Elbows, Knees, Shins, Ankles). It " +
+			"loosens, drops and comes back with that bond.")]
 		public string bond = "Wrists";
 		[Tooltip("Only on once he's caught her this many times (1 = from his first catch). 0 = whenever the bond is on.")]
 		public int fromCatch;
@@ -161,7 +163,7 @@ public class BondRopes : MonoBehaviour
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.04f, knotSide = Vector3.back },
 		// Jack, Dec 27: a couple of wraps under her bust with the elbows, a couple over it on the
 		// second catch (0.16 and 0.24 up her spine are his numbers); above her knees on the first
-		// catch, below them on the second.
+		// catch, below them on the second. Day 267: those two are bonds (BondStruggle.kneeRopes), which say when.
 		new Tie { bond = "Elbows", shape = TieShape.Band,
 			jointA = HumanBodyBones.LeftUpperArm, jointB = HumanBodyBones.RightUpperArm,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
@@ -180,13 +182,13 @@ public class BondRopes : MonoBehaviour
 			bandHeight = 0.24f, torsoGrow = new Vector3(0.5f, -0.8f, 0.14f),
 			torsoOutline = new[] { new Vector2(-0.14f, -0.076f), new Vector2(0.153f, -0.075f), new Vector2(0.148f, 0.084f),
 				new Vector2(0.019f, 0.108f), new Vector2(-0.019f, 0.108f), new Vector2(-0.136f, 0.084f) } },
-		new Tie { bond = "Ankles", fromCatch = 1, shape = TieShape.Bundle,
+		new Tie { bond = "Knees", shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftUpperLeg, aboveB = HumanBodyBones.RightUpperLeg,
 			upLimb = 0.085f, limbOutline = Eight(0.2f, new Vector2(-0.059f, 0.0685f), new Vector2(0.048f, 0.068f),
 					new Vector2(0.0355f, -0.0505f), new Vector2(-0.058f, -0.058f)),
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, tailsAlongLimb = true },
-		new Tie { bond = "Ankles", fromCatch = 2, shape = TieShape.Bundle,
+		new Tie { bond = "Shins", shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftFoot, aboveB = HumanBodyBones.RightFoot,
 			upLimb = 0.08f, limbOutline = Eight(0.255f, Box(0.0433f, 0.051f)),
@@ -331,7 +333,7 @@ public class BondRopes : MonoBehaviour
 
 	/// Bump this whenever the defaults above change, once Jack's own saved numbers are folded in. A
 	/// scene saved with an older set keeps its old numbers otherwise, and the new ones never show.
-	const int Tuning = 8;
+	const int Tuning = 9;
 	[SerializeField, HideInInspector] private int tuning;   // 0 in a scene saved before this existed
 
 	void OnValidate()
@@ -388,6 +390,7 @@ public class BondRopes : MonoBehaviour
 		public float loose, looseVel;
 		public bool shown, abreast;
 		public bool fresh;                   // Day 265: he's just added it
+		public Vector3 knot, knotOut;        // Day 267: a bundle's knot, and which way is off her there, in the rig's space
 		public float[] jitter, phase, amp;   // per turn, seeded: the same sloppiness every frame
 	}
 
@@ -728,6 +731,22 @@ public class BondRopes : MonoBehaviour
 			BuildDrop(d);
 			Hide(L);
 		}
+	}
+
+	/// <summary>Day 267: where the knot on that bond's rope is, and which way is straight off her there. From the last
+	/// frame drawn, on her as she is now. Only a cinched bundle has one her hands can work.</summary>
+	public bool TryKnot(int bond, out Vector3 at, out Vector3 off)
+	{
+		at = off = Vector3.zero;
+		if (live == null || rig == null) return false;
+		foreach (Live L in live)
+		{
+			if (L == null || L.bond != bond || !L.shown || L.knotOut == Vector3.zero) continue;
+			at = rig.transform.TransformPoint(L.knot);
+			off = rig.transform.TransformDirection(L.knotOut);
+			return true;
+		}
+		return false;
 	}
 
 	/// <summary>How high the floor is under a point (her own height there if nothing's below it).</summary>
@@ -1238,6 +1257,8 @@ public class BondRopes : MonoBehaviour
 		}
 
 		// 3. The knot and its two tails: hanging from it, or lying along her thighs either side of it.
+		L.knot = rig.transform.InverseTransformPoint(knot);
+		L.knotOut = rig.transform.InverseTransformDirection(out3);
 		KnotLump(L.buf, knot, axis, tangent, out3, rho, rho * 1.7f);
 		float tail = t.tail + looseTail * loose;
 		if (t.tailsAlongLimb)

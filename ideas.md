@@ -112,6 +112,8 @@ Next steps for mutter:
   gates a stand-and-waddle chair mode (no clear puzzle that needs it).
   If no time-cost mechanic ships by end of Act 2 design pass, cut
   Knees from the enum — vestigial flags are debt.
+  **→ Built Day 267**, as ropes of their own and not as extra time on her
+  ankles. GDD: Every rope costs her.
 - Hands-behind as pickup range modifier (Day 13, future iteration):
   For v0, hands-behind is narrative only (mutter + anim). Post-v0, explore
   hands-behind as a real mechanical variant where pickup range is limited
