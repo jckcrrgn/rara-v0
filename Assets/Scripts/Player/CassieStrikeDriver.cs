@@ -73,6 +73,26 @@ using UnityEngine;
 /// ---------
 /// On Cassie_Blockout alongside CassieRig, CassieSitDriver, CassieStruggleDriver.
 /// Order = 2 (above Sit's 0 and Struggle's 1) so the swing composes last.
+///
+/// DAY 267: MAKING SURE
+/// --------------------
+/// Her hands used to come to rest in front of her, holding nothing. Jack: "after the strike, she wants to
+/// make sure he's down and she wants to be ready in case he's not. I'm picturing the hand not holding the
+/// bottle (her left) gripping the chair seat on her left side to give her leverage. Her body is tensed and
+/// ready to act further if needs be. But once he's down, she relaxes a bit and delivers her line with poise
+/// and confidence and a touch of sass."
+///
+/// So from the end of the swing (nothing up to there has changed, except that her eyes go to him when it lands):
+///   brace   her left hand comes round and grips the edge of the seat, and she leans off it towards him, her right
+///           back up as a fist and her shoulders up
+///   watch   she keeps her eyes on him, all the way down, and a moment longer in case he moves
+///   ease    she turns away from him and sits up, her shoulders drop, her left hand loosens on the seat and her right
+///           comes down to rest on her leg
+/// Then CassieGagDriver takes over. Her left hand leaves the seat for the gag and goes back to it.
+///
+/// Her hands are put in place in PostApply (CassieArm), after the rest of her is posed, so the one on the seat stays
+/// there whatever her back does. It needs BondRopes, which knows which way each part of her faces. Scenes without one
+/// (VS_Turnaround, VS_ShaderCheck, the cover art) keep the post-strike pose below.
 /// </summary>
 public class CassieStrikeDriver : CassieRigLayer
 {
@@ -234,6 +254,44 @@ public class CassieStrikeDriver : CassieRigLayer
 		"the rest. Author after the upper arm, same order as the strike pose.")]
 	[SerializeField] private Vector3 postStrikeForearmEuler = new Vector3(0f, 30f, 0f);
 
+	[Header("Making sure he's down (Day 267)")]
+	[Tooltip("She grips the seat and watches him down, ready to go again, then eases off. Off = she settles into the two " +
+		"poses above, her hands in front of her.")]
+	[SerializeField] private bool makesSure = true;
+	[Tooltip("From the end of the swing to braced (s).")]
+	[SerializeField] private float braceTime = 0.3f;
+	[Tooltip("She keeps her eyes on him this long after he's down, in case he moves (s).")]
+	[SerializeField] private float watchTime = 0.55f;
+	[Tooltip("Then she eases off over this long (s). With watchTime, keep it under SliceCoordinator's Beat Pause: the gag comes after that.")]
+	[SerializeField] private float easeTime = 0.75f;
+	[Tooltip("How she sits, braced (deg: leaning in, turned to him at most this far, over towards the hand on the seat; under 0 is " +
+		"away from it, towards him).")]
+	[SerializeField] private Vector3 bracedLean = new Vector3(12f, 24f, -4f);
+	[Tooltip("The same, once he's down and she's eased off.")]
+	[SerializeField] private Vector3 easyLean = new Vector3(-3f, 4f, 2f);
+	[Tooltip("How far up her shoulders come while she's braced (deg).")]
+	[Range(0f, 30f)] [SerializeField] private float shouldersUp = 12f;
+	[Tooltip("How far past her chest her head turns to keep her eyes on him (deg). More, and from the front you see only hair.")]
+	[Range(0f, 90f)] [SerializeField] private float turnHead = 45f;
+	[Tooltip("How far she tucks her chin while she watches him (deg). Under 0 lifts it.")]
+	[Range(-20f, 20f)] [SerializeField] private float chinDown = -4f;
+	[Tooltip("Where the wrist of the hand on the seat is while she grips it, from between her hip joints (m: to her right, up, in " +
+		"front of her). This and the next three are for a right-handed swing, and the other way round for a left-handed one.")]
+	[SerializeField] private Vector3 seatGrip = new Vector3(-0.293f, -0.05f, 0.105f);
+	[Tooltip("And once she's loosened it: lying on the edge of the seat.")]
+	[SerializeField] private Vector3 seatLoose = new Vector3(-0.262f, -0.032f, 0.03f);
+	[Tooltip("The wrist of her raised fist, from the middle of her chest.")]
+	[SerializeField] private Vector3 readyFist = new Vector3(0.27f, 0.36f, 0.06f);
+	[Tooltip("Where that hand comes down to rest, on her leg, from between her hip joints.")]
+	[SerializeField] private Vector3 handAtRest = new Vector3(0.03f, 0.105f, 0.195f);
+
+	// Which way her fingers, her palm and her elbow point, written like the places above.
+	private static readonly Vector3
+		GripFingers = new Vector3(0.05f, -1f, 0f), GripPalm = new Vector3(1f, 0.05f, 0f),
+		LooseFingers = new Vector3(-0.3f, -0.12f, 0.95f), LoosePalm = new Vector3(0.1f, -1f, -0.1f), SeatElbow = new Vector3(-0.5f, 0.1f, -1f),
+		FistFingers = new Vector3(0.05f, 0.97f, -0.25f), FistPalm = new Vector3(-0.5f, 0.2f, 0.85f), FistElbow = new Vector3(1f, -0.1f, 0.1f),
+		RestFingers = new Vector3(-0.35f, -0.1f, 0.93f), RestPalm = new Vector3(0.1f, -1f, 0f), RestElbow = new Vector3(1f, -0.2f, -0.5f);
+
 	[Header("Debug")]
 	[Tooltip("Overrides the timeline with the scrub slider below so you can tune " +
 		"poses live in Play Mode. The strike will NOT fire while this is on. " +
@@ -260,6 +318,17 @@ public class CassieStrikeDriver : CassieRigLayer
 
 	private System.Action _onContact;
 	private System.Action _onComplete;
+
+	// Day 267: making sure.
+	private BondRopes _ropes;
+	private CassieStruggleDriver _torso;
+	private Animator _animator;
+	private Transform _chest, _neck, _head, _hipL, _hipR, _shoulderL, _shoulderR;
+	private CassieArm _seatArm, _fistArm;     // the hand that goes to the seat, and the one that swung
+	private bool _sure;                       // this strike ends that way
+	private float _hitAt, _downAt;            // on _t. Under 0 = not yet
+	private float _braced, _easy;             // 0 to 1 each
+	private float _round;                     // how far round from her front he is (deg, + = to her right). Can pass 180
 
 	/// <summary>
 	/// Multicast contact-frame event for PRESENTATION consumers (bottle smash, SFX,
@@ -294,6 +363,20 @@ public class CassieStrikeDriver : CassieRigLayer
 		Declare(HumanBodyBones.LeftLowerArm);
 		Declare(HumanBodyBones.RightUpperArm);
 		Declare(HumanBodyBones.RightLowerArm);
+		if (_ropes == null) return;
+		Declare(HumanBodyBones.Neck);
+		Declare(HumanBodyBones.LeftShoulder);
+		Declare(HumanBodyBones.LeftHand);
+		Declare(HumanBodyBones.RightShoulder);
+		Declare(HumanBodyBones.RightHand);
+	}
+
+	protected override void Awake()
+	{
+		_ropes = FindFirstObjectByType<BondRopes>();
+		base.Awake();
+		_torso = GetComponent<CassieStruggleDriver>();
+		_animator = GetComponent<Animator>();
 	}
 
 	/// <summary>
@@ -327,6 +410,9 @@ public class CassieStrikeDriver : CassieRigLayer
 		_contactFired = false;
 		_onContact = onContact;
 		_onComplete = onComplete;
+		_hitAt = _downAt = -1f;
+		_braced = _easy = 0f;
+		_sure = makesSure && FindHer();
 
 		Log($"Swing started. Contact at s={contactAt:F2}, total {TotalDuration:F2}s.");
 	}
@@ -367,7 +453,10 @@ public class CassieStrikeDriver : CassieRigLayer
 			// Post-strike residual: torso is home, arms hold the authored post-strike
 			// pose. settleP = 1 makes this bit-identical to the last settle frame,
 			// which is what removes the pop. s is ignored in the settle branch.
-			if (_holdingArms) ApplyArms(0f, 0f, 1f, 1f);
+			if (!_holdingArms) return;
+			if (!_sure) { ApplyArms(0f, 0f, 1f, 1f); return; }
+			_t += dt;
+			MakeSure();
 			return;
 		}
 
@@ -410,7 +499,9 @@ public class CassieStrikeDriver : CassieRigLayer
 		// that never connects should return her fully to the bound pose.
 		float settleP = _contactFired ? EvaluateSettle(_t) : 0f;
 		float settlePLag = _contactFired ? EvaluateSettle(tLag) : 0f;
-		ApplyArms(_s, sLag, settleP, settlePLag);
+		if (!_sure) ApplyArms(_s, sLag, settleP, settlePLag);
+		else if (_t < SwingEnd) ApplyArms(_s, sLag, 0f, 0f);
+		else MakeSure();
 
 		if (_t >= TotalDuration)
 		{
@@ -419,6 +510,113 @@ public class CassieStrikeDriver : CassieRigLayer
 			FireContactOnce();
 			Complete();
 		}
+	}
+
+	// ---- Making sure he's down (Day 267) -----------------------------------------------------
+
+	/// <summary>When the swing is over: the end of the held follow-through.</summary>
+	private float SwingEnd =>
+		Mathf.Max(0.01f, windupDuration) + Mathf.Max(0.01f, swingDuration) + Mathf.Max(0f, followThroughHold);
+
+	/// <summary>False if there's a part of her missing, or her chair's on the floor: then she settles as she used to.</summary>
+	private bool FindHer()
+	{
+		if (_ropes == null || _animator == null || _animator.transform.up.y < 0.7f) return false;
+		if (_seatArm != null) return true;
+		_neck = _animator.GetBoneTransform(HumanBodyBones.Neck);
+		_head = _animator.GetBoneTransform(HumanBodyBones.Head);
+		_hipL = _animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+		_hipR = _animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+		_shoulderL = _animator.GetBoneTransform(HumanBodyBones.LeftShoulder);
+		_shoulderR = _animator.GetBoneTransform(HumanBodyBones.RightShoulder);
+		_chest = _neck != null ? _neck.parent : null;
+		if (_chest == null || _head == null || _hipL == null || _hipR == null) return false;
+		_fistArm = CassieArm.Find(_animator, _ropes, !swingWithRightHand);
+		_seatArm = _fistArm != null ? CassieArm.Find(_animator, _ropes, swingWithRightHand) : null;
+		return _seatArm != null;
+	}
+
+	/// <summary>A place or direction written for a right-handed swing.</summary>
+	private Vector3 Mine(Vector3 v) => swingWithRightHand ? v : new Vector3(-v.x, v.y, v.z);
+
+	/// <summary>Her back: braced until he's down and has stayed down a moment, then easy.</summary>
+	private void MakeSure()
+	{
+		GuardController him = GuardController.Instance;
+		if (_downAt < 0f && (him != null ? him.CurrentState == GuardController.GuardState.Downed : _t > _hitAt + 1f)) _downAt = _t;
+		_braced = Ease((_t - SwingEnd) / braceTime);
+		_easy = _downAt < 0f ? 0f : Ease((_t - _downAt - watchTime) / easeTime);
+
+		ApplyArms(1f, 1f, 0f, 0f);   // the end of the swing, which PostApply takes her hands on from
+		Vector3 lean = Vector3.Lerp(bracedLean, easyLean, _easy) * _braced;
+		AddLocalEuler(HumanBodyBones.Spine, lean.x, Mathf.Clamp(_round * 0.4f, -lean.y, lean.y), swingWithRightHand ? lean.z : -lean.z);
+	}
+
+	public override void PostApply(float dt)
+	{
+		if (!_sure || _hitAt < 0f || debugScrubEnabled || !OwnsArms || !_ropes.PartFrame(_chest, out Quaternion chest)) return;
+		// Her shoulders come up, the one she's leaning on hardly at all: that arm is straight.
+		float up = shouldersUp * _braced * (1f - _easy);
+		Vector3 ahead = chest * Vector3.forward;
+		if (_shoulderL != null) _shoulderL.rotation = Quaternion.AngleAxis(-up * (swingWithRightHand ? 0.3f : 1f), ahead) * _shoulderL.rotation;
+		if (_shoulderR != null) _shoulderR.rotation = Quaternion.AngleAxis(up * (swingWithRightHand ? 1f : 0.3f), ahead) * _shoulderR.rotation;
+		Watch(chest);
+		if (_braced <= 0f) return;
+
+		Quaternion facing = _animator.transform.rotation;
+		Vector3 hips = (_hipL.position + _hipR.position) * 0.5f;
+		float midway = Mathf.Sin(Mathf.PI * _easy);
+
+		// The one on the seat: palm against the edge, fingers hooked under it. Then it lies on top, and lifts to get there.
+		Hand(_seatArm, hips + facing * (Mine(Vector3.Lerp(seatGrip, seatLoose, _easy)) + Vector3.up * 0.04f * midway),
+			facing * Quaternion.Slerp(Turned(_seatArm, GripFingers, GripPalm), Turned(_seatArm, LooseFingers, LoosePalm), _easy),
+			facing * Mine(SeatElbow), chest, facing * Mine(new Vector3(-0.1f, 0f, 0f)));
+
+		// The one that swung: a fist, up by her head. Then her elbow drops to her side, and her hand comes down in front of her.
+		Hand(_fistArm, Vector3.Lerp(_chest.position + chest * Mine(readyFist), hips + facing * Mine(handAtRest), _easy)
+				+ facing * Mine(new Vector3(0.05f, 0f, 0.08f)) * midway,
+			Quaternion.Slerp(chest * Turned(_fistArm, FistFingers, FistPalm), facing * Turned(_fistArm, RestFingers, RestPalm), _easy),
+			Vector3.Lerp(chest * Mine(FistElbow), facing * Mine(RestElbow), _easy) + Vector3.down * 3f * midway, chest, Vector3.zero);
+	}
+
+	private Quaternion Turned(CassieArm arm, Vector3 fingers, Vector3 palm) => arm.Turned(Mine(fingers), Mine(palm));
+
+	/// <summary>Takes one of her hands from the end of the swing to there, by way of `round`.</summary>
+	private void Hand(CassieArm arm, Vector3 wrist, Quaternion turned, Vector3 elbow, Quaternion chest, Vector3 round)
+	{
+		const float noFloor = -1000f;
+		if (_braced >= 1f) { arm.Put(wrist, turned, elbow, chest, noFloor); return; }
+		float under = 1f - _braced;
+		arm.Between(Vector3.Lerp(wrist, arm.hand.position, under) + round * Mathf.Sin(Mathf.PI * under),
+			Quaternion.Slerp(turned, arm.hand.rotation, under), wrist, turned, elbow, chest, noFloor, under);
+	}
+
+	/// <summary>Her eyes are on him from the moment it lands until she's satisfied.</summary>
+	private void Watch(Quaternion chest)
+	{
+		float since = Ease((_t - _hitAt) / 0.2f);
+		if (_torso != null) _torso.Composed = Mathf.Max(_torso.Composed, since);   // she's done with her ropes for now
+		if (GuardController.Instance == null || !_ropes.PartFrame(_head, out Quaternion face)) return;
+
+		// Level, whichever way she's leaning: turned from the chair's front, and as far past her chest as her neck goes.
+		Quaternion facing = _animator.transform.rotation, back = Quaternion.Inverse(facing);
+		Vector3 to = back * (GuardController.Instance.Middle - _head.position), front = back * (chest * Vector3.forward);
+		float round = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+		_round = since > 0f ? _round + Mathf.DeltaAngle(_round, round) : round;   // right behind her, she keeps to the side she started on
+		float body = Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg;
+		float down = Mathf.Atan2(-to.y, Mathf.Sqrt(to.x * to.x + to.z * to.z)) * Mathf.Rad2Deg;
+		Quaternion look = facing * Quaternion.Euler(Mathf.Clamp(down * 0.5f, -20f, 30f) + chinDown, Mathf.Clamp(_round, body - turnHead, body + turnHead), 0f);
+
+		Quaternion goal = Quaternion.Slerp(face, look, since * (1f - _easy));
+		_neck.rotation = Quaternion.Slerp(Quaternion.identity, goal * Quaternion.Inverse(face), 0.4f) * _neck.rotation;
+		_ropes.PartFrame(_head, out face);
+		_head.rotation = goal * Quaternion.Inverse(face) * _head.rotation;
+	}
+
+	private static float Ease(float x)
+	{
+		x = Mathf.Clamp01(x);
+		return x * x * (3f - 2f * x);
 	}
 
 	/// <summary>
@@ -566,6 +764,7 @@ public class CassieStrikeDriver : CassieRigLayer
 	{
 		if (_contactFired) return;
 		_contactFired = true;
+		_hitAt = _t;
 
 		System.Action cb = _onContact;
 		_onContact = null;

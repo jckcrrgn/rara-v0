@@ -624,6 +624,33 @@ material's Base Color still tints everything on her, so that flat is painted lig
 **What he's added shines.** After a catch, the rope she didn't have on before is twice as bright when the lights come
 back, and settles over two and a half seconds. Everything is under Colour on `BondRopes`, and moves while you play.
 
+### Making sure he's down (Rara Day 267)
+
+**Jack:** "After the strike, she wants to make sure he's down and she wants to be ready in case he's not. I'm
+picturing the hand not holding the bottle (her left) gripping the chair seat on her left side to give her leverage.
+Her body is tensed and ready to act further if needs be. But once he's down, she relaxes a bit and delivers her line
+with poise and confidence and a touch of sass."
+
+Before this her hands ended up hanging between her knees while she looked at her own lap.
+
+- **It lands.** Her eyes go to him. The swing itself hasn't changed.
+- **Braced,** a third of a second after the swing. Her left hand grips the edge of the seat and she leans off it
+  towards him, her shoulders up and her right hand back up as a fist.
+- **Watching.** She stays like that while he goes down, and half a second longer in case he moves.
+- **Eased,** over three quarters of a second. She turns back and sits up, and her shoulders drop. Her right hand
+  comes down on her thigh, and her left lies on the edge of the seat.
+- **Her gag and her line,** as they were. Her left hand leaves the seat for the gag and goes back to it.
+
+It all fits in the pause that was already there (`SliceCoordinator.beatPause`, 1.5 s), so the ending is no longer.
+It works wherever he's standing. With her chair on the floor she settles the way she used to.
+
+**Code:** `CassieStrikeDriver`, under "Making sure he's down" in the Inspector, with a tick box to turn it off.
+`CassieArm` puts her hand where it's told; her gag uses it too.
+
+**Open:**
+- [ ] Jack's eye on the pose and the timing.
+- [ ] The bottle breaks when it lands, so what she raises is a bare fist. Leave the broken neck in her hand?
+
 ### Her gag comes down (Rara Day 263)
 
 **Jack:** "She wants to deliver her line and show she's unbothered by her ordeal, so she hooks the gag

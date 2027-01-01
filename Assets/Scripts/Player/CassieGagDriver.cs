@@ -104,22 +104,11 @@ public class CassieGagDriver : CassieRigLayer
 	private float _jaw;                        // how open her mouth would be, 0 to 1
 	private bool _ending;                      // she's got to her last sentence
 
-	/// <summary>One of her arms, as the avatar has it standing with her arms out. Turned from there, it never
-	/// twists oddly.</summary>
-	private class Arm
-	{
-		public Transform up, lo, hand;
-		public Quaternion upOut, loOut, handOut;
-		public Vector3 upAlong, loAlong;
-		public float a, b;
-	}
 	private Transform _chest;
-	private Arm _left, _right, _arm;   // the one she's using
+	private CassieArm _left, _right, _arm;   // the one she's using
 	private float _side = 1f;          // 1 = her left, -1 = her right
 	private bool _looked;
 	private float _floor;
-	private float _twist, _roll, _swing;   // how the pose underneath has her upper arm and forearm turned, and her elbow swung (deg)
-	private bool _pick = true;             // choose which way round those three go
 
 	// When she lets go of the cloth, from her chest: her hand carries on from there.
 	private Vector3 _letGo, _letGoSpeed;
@@ -156,7 +145,6 @@ public class CassieGagDriver : CassieRigLayer
 		_look = _lookVel = Vector3.zero;
 		_turn = _turnVel = _jaw = 0f;
 		_ending = false;
-		_pick = true;
 		_letGoSpeed = Vector3.zero;
 		ropes.GagDown = Down;
 		return true;
@@ -215,30 +203,9 @@ public class CassieGagDriver : CassieRigLayer
 		Transform neck = animator.GetBoneTransform(HumanBodyBones.Neck);
 		_chest = neck != null ? neck.parent : null;
 		if (_chest == null) return false;
-		_right = FindArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
-		_left = FindArm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+		_right = CassieArm.Find(animator, ropes, false);
+		_left = CassieArm.Find(animator, ropes, true);
 		return _left != null;
-	}
-
-	private Arm FindArm(HumanBodyBones upper, HumanBodyBones lower, HumanBodyBones hand)
-	{
-		var arm = new Arm
-		{
-			up = animator.GetBoneTransform(upper), lo = animator.GetBoneTransform(lower), hand = animator.GetBoneTransform(hand),
-		};
-		if (arm.up == null || arm.lo == null || arm.hand == null) return null;
-		if (!ropes.PartFrame(arm.up, out Quaternion u) || !ropes.PartFrame(arm.lo, out Quaternion l)
-			|| !ropes.PartFrame(arm.hand, out Quaternion h)) return null;
-		arm.upOut = Quaternion.Inverse(u) * arm.up.rotation;
-		arm.loOut = Quaternion.Inverse(l) * arm.lo.rotation;
-		arm.handOut = Quaternion.Inverse(h) * arm.hand.rotation;
-		Vector3 e = arm.lo.position - arm.up.position, w = arm.hand.position - arm.lo.position;
-		arm.a = e.magnitude;
-		arm.b = w.magnitude;
-		if (arm.a < 1e-4f || arm.b < 1e-4f) return null;
-		arm.upAlong = Quaternion.Inverse(arm.up.rotation) * (e / arm.a);
-		arm.loAlong = Quaternion.Inverse(arm.lo.rotation) * (w / arm.b);
-		return arm;
 	}
 
 	/// <summary>A place or direction written for her left, on the side she's using.</summary>
@@ -273,7 +240,7 @@ public class CassieGagDriver : CassieRigLayer
 		if (_t < 0f) return;
 		_t += dt;
 		float t = _t, up = Ease(t / reach), tossed = LetGo + 0.17f, settled = tossed + 0.42f;
-		if (torso != null) torso.Composed = up;
+		if (torso != null) torso.Composed = Mathf.Max(torso.Composed, up);   // after the strike she already is
 
 		Vector3 head = Track(t, 0f, Vector3.zero, reach, meet, LetGo - 0.06f, over, tossed, toss, settled, talk);
 		head.y *= _side;
@@ -407,107 +374,26 @@ public class CassieGagDriver : CassieRigLayer
 			under = Ease((t - flick - hold) / lower);
 		}
 
+		turned = chest * turned;
 		if (under <= 0f)
 		{
-			_pick = true;
-			Solve(_chest.position + chest * at, chest * turned, chest * pole, chest, _floor + OffFloor, out Quaternion u, out Quaternion l, out float palm);
-			Bend(u, 0f, l, palm * 0.5f, chest * turned);
+			_arm.Put(_chest.position + chest * at - turned * Side(Crook), turned, chest * pole, chest, _floor + OffFloor);
 			return;
 		}
 
-		// Up from the pose underneath, or back to it. Her hand goes in an arc in front of her. Her elbow, and the
-		// twist of her arm, go over with it, so where it's all the pose underneath it is that pose, to the degree.
-		Quaternion wasTurned = _arm.hand.rotation, wasUp = _arm.up.rotation, wasLo = _arm.lo.rotation;
-		Vector3 s = _arm.up.position, was = _arm.hand.position + wasTurned * Side(Crook), wasElbow = _arm.lo.position;
-		Solve(was, wasTurned, wasElbow - (s + _arm.hand.position) * 0.5f, chest, float.NegativeInfinity,
-			out Quaternion up0, out Quaternion lo0, out _);
-		Vector3 end = _chest.position + chest * endAt;
-		Solve(end, chest * endTurned, chest * endPole, chest, _floor + OffFloor, out Quaternion up1, out _, out float endPalm);
-		float twist = TurnAbout(up0, wasUp, wasUp * _arm.upAlong), roll = TurnAbout(lo0, wasLo, wasLo * _arm.loAlong);
-		_twist = Along(_pick ? 0f : _twist, twist);
-		_roll = Along(_pick ? endPalm * 0.5f : _roll, roll);
-
+		// Up from the pose underneath, or back to it. Her hand goes in an arc in front of her, and the rest of her arm goes
+		// over with it, so where it's all the pose underneath it is that pose, to the degree.
+		endTurned = chest * endTurned;
+		Quaternion wasTurned = _arm.hand.rotation, turn = Quaternion.Slerp(turned, wasTurned, under);
+		Vector3 was = _arm.hand.position + wasTurned * Side(Crook), end = _chest.position + chest * endAt;
 		Vector3 hand = Vector3.Lerp(_chest.position + chest * at, was, under)
 			+ chest * Side(-0.035f, 0f, 0.07f) * Mathf.Sin(Mathf.PI * under);
 		hand.y = Mathf.Max(hand.y, Mathf.Min(_floor + OffFloor, Mathf.Min(end.y, was.y)));
-		Quaternion turn = Quaternion.Slerp(chest * turned, wasTurned, under);
-
-		// Both elbows brought round to where her hand is now, then from the one to the other.
-		Vector3 n = (hand - turn * Side(Crook) - s).normalized;
-		Vector3 from = Elbow(s, end - chest * endTurned * Side(Crook), s + up1 * _arm.upAlong * _arm.a, n);
-		_swing = Along(_pick ? 0f : _swing, Vector3.SignedAngle(from, Elbow(s, _arm.hand.position, wasElbow, n), n));
-		_pick = false;
-		Solve(hand, turn, Quaternion.AngleAxis(_swing * under, n) * from, chest,
-			Mathf.Lerp(_floor + OffFloor, Mathf.Min(_floor + OffFloor, wasElbow.y), under), out Quaternion up, out Quaternion lo, out _);
-		Bend(up, _twist * under, lo, Mathf.Lerp(endPalm * 0.5f, _roll, under), turn);
+		_arm.Between(hand - turn * Side(Crook), turn, end - endTurned * Side(Crook), endTurned, chest * endPole, chest, _floor + OffFloor, under);
 	}
-
-	/// <summary>Which way her elbow goes from the line shoulder to wrist, brought round with her arm to where her
-	/// hand is that way (`n`) instead.</summary>
-	private static Vector3 Elbow(Vector3 shoulder, Vector3 wrist, Vector3 elbow, Vector3 n)
-	{
-		Vector3 was = (wrist - shoulder).normalized;
-		return Quaternion.FromToRotation(was, n) * Vector3.ProjectOnPlane(elbow - shoulder, was);
-	}
-
-	/// <summary>How she'd bend her arm to bring the crook of her fingers to `at`, with her hand turned like that,
-	/// her elbow towards `pole` and no lower than `low`. `palm` is how far her hand is turned about her forearm
-	/// (deg): turning her palm is her forearm's work, so half of it shows at her wrist and half at her elbow.</summary>
-	private void Solve(Vector3 at, Quaternion turned, Vector3 pole, Quaternion chest, float low, out Quaternion up, out Quaternion lo, out float palm)
-	{
-		Arm arm = _arm;
-		Vector3 s = arm.up.position, to = at - turned * Side(Crook) - s;
-		float d = Mathf.Clamp(to.magnitude, Mathf.Abs(arm.a - arm.b) + 1e-3f, (arm.a + arm.b) * 0.9995f);
-		Vector3 n = to.normalized, side = Vector3.ProjectOnPlane(pole, n);
-		if (side.sqrMagnitude < 1e-8f) side = Vector3.ProjectOnPlane(chest * Vector3.down, n);
-		side = side.normalized;
-		float along = (arm.a * arm.a - arm.b * arm.b + d * d) / (2f * d), off = Mathf.Sqrt(Mathf.Max(0f, arm.a * arm.a - along * along));
-
-		// Lying on the floor: her elbow rests on it, not in it.
-		Vector3 above = Vector3.ProjectOnPlane(Vector3.up, n);
-		float steep = above.magnitude, need = (low - s.y - n.y * along) / Mathf.Max(1e-4f, off * steep);
-		if (steep > 1e-3f && Vector3.Dot(side, above) < need * steep)
-		{
-			above /= steep;
-			need = Mathf.Min(1f, need);
-			Vector3 across = Vector3.ProjectOnPlane(side, above);
-			if (across.sqrMagnitude < 1e-8f) across = Vector3.Cross(n, above);
-			side = above * need + across.normalized * Mathf.Sqrt(1f - need * need);
-		}
-		Vector3 elbow = s + n * along + side * off, wrist = s + n * d;
-
-		// Her elbow is a hinge: with her arm straight out it bends forward. So her upper arm turns to put that
-		// bend where the elbow has to go, and nothing twists there.
-		Vector3 bend = Vector3.ProjectOnPlane(wrist - elbow, elbow - s);
-		Quaternion straight = Quaternion.LookRotation(arm.upOut * arm.upAlong, Vector3.forward);
-		up = (bend.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(elbow - s, bend) : chest * straight)
-			* Quaternion.Inverse(straight) * arm.upOut;
-		lo = up * Quaternion.Inverse(arm.upOut) * arm.loOut;
-		lo = Quaternion.FromToRotation(lo * arm.loAlong, wrist - elbow) * lo;
-		Quaternion hand = lo * Quaternion.Inverse(arm.loOut) * arm.handOut;
-		palm = TurnAbout(hand, turned, (wrist - elbow).normalized);
-	}
-
-	private void Bend(Quaternion up, float twist, Quaternion lo, float roll, Quaternion hand)
-	{
-		_arm.up.rotation = Quaternion.AngleAxis(twist, up * _arm.upAlong) * up;
-		_arm.lo.rotation = Quaternion.AngleAxis(roll, lo * _arm.loAlong) * lo;
-		_arm.hand.rotation = hand;
-	}
-
-	/// <summary>How far `b` is turned from `a` about `axis` (deg, the short way).</summary>
-	private static float TurnAbout(Quaternion a, Quaternion b, Vector3 axis)
-	{
-		Quaternion q = b * Quaternion.Inverse(a);
-		return Mathf.DeltaAngle(0f, 2f * Mathf.Atan2(q.x * axis.x + q.y * axis.y + q.z * axis.z, q.w) * Mathf.Rad2Deg);
-	}
-
-	/// <summary>The angle `now`, counted the way round that's nearest to `last`, so it never jumps a whole turn.</summary>
-	private static float Along(float last, float now) => last + Mathf.DeltaAngle(last, now);
 
 	/// <summary>The hand she's using with its fingers this way and its palm that way.</summary>
-	private Quaternion Turned(Vector3 fingers, Vector3 palm) =>
-		Quaternion.LookRotation(Vector3.Cross(fingers, palm) * _side, fingers);
+	private Quaternion Turned(Vector3 fingers, Vector3 palm) => _arm.Turned(fingers, palm);
 
 	// ---- Shapes -------------------------------------------------------------------------
 

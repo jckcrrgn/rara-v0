@@ -87,8 +87,10 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   - [x] **Animate her hiding her hands** (Day 266). "Right now they just snap back there." They go round
     her sides and in behind her, the right one first, in the same 0.4 s (`handsBackTime`), because that's
     also how long she needs before he sees them.
-  - [ ] **What her hands do after the strike.** "Right now her hands just kinda float in front of her. It
-    looks like she doesn't know what to do with her hands."
+  - [x] **What her hands do after the strike** (Day 267). "Right now her hands just kinda float in front of
+    her. It looks like she doesn't know what to do with her hands." She grips the seat with her left and
+    raises her right fist, watches him go down, then eases off and says her line. In the GDD: **Making sure
+    he's down**.
 - **From Jack's Dec 31 play (Day 266):**
   - [x] **Make the lamp's glass usable.** "It feels like the lamp shards are almost impossible to make use
     of." He's off looking for the broom for longer and can't hear her from there (Jack's pick), so she has
