@@ -436,6 +436,7 @@ public class BondRopes : MonoBehaviour
 	Vector2[] gagScaled, gagInset;
 	readonly Dictionary<Transform, Quaternion> fromRest = new Dictionary<Transform, Quaternion>();
 	bool warnedFrame;
+	CassieHandsDriver hands;   // Day 267: which end of a knot she has hold of
 	bool[] wasBound;
 	float[] neatAt;   // per bond: her progress when he last tied it
 	int lastCatches;
@@ -458,6 +459,7 @@ public class BondRopes : MonoBehaviour
 		if (struggle == null) struggle = GetComponent<BondStruggle>();
 		if (struggle == null) struggle = FindFirstObjectByType<BondStruggle>();
 		ResolveRig();
+		hands = FindFirstObjectByType<CassieHandsDriver>();
 		if (floorMask.value == 0) floorMask = LayerMask.GetMask("Ground");
 		if (dropClip == null) dropClip = Resources.Load<AudioClip>("BondRopes/ropeDrop");
 
@@ -1264,13 +1266,13 @@ public class BondRopes : MonoBehaviour
 		if (t.tailsAlongLimb)
 		{
 			float drop = rho * (t.cinches > 0 ? 1.6f : 0.4f);
-			TailAlong(L.buf, knot, Unit(axis + tangent * 0.6f), out3, tail, drop, rho);
-			TailAlong(L.buf, knot, Unit(-axis - tangent * 0.6f), out3, tail * 0.8f, drop, rho);
+			TailAlong(L.buf, knot, Unit(axis + tangent * 0.6f), out3, tail, drop, rho, L.bond, true);
+			TailAlong(L.buf, knot, Unit(-axis - tangent * 0.6f), out3, tail * 0.8f, drop, rho, L.bond, false);
 		}
 		else
 		{
-			Tail(L.buf, knot, tangent, tail, 0.35f, rho);
-			Tail(L.buf, knot, -tangent, tail * 0.8f, 0.25f, rho);
+			Tail(L.buf, knot, tangent, tail, 0.35f, rho, L.bond, true);
+			Tail(L.buf, knot, -tangent, tail * 0.8f, 0.25f, rho, L.bond, false);
 		}
 	}
 
@@ -2024,7 +2026,7 @@ public class BondRopes : MonoBehaviour
 	}
 
 	/// <summary>An end leaving a knot along the limb and settling onto the turns' outside.</summary>
-	void TailAlong(Buf B, Vector3 from, Vector3 dir, Vector3 outward, float len, float drop, float rho)
+	void TailAlong(Buf B, Vector3 from, Vector3 dir, Vector3 outward, float len, float drop, float rho, int bond = -1, bool left = false)
 	{
 		pts2.Clear();
 		int n = 8;
@@ -2033,6 +2035,7 @@ public class BondRopes : MonoBehaviour
 			float f = (float)i / n;
 			pts2.Add(from + dir * (len * f) - outward * (drop * Smooth(Mathf.Min(1f, f * 2.5f))));
 		}
+		ToHerHand(bond, left);
 		Tube(B, pts2, rho, true, TailKind);
 	}
 
@@ -2054,7 +2057,7 @@ public class BondRopes : MonoBehaviour
 	}
 
 	/// <summary>An end hanging from a knot: leaves along `side`, then falls.</summary>
-	void Tail(Buf B, Vector3 from, Vector3 side, float len, float spread, float rho)
+	void Tail(Buf B, Vector3 from, Vector3 side, float len, float spread, float rho, int bond = -1, bool left = false)
 	{
 		pts2.Clear();
 		int n = 8;
@@ -2068,7 +2071,18 @@ public class BondRopes : MonoBehaviour
 			p += d * (len / n);
 			pts2.Add(p);
 		}
+		ToHerHand(bond, left);
 		Tube(B, pts2, rho, true, TailKind);
+	}
+
+	/// <summary>Day 267: an end she's drawing out of the knot goes to her hand, and through it (CassieHandsDriver).</summary>
+	void ToHerHand(int bond, bool left)
+	{
+		if (bond < 0 || hands == null || !hands.TryStrand(bond, left, out Vector3 at, out Vector3 end, out float held)) return;
+		int n = pts2.Count - 1, fist = n - 2;
+		for (int i = 1; i <= n; i++)
+			pts2[i] = Vector3.Lerp(pts2[i], i <= fist ? Vector3.Lerp(pts2[0], at, (float)i / fist)
+				: Vector3.Lerp(at, end, (i - fist) / (float)(n - fist)), held);
 	}
 
 	Vector3 Sag(Vector3 p, Vector3 outward, float loose)

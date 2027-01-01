@@ -91,6 +91,26 @@ public class CassieArm
 		Bend(u, _twist * under, l, Mathf.Lerp(endPalm * 0.5f, _roll, under), turned);
 	}
 
+	/// <summary>The same, when you also say which way her elbow points on the way (`pole`), and her hand turns on her wrist as it
+	/// goes: how it's turned is only given for the end (Day 267, CassieHandsDriver).</summary>
+	public void Bring(Vector3 wrist, Vector3 pole, Vector3 end, Quaternion endTurned, Vector3 endPole, Quaternion chest, float under)
+	{
+		const float noFloor = float.NegativeInfinity;
+		Quaternion wasTurned = hand.rotation, wasUp = up.rotation, wasLo = lo.rotation;
+		Solve(hand.position, wasTurned, lo.position - (up.position + hand.position) * 0.5f, chest, noFloor, out Quaternion up0, out Quaternion lo0, out _);
+		Solve(end, endTurned, endPole, chest, noFloor, out _, out Quaternion lo1, out float endPalm);
+		_twist = Along(_pick ? 0f : _twist, TurnAbout(up0, wasUp, wasUp * _upAlong));
+		_roll = Along(_pick ? endPalm * 0.5f : _roll, TurnAbout(lo0, wasLo, wasLo * _loAlong));
+		_pick = false;
+
+		Quaternion on0 = Quaternion.Inverse(Straight(lo0)) * wasTurned, on1 = Quaternion.Inverse(Straight(lo1)) * endTurned;
+		Solve(wrist, endTurned, pole, chest, noFloor, out Quaternion u, out Quaternion l, out _);
+		Bend(u, _twist * under, l, Mathf.Lerp(endPalm * 0.5f, _roll, under), Straight(l) * Quaternion.Slerp(on1, on0, under));
+	}
+
+	/// <summary>Her hand when it's straight on from her forearm, the way it is with her arms out.</summary>
+	private Quaternion Straight(Quaternion lower) => lower * Quaternion.Inverse(_loOut) * _handOut;
+
 	/// <summary>Which way her elbow goes from the line shoulder to wrist, brought round with her arm to where her
 	/// hand is that way (`n`) instead.</summary>
 	private static Vector3 Elbow(Vector3 shoulder, Vector3 wrist, Vector3 elbow, Vector3 n)
@@ -132,8 +152,7 @@ public class CassieArm
 			* Quaternion.Inverse(straight) * _upOut;
 		lower = upper * Quaternion.Inverse(_upOut) * _loOut;
 		lower = Quaternion.FromToRotation(lower * _loAlong, wrist - elbow) * lower;
-		Quaternion palmOut = lower * Quaternion.Inverse(_loOut) * _handOut;
-		palm = TurnAbout(palmOut, turned, (wrist - elbow).normalized);
+		palm = TurnAbout(Straight(lower), turned, (wrist - elbow).normalized);
 	}
 
 	private void Bend(Quaternion upper, float twist, Quaternion lower, float roll, Quaternion turned)

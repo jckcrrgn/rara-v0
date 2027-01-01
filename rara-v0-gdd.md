@@ -646,12 +646,27 @@ legs and counted one: her ankles. She untied those, and the two round her knees 
 | Once | Above her knees, ankles | 13 + 13 = 26 | 13 |
 | Twice | Above, below, ankles | 16 + 13 + 16 = 45 | 16 |
 
+**Her hands work the knot.** Jack, on the first version: "Her palms are up, and the hands move together in lockstep. It
+gives the impression that her hands are still bound. She wants to untie the bonds. Against her are the knots and time."
+
+- **Two hands, two jobs.** One digs its fingers in under the loop and the other holds the knot down. They come at it
+  from either side, palms to the rope, elbows out.
+- **A right press** draws a length of rope out the way the loop points, in her fingers where you can see it. She lets it
+  fall and goes back in for more. The next loop says whose turn it is.
+- **Against her, the knot.** Tight, it gives her 7 cm at a time. Nearly undone, 11. A wrong press jams: hardly any rope
+  comes, and the knot jerks her other hand along.
+- **Against her, time.** Her fingers don't stop between pulls, and the two hands never keep time with each other.
+- **With something sharp,** her right hand cuts and her left one holds.
+- **Nothing to untie, or holding the bottle,** her hands lie palm down on her thighs, apart, with the bottle standing up
+  out of her right fist. They used to be clasped palms up, and the bottle went through her leg.
+
 **Code:** `kneeRopes` on `BondStruggle` puts "Knees" and "Shins" in the list just before the ankles, so a scene saved
-with the old list gets them too. `BondRopes` draws each and says where its knot is. The moves are under "Her knees",
-"Torso" and "Timing" on `CassieHandsDriver`.
+with the old list gets them too. `BondRopes` draws each and says where its knot is, and takes its loose end to her hand
+while she's pulling it. The moves are under "Her knees", "Torso", "Timing" and "Working a knot" on `CassieHandsDriver`.
+`Draw Out` is how far she pulls, if it needs to be bigger on screen.
 
 **Open:**
-- [ ] Jack's eye on the three poses, and on how long her legs take now.
+- [ ] Jack's eye on her hands at each knot, and on how long her legs take now.
 - [ ] The wraps round her chest still come off with her elbows, as one rope.
 - [ ] **Rope on the floor.** Jack: "the spent bonds on the floor are eye-catching, and they would be to the guard,
       too." For a design session of its own. It matters more now, because there's rope on the floor while she's still
@@ -866,7 +881,7 @@ between bound, feigning and hands out, so the body has to as well.
 |---|---|---|
 | Bound | Behind her back, wrists together, the grind | "Struggle" |
 | Feigning | **Identical to bound**, plus the compliant dip. Player's tell: the slack wrist rope (with rope progress) | He can't tell |
-| Hands out | Forward on the selected knot (`CassieHandsDriver`, two-bone IK). Each untie input tugs along the pressed direction, the bight's direction | "Exposed, working" |
+| Hands out | Forward on the selected knot (`CassieHandsDriver`, two-bone IK). Each untie input draws rope out along the pressed direction, the bight's direction: **Every rope costs her** | "Exposed, working" |
 
 Out in 0.25 s. Back in `handsBackTime` (0.4 s), which is the hide budget, so the picture
 matches what he sees. Hands out with nothing untieable selected: hands in her lap. The
@@ -1031,7 +1046,7 @@ Same in VS_Demo and the code defaults.
 **Scissors on the ankles: a snip, not a beat.** Free hands holding a cutting tool on an
 untieable bond = a cut. Her hands come out to the knot like untying (`CanCut`). Each press
 is one snip, at most one per 0.5 s, 20% of the bond (tightness divides it). No bout, no
-sway, no timing grade; small noise. Each good cut tugs her hands sideways, alternating.
+sway, no timing grade; small noise. Each good cut is one stroke of her right hand, and her left one holds the rope (Day 267).
 `snipClip` falls back to the edge hit. Wrists while bound keep the rhythm path.
 
 **Demo pass test:** a cold player uses the table edge without being told.
