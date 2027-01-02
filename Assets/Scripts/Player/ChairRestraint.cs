@@ -1279,6 +1279,7 @@ public class ChairRestraint : RestraintBase
 		if (rig == null || rig.GetComponent<CassieLegsDriver>() == null) return;
 		driver = rig.GetComponent<CassieChairDriver>();
 		if (driver == null) driver = rig.gameObject.AddComponent<CassieChairDriver>();
+		if (rig.GetComponent<CassieLookDriver>() == null) rig.gameObject.AddComponent<CassieLookDriver>();   // Day 268
 	}
 
 	public override void OnExit(PlayerController player)
