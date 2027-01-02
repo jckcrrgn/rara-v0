@@ -163,6 +163,7 @@ public class LampSmashTrigger : MonoBehaviour
 	void OnCollisionEnter(Collision collision)
 	{
 		if (hasSmashed) return;
+		if (collision.gameObject.GetComponent<BottleNeck>() != null) return;   // she only tossed it (Day 267)
 
 		// relativeVelocity is the relative speed at the moment of impact;
 		// magnitude collapses it to a scalar comparable against the threshold.

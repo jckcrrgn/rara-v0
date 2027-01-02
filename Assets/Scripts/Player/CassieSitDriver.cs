@@ -53,6 +53,10 @@ public class CassieSitDriver : CassieRigLayer
 	private float _feignTarget;
 	private float _t;
 
+	/// <summary>Day 267. How still her back holds, 0..1. CassieHandsDriver sets it: folded right over with her arms at full
+	/// stretch, a breath would lift her hands off the knot.</summary>
+	public float Still { private get; set; }
+
 	protected override void DeclareBones()
 	{
 		Declare(HumanBodyBones.Spine);   // required
@@ -97,15 +101,15 @@ public class CassieSitDriver : CassieRigLayer
 		float alive = 1f - _feignWeight;
 
 		// --- Breathing: always on. ---
-		float breath = Mathf.Sin(_t * TwoPiOver(breathPeriod));
-		AddLocalEuler(HumanBodyBones.Spine, breath * breathAmplitude, 0f, 0f);
+		float breath = Mathf.Sin(_t * TwoPiOver(breathPeriod)), back = 1f - Still;
+		AddLocalEuler(HumanBodyBones.Spine, breath * breathAmplitude * back, 0f, 0f);
 
 		// --- Alive idle (not feigning): faint restless sway. ---
 		if (alive > 0.001f)
 		{
 			float sway = Mathf.Sin(_t * TwoPiOver(idleSwayPeriod));
 			AddLocalEuler(HumanBodyBones.Head,  0f, sway * idleHeadYaw  * alive, 0f);
-			AddLocalEuler(HumanBodyBones.Spine, 0f, sway * idleSpineYaw * alive, 0f);
+			AddLocalEuler(HumanBodyBones.Spine, 0f, sway * idleSpineYaw * alive * back, 0f);
 		}
 
 		// --- Compliant pose (feigning): head dips, spine rounds forward. ---

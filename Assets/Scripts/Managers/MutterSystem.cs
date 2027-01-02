@@ -432,6 +432,7 @@ public class MutterSystem : MonoBehaviour
 	// screen. There is at most one background mutter at a time; subsequent
 	// Background Play() calls drop while one is already running.
 	private bool isBackgroundActive;
+	private Speaker backgroundSpeaker;
 	private Coroutine backgroundCoroutine;
 	private GameObject backgroundActiveRoot;
 	private TMP_Text backgroundActiveText;
@@ -725,6 +726,9 @@ public class MutterSystem : MonoBehaviour
 		}
 		return Play(content, speaker, MutterMode.Background);
 	}
+
+	/// <summary>Day 266: is `who` in the middle of an ambient line? Another one would take its place.</summary>
+	public bool AmbientFrom(Speaker who) => isBackgroundActive && backgroundSpeaker == who;
 
 	/// <summary>True while a PlayTrailing line is still shrinking away.</summary>
 	public bool IsTrailing => isBackgroundActive && trailing;
@@ -1037,6 +1041,7 @@ public class MutterSystem : MonoBehaviour
 	private bool OpenBackground(SpeakerConfig config, Speaker speaker, string content)
 	{
 		isBackgroundActive = true;
+		backgroundSpeaker = speaker;
 
 		// Resolve panel for background. Mirrors ResolveActivePanel logic but
 		// writes to the background state fields, leaving the blocking pipeline's

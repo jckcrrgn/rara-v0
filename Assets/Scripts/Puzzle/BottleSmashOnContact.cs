@@ -76,6 +76,11 @@ using UnityEngine;
 /// OnContact fire at most once per strike, and the strike is terminal. The local
 /// guard is kept anyway, cheap insurance against a future repeatable strike —
 /// same defense-in-depth as LampSmashTrigger's two idempotency paths.
+///
+/// DAY 267: THE NECK STAYS IN HER HAND
+/// -----------------------------------
+/// The bottle used to go completely, so what she held up at him afterwards was a bare fist. Now its neck stays
+/// (BottleNeck) until she's sure he's down.
 /// </summary>
 [RequireComponent(typeof(ShardBurst))]
 public class BottleSmashOnContact : MonoBehaviour
@@ -93,11 +98,16 @@ public class BottleSmashOnContact : MonoBehaviour
 		"component's own transform with a warning if left empty.")]
 	[SerializeField] private Transform smashOrigin;
 
-	[Tooltip("The bottle's visual, hidden on smash. Per the same design call as " +
-		"the lamp: the object is consumed into its shards, so there's no " +
-		"half-broken prop left sitting in her hand. Optional — leave empty if " +
+	[Tooltip("The bottle's visual, hidden on smash. Optional — leave empty if " +
 		"something else already hides it.")]
 	[SerializeField] private GameObject bottleVisual;
+
+	[Header("What's left of it (Day 267)")]
+	[Tooltip("The neck stays in her fist, broken end up, while she makes sure he's down, and she tosses it as she relaxes. " +
+		"Off = the bottle breaks completely, and she makes a fist.")]
+	[SerializeField] private bool leavesNeck = true;
+	[Tooltip("Where the middle of the neck is in her hand (m: towards her palm, her knuckles, her thumb).")]
+	[SerializeField] private Vector3 neckInHand = new Vector3(0.018f, 0.066f, 0f);
 
 	[Header("Shard aim")]
 	[Tooltip("What the swing is aimed at — the guard's head, or the Guard root. " +
@@ -190,7 +200,9 @@ public class BottleSmashOnContact : MonoBehaviour
 			Debug.Log($"[BottleSmashOnContact] Bottle smashed at {pos}, spherical.");
 		}
 
-		if (bottleVisual != null) bottleVisual.SetActive(false);
+		if (bottleVisual == null) return;
+		if (leavesNeck) BottleNeck.Leave(strikeDriver, bottleVisual, neckInHand);
+		bottleVisual.SetActive(false);
 	}
 
 	/// <summary>

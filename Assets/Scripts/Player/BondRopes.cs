@@ -17,11 +17,16 @@ using UnityEngine;
 ///                    plays the drop sound. A re-tie picks it up again.
 ///   tightness        each catch adds 0.3 (BondStruggle.tightenPerCatch); each tightnessPerTurn
 ///                    of it adds a turn on the wrists and ankles.
-///   catches          some ties only go on from a catch number (fromCatch): above her knees and
-///                    under her bust on the first, below her knees and over her bust on the second.
+///   catches          some ties only go on from a catch number (fromCatch): over her bust on the second.
+///
+/// Her leg ropes are three bonds (Day 267): Knees, above them, from the first catch; Shins, below them, from
+/// the second; Ankles. Each comes off on its own.
+///
+/// From the first catch her ankles are tied to a leg of the chair as well (BondStruggle.chairLegFromCatch), with a rope
+/// round it and both her legs above the one round her ankles. It's the same bond: it comes off with the ankle rope.
 ///
 /// Purely visual: it reads BondStruggle and her bones and writes to neither, so no gameplay value
-/// changes. Her hands still reach for CassieHandsDriver's knot point.
+/// changes. CassieHandsDriver asks where a knot is (TryKnot), so her hands work the one you see.
 ///
 /// Shapes:
 ///   Bundle   turns around both limbs together, cinched between them, the knot and its two tails
@@ -30,6 +35,7 @@ using UnityEngine;
 ///   Pair     a loop around each limb, joined by two strands across her back (elbows left apart).
 ///   Band     turns around her chest and both upper arms, the knot and a cinch at the middle of
 ///            her back (chest wraps). Under her bust, a cinch at each armpit too.
+///   ToChair  turns around both her legs and the leg of the chair behind them, cinched between her and it.
 /// Once her elbows are tied, CassieHandsDriver pulls them together and lays her wrists side by side.
 /// A Lash or a Pair then goes on as a cinched Bundle (Abreast).
 ///
@@ -74,13 +80,14 @@ public class BondRopes : MonoBehaviour
 		Pair,     // a loop on each limb, a span between them. Limbs pulled together: a cinched bundle
 		Band,     // around her chest and both upper arms
 		Lash,     // crossed limbs: turns around the crossing both ways. Side by side: a cinched bundle
+		ToChair,  // both her legs and a leg of the chair inside the same turns, cinch between her and it
 	}
 
 	[System.Serializable]
 	public class Tie
 	{
-		[Tooltip("The BondStruggle bond this rope belongs to, by name (Wrists, Ankles, Elbows). It loosens, " +
-			"drops and comes back with that bond.")]
+		[Tooltip("The BondStruggle bond this rope belongs to, by name (Wrists, Elbows, Knees, Shins, Ankles). It " +
+			"loosens, drops and comes back with that bond.")]
 		public string bond = "Wrists";
 		[Tooltip("Only on once he's caught her this many times (1 = from his first catch). 0 = whenever the bond is on.")]
 		public int fromCatch;
@@ -161,7 +168,7 @@ public class BondRopes : MonoBehaviour
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.04f, knotSide = Vector3.back },
 		// Jack, Dec 27: a couple of wraps under her bust with the elbows, a couple over it on the
 		// second catch (0.16 and 0.24 up her spine are his numbers); above her knees on the first
-		// catch, below them on the second.
+		// catch, below them on the second. Day 267: those two are bonds (BondStruggle.kneeRopes), which say when.
 		new Tie { bond = "Elbows", shape = TieShape.Band,
 			jointA = HumanBodyBones.LeftUpperArm, jointB = HumanBodyBones.RightUpperArm,
 			aboveA = HumanBodyBones.LeftLowerArm, aboveB = HumanBodyBones.RightLowerArm,
@@ -180,17 +187,24 @@ public class BondRopes : MonoBehaviour
 			bandHeight = 0.24f, torsoGrow = new Vector3(0.5f, -0.8f, 0.14f),
 			torsoOutline = new[] { new Vector2(-0.14f, -0.076f), new Vector2(0.153f, -0.075f), new Vector2(0.148f, 0.084f),
 				new Vector2(0.019f, 0.108f), new Vector2(-0.019f, 0.108f), new Vector2(-0.136f, 0.084f) } },
-		new Tie { bond = "Ankles", fromCatch = 1, shape = TieShape.Bundle,
+		new Tie { bond = "Knees", shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftUpperLeg, aboveB = HumanBodyBones.RightUpperLeg,
 			upLimb = 0.085f, limbOutline = Eight(0.2f, new Vector2(-0.059f, 0.0685f), new Vector2(0.048f, 0.068f),
 					new Vector2(0.0355f, -0.0505f), new Vector2(-0.058f, -0.058f)),
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, tailsAlongLimb = true },
-		new Tie { bond = "Ankles", fromCatch = 2, shape = TieShape.Bundle,
+		new Tie { bond = "Shins", shape = TieShape.Bundle,
 			jointA = HumanBodyBones.LeftLowerLeg, jointB = HumanBodyBones.RightLowerLeg,
 			aboveA = HumanBodyBones.LeftFoot, aboveB = HumanBodyBones.RightFoot,
 			upLimb = 0.08f, limbOutline = Eight(0.255f, Box(0.0433f, 0.051f)),
 			turns = 3, maxExtraTurns = 0, cinches = 2, tail = 0.045f, slideToJoint = false },
+		// Day 267, Jack: after a catch "her ankles are bound together TO the chairleg". Above the rope round her ankles,
+		// which is hers to work at: keep this one after it (TryKnot takes the first).
+		new Tie { bond = "Ankles", shape = TieShape.ToChair,
+			jointA = HumanBodyBones.LeftFoot, jointB = HumanBodyBones.RightFoot,
+			aboveA = HumanBodyBones.LeftLowerLeg, aboveB = HumanBodyBones.RightLowerLeg,
+			upLimb = 0.184f, limbOutline = Eight(0.27f, Box(0.042f, 0.0495f)), turns = 3, maxExtraTurns = 0,
+			cinches = 1, tail = 0.04f, knotSide = Vector3.left, slideToJoint = false },
 	};
 
 	static Vector2[] Box(float x, float y) =>
@@ -270,6 +284,16 @@ public class BondRopes : MonoBehaviour
 	[Tooltip("The span between the elbows stays at least this far behind her spine bone (m).")]
 	public float spanClearance = 0.09f;
 
+	[Header("The leg of the chair (ToChair)")]
+	[Tooltip("The chair she's on. Empty = the child called Chair, next to BondStruggle.")]
+	[SerializeField] private Transform chairMesh;
+	[Tooltip("The leg of it he ties her ankles to: its foot, seen from the object BondStruggle is on, with the chair standing straight (m).")]
+	public Vector3 chairLegFoot = new Vector3(-0.235f, -0.669f, 0.22f);
+	[Tooltip("...and its top, under the seat.")]
+	public Vector3 chairLegTop = new Vector3(-0.185f, -0.08f, 0.175f);
+	[Tooltip("Half as thick as that leg is (m).")]
+	public float chairLegRadius = 0.016f;
+
 	[Header("Dropped rope")]
 	[Tooltip("Played as each piece hits the floor. Empty = Resources/BondRopes/ropeDrop, a stand-in for the SFX pass.")]
 	[SerializeField] private AudioClip dropClip;
@@ -331,7 +355,7 @@ public class BondRopes : MonoBehaviour
 
 	/// Bump this whenever the defaults above change, once Jack's own saved numbers are folded in. A
 	/// scene saved with an older set keeps its old numbers otherwise, and the new ones never show.
-	const int Tuning = 8;
+	const int Tuning = 10;
 	[SerializeField, HideInInspector] private int tuning;   // 0 in a scene saved before this existed
 
 	void OnValidate()
@@ -388,6 +412,7 @@ public class BondRopes : MonoBehaviour
 		public float loose, looseVel;
 		public bool shown, abreast;
 		public bool fresh;                   // Day 265: he's just added it
+		public Vector3 knot, knotOut;        // Day 267: a bundle's knot, and which way is off her there, in the rig's space
 		public float[] jitter, phase, amp;   // per turn, seeded: the same sloppiness every frame
 	}
 
@@ -433,6 +458,9 @@ public class BondRopes : MonoBehaviour
 	Vector2[] gagScaled, gagInset;
 	readonly Dictionary<Transform, Quaternion> fromRest = new Dictionary<Transform, Quaternion>();
 	bool warnedFrame;
+	CassieHandsDriver hands;   // Day 267: which end of a knot she has hold of
+	Vector3 legFoot, legTop;   // Day 267: the chair's leg, in the chair's own space
+	Vector2[] withPost = new Vector2[0];
 	bool[] wasBound;
 	float[] neatAt;   // per bond: her progress when he last tied it
 	int lastCatches;
@@ -455,6 +483,13 @@ public class BondRopes : MonoBehaviour
 		if (struggle == null) struggle = GetComponent<BondStruggle>();
 		if (struggle == null) struggle = FindFirstObjectByType<BondStruggle>();
 		ResolveRig();
+		hands = FindFirstObjectByType<CassieHandsDriver>();
+		if (chairMesh == null && struggle != null) chairMesh = struggle.transform.Find("Chair");
+		if (chairMesh != null && struggle != null)
+		{
+			legFoot = chairMesh.InverseTransformPoint(struggle.transform.TransformPoint(chairLegFoot));
+			legTop = chairMesh.InverseTransformPoint(struggle.transform.TransformPoint(chairLegTop));
+		}
 		if (floorMask.value == 0) floorMask = LayerMask.GetMask("Ground");
 		if (dropClip == null) dropClip = Resources.Load<AudioClip>("BondRopes/ropeDrop");
 
@@ -471,7 +506,7 @@ public class BondRopes : MonoBehaviour
 		for (int i = 0; i < ropeTies.Length; i++)
 		{
 			Live L = MakeLive("Rope (" + ropeTies[i].bond + (ropeTies[i].fromCatch > 0 || ropeTies[i].shape == TieShape.Band
-				? " " + ropeTies[i].shape + " " + i : "") + ")", hemp, i);
+				|| ropeTies[i].shape == TieShape.ToChair ? " " + ropeTies[i].shape + " " + i : "") + ")", hemp, i);
 			L.bond = FindBond(ropeTies[i].bond);
 			if (L.bond < 0) Debug.LogWarning($"[BondRopes] No bond named '{ropeTies[i].bond}' on BondStruggle.");
 			live[i] = L;
@@ -622,7 +657,11 @@ public class BondRopes : MonoBehaviour
 			if (L.bond < 0) { Hide(L); continue; }
 
 			BondStruggle.StruggleBond b = struggle.bonds[L.bond];
-			if (!b.Bound || struggle.Catches < t.fromCatch) { Hide(L); continue; }
+			if (!b.Bound || struggle.Catches < t.fromCatch || (t.shape == TieShape.ToChair && !struggle.AnklesToChair))
+			{
+				Hide(L);
+				continue;
+			}
 
 			float target = Mathf.Pow(Looseness(L.bond), loosePower);
 			if (!L.shown) { L.loose = target; L.looseVel = 0f; }   // a fresh tie appears as it is
@@ -728,6 +767,22 @@ public class BondRopes : MonoBehaviour
 			BuildDrop(d);
 			Hide(L);
 		}
+	}
+
+	/// <summary>Day 267: where the knot on that bond's rope is, and which way is straight off her there. From the last
+	/// frame drawn, on her as she is now. Only a cinched bundle has one her hands can work.</summary>
+	public bool TryKnot(int bond, out Vector3 at, out Vector3 off)
+	{
+		at = off = Vector3.zero;
+		if (live == null || rig == null) return false;
+		foreach (Live L in live)
+		{
+			if (L == null || L.bond != bond || !L.shown || L.knotOut == Vector3.zero) continue;
+			at = rig.transform.TransformPoint(L.knot);
+			off = rig.transform.TransformDirection(L.knotOut);
+			return true;
+		}
+		return false;
 	}
 
 	/// <summary>How high the floor is under a point (her own height there if nothing's below it).</summary>
@@ -1094,7 +1149,7 @@ public class BondRopes : MonoBehaviour
 
 		// The tie's own right, up and front: her legs' for a bundle, her chest's for the rest.
 		Vector3 right, up, fwd, at = Vector3.zero;
-		if (t.shape == TieShape.Bundle)
+		if (t.shape == TieShape.Bundle || t.shape == TieShape.ToChair)
 		{
 			right = Unit(B.away - A.away);
 			fwd = Unit(A.front + B.front);
@@ -1105,6 +1160,15 @@ public class BondRopes : MonoBehaviour
 		Vector3 knotSide = right * t.knotSide.x + up * t.knotSide.y + fwd * t.knotSide.z;
 		A.c += nudge;
 		B.c += nudge;
+		if (t.shape == TieShape.ToChair)
+		{
+			RoundOff(t.limbOutline, chairLegRadius);
+			if (!ChairLeg((A.c + B.c) * 0.5f, out Limb post)) return false;
+			L.buf.Begin();
+			BuildBundle(L, t, loose, turns, A, B, knotSide, post);
+			End(L.buf);
+			return true;
+		}
 		RoundOff(t.limbOutline);
 
 		TieShape shape = t.shape;
@@ -1139,13 +1203,34 @@ public class BondRopes : MonoBehaviour
 		return apart > (was ? -0.01f : 0.01f);
 	}
 
-	void BuildBundle(Live L, Tie t, float loose, int turns, in Limb A, in Limb B, Vector3 knotSide)
+	/// <summary>Day 267: the leg of the chair he ties her ankles to, where it passes `beside`.</summary>
+	bool ChairLeg(Vector3 beside, out Limb l)
+	{
+		l = default;
+		if (chairMesh == null) return false;
+		Vector3 foot = chairMesh.TransformPoint(legFoot), top = chairMesh.TransformPoint(legTop);
+		l.d = Unit(foot - top);
+		if (l.d.sqrMagnitude < 0.5f) return false;
+		l.c = top + l.d * Vector3.Dot(beside - top, l.d);
+		l.end = float.MaxValue;
+		return true;
+	}
+
+	/// <summary>Turns around both limbs and a cinch between them. With a `post` (a leg of the chair), the turns go around
+	/// both limbs and the post behind them, and the cinch goes between her and it.</summary>
+	void BuildBundle(Live L, Tie t, float loose, int turns, in Limb A, in Limb B, Vector3 knotSide, Limb? post = null)
 	{
 		float rho = ropeRadius;
 		Vector3 axis = Unit(A.d + B.d);     // toward the joints
 		if (axis.sqrMagnitude < 0.5f) axis = A.d;
-		Vector3 m = (A.c + B.c) * 0.5f;
-		Vector3 u = Vector3.ProjectOnPlane(B.c - A.c, axis);
+		Vector3 m = (A.c + B.c) * 0.5f, toB = B.c - A.c;
+		if (post is Limb leg)
+		{
+			axis = Unit(axis + leg.d);
+			toB = leg.c - m;
+			m = (m + leg.c) * 0.5f;
+		}
+		Vector3 u = Vector3.ProjectOnPlane(toB, axis);
 		u = u.sqrMagnitude > 1e-8f ? u.normalized : AnyPerp(axis);
 		Vector3 v = Vector3.Cross(axis, u);
 
@@ -1167,12 +1252,14 @@ public class BondRopes : MonoBehaviour
 			float z = z0 + length * end;
 			Vector2 cA = Cut(t.limbOutline, boxA, cutA, A, m, axis, u, v, z);
 			Vector2 cB = Cut(t.limbOutline, boxB, cutB, B, m, axis, u, v, z);
+			if (post is Limb chairs) Behind(chairs, z, ref cA, ref cB);
 			Vector2 c = (cA + cB) * 0.5f, e = Unit2(cB - cA, new Vector2(1f, 0f));
 			Ring r = end == 0 ? ringLo : ringHi;
 			if (t.cinches > 0)
 			{
-				RingCinched(r, spt, e, off, c, Toward(e, toKnot), band + rho * 0.4f, cinchPull * (1f - loose),
-					out float f, out float b);
+				float f, b;
+				if (post == null) RingCinched(r, spt, e, off, c, Toward(e, toKnot), band + rho * 0.4f, cinchPull * (1f - loose), out f, out b);
+				else RingTaut(r, spt, e, off, c, Toward(e, toKnot), band + rho * 0.4f, withPost, out f, out b);
 				front += f * 0.5f;
 				behind += b * 0.5f;
 			}
@@ -1238,18 +1325,39 @@ public class BondRopes : MonoBehaviour
 		}
 
 		// 3. The knot and its two tails: hanging from it, or lying along her thighs either side of it.
+		L.knot = rig.transform.InverseTransformPoint(knot);
+		L.knotOut = rig.transform.InverseTransformDirection(out3);
 		KnotLump(L.buf, knot, axis, tangent, out3, rho, rho * 1.7f);
 		float tail = t.tail + looseTail * loose;
 		if (t.tailsAlongLimb)
 		{
 			float drop = rho * (t.cinches > 0 ? 1.6f : 0.4f);
-			TailAlong(L.buf, knot, Unit(axis + tangent * 0.6f), out3, tail, drop, rho);
-			TailAlong(L.buf, knot, Unit(-axis - tangent * 0.6f), out3, tail * 0.8f, drop, rho);
+			TailAlong(L.buf, knot, Unit(axis + tangent * 0.6f), out3, tail, drop, rho, L.bond, true);
+			TailAlong(L.buf, knot, Unit(-axis - tangent * 0.6f), out3, tail * 0.8f, drop, rho, L.bond, false);
 		}
 		else
 		{
-			Tail(L.buf, knot, tangent, tail, 0.35f, rho);
-			Tail(L.buf, knot, -tangent, tail * 0.8f, 0.25f, rho);
+			int hers = post == null ? L.bond : -1;   // the ends she works at are on the rope round her ankles, not on this one
+			Tail(L.buf, knot, tangent, tail, 0.35f, rho, hers, true);
+			Tail(L.buf, knot, -tangent, tail * 0.8f, 0.25f, rho, hers, false);
+		}
+
+		// Both her legs together on one side, the chair's on the other: cA and cB either side of the middle of the gap between them.
+		void Behind(in Limb chairs, float z, ref Vector2 cA, ref Vector2 cB)
+		{
+			int corners = cutA.Length;
+			if (withPost.Length != corners * 2 + 1) withPost = new Vector2[corners * 2 + 1];
+			Vector3 p = chairs.c - m;
+			float along = Vector3.Dot(chairs.d, axis);
+			p += chairs.d * ((z - Vector3.Dot(p, axis)) / (Mathf.Abs(along) < 0.35f ? 0.35f : along));
+			Vector2 hers = (cA + cB) * 0.5f, its = new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v));
+			Vector2 e = Unit2(its - hers, new Vector2(1f, 0f));
+			for (int i = 0; i < corners; i++) { withPost[i] = cutA[i]; withPost[i + corners] = cutB[i]; }
+			withPost[corners * 2] = its;   // thinner than her legs are rounded: its middle is all it takes
+			float far = Dot2(its, e), near = Mathf.Max(SupportPoly(cutA, e, out _), SupportPoly(cutB, e, out _)), from = Dot2(hers, e);
+			Vector2 gap = Vector2.Lerp(hers, its, Mathf.InverseLerp(from, far, (near + far) * 0.5f));
+			cA = gap - e;
+			cB = gap + e;
 		}
 	}
 
@@ -1546,7 +1654,7 @@ public class BondRopes : MonoBehaviour
 	// Around her
 
 	/// <summary>The tie's limb outline, moved in ready to be rounded off by `round`.</summary>
-	void RoundOff(Vector2[] outline)
+	void RoundOff(Vector2[] outline, float most = float.MaxValue)
 	{
 		if (limbInset.Length != outline.Length)
 		{
@@ -1562,7 +1670,7 @@ public class BondRopes : MonoBehaviour
 			lo = new Vector2(Mathf.Min(lo.x, p.x), Mathf.Min(lo.y, p.y));
 			hi = new Vector2(Mathf.Max(hi.x, p.x), Mathf.Max(hi.y, p.y));
 		}
-		round = Mathf.Clamp(limbRound, 0f, Mathf.Min(hi.x - lo.x, hi.y - lo.y) * 0.44f);
+		round = Mathf.Clamp(Mathf.Min(limbRound, most), 0f, Mathf.Min(hi.x - lo.x, hi.y - lo.y) * 0.44f);
 		Inset(outline, round, limbInset);
 	}
 
@@ -1739,6 +1847,29 @@ public class BondRopes : MonoBehaviour
 				rawN[k++] = n;
 			}
 		}
+	}
+
+	/// <summary>Day 267: with a leg of the chair in it, the rope runs straight from her to that and back, as a taut one
+	/// would. The cinch there squeezes the turns together and doesn't draw them in: there's no room between the two.
+	/// `all` = the corners of everything inside it.</summary>
+	void RingTaut(Ring r, int points, Vector2 across, float off, Vector2 centre, Vector2 from, float wide, Vector2[] all,
+		out float front, out float behind)
+	{
+		Vector2 ahead = new Vector2(-across.y, across.x);
+		float skin = round + off, x0 = Dot2(centre, across), y0 = Dot2(centre, ahead);
+		front = HeightAt(all, across, ahead, x0, skin) - y0;
+		behind = HeightAt(all, across, ahead * -1f, x0, skin) + y0;
+		for (int i = 0; i < Normals; i++)
+		{
+			float phi = (float)i / Normals * Mathf.PI * 2f;
+			Vector2 n = new Vector2(Mathf.Cos(phi), Mathf.Sin(phi));
+			SupportPoly(all, n, out Vector2 p);
+			rawP[i] = p + n * skin;
+			rawN[i] = n;
+		}
+		Resample(r, points, centre, from);
+		for (int j = 0; j <= points; j++)
+			r.grip[j] = 1f - Smooth(Mathf.Clamp01((Mathf.Abs(Dot2(r.p[j], across) - x0) - wide) / 0.032f));
 	}
 
 	/// <summary>One turn around her chest and both arms, hugging both: her chest from one armpit round to the other,
@@ -2003,7 +2134,7 @@ public class BondRopes : MonoBehaviour
 	}
 
 	/// <summary>An end leaving a knot along the limb and settling onto the turns' outside.</summary>
-	void TailAlong(Buf B, Vector3 from, Vector3 dir, Vector3 outward, float len, float drop, float rho)
+	void TailAlong(Buf B, Vector3 from, Vector3 dir, Vector3 outward, float len, float drop, float rho, int bond = -1, bool left = false)
 	{
 		pts2.Clear();
 		int n = 8;
@@ -2012,6 +2143,7 @@ public class BondRopes : MonoBehaviour
 			float f = (float)i / n;
 			pts2.Add(from + dir * (len * f) - outward * (drop * Smooth(Mathf.Min(1f, f * 2.5f))));
 		}
+		ToHerHand(bond, left);
 		Tube(B, pts2, rho, true, TailKind);
 	}
 
@@ -2033,7 +2165,7 @@ public class BondRopes : MonoBehaviour
 	}
 
 	/// <summary>An end hanging from a knot: leaves along `side`, then falls.</summary>
-	void Tail(Buf B, Vector3 from, Vector3 side, float len, float spread, float rho)
+	void Tail(Buf B, Vector3 from, Vector3 side, float len, float spread, float rho, int bond = -1, bool left = false)
 	{
 		pts2.Clear();
 		int n = 8;
@@ -2047,7 +2179,18 @@ public class BondRopes : MonoBehaviour
 			p += d * (len / n);
 			pts2.Add(p);
 		}
+		ToHerHand(bond, left);
 		Tube(B, pts2, rho, true, TailKind);
+	}
+
+	/// <summary>Day 267: an end she's drawing out of the knot goes to her hand, and through it (CassieHandsDriver).</summary>
+	void ToHerHand(int bond, bool left)
+	{
+		if (bond < 0 || hands == null || !hands.TryStrand(bond, left, out Vector3 at, out Vector3 end, out float held)) return;
+		int n = pts2.Count - 1, fist = n - 2;
+		for (int i = 1; i <= n; i++)
+			pts2[i] = Vector3.Lerp(pts2[i], i <= fist ? Vector3.Lerp(pts2[0], at, (float)i / fist)
+				: Vector3.Lerp(at, end, (i - fist) / (float)(n - fist)), held);
 	}
 
 	Vector3 Sag(Vector3 p, Vector3 outward, float loose)

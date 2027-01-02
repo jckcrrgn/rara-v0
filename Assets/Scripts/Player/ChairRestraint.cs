@@ -146,6 +146,15 @@ public class ChairRestraint : RestraintBase
 		"instead of shimmying.")]
 	[SerializeField] private float backScootInterCycleDelay = 0.08f;
 
+	[Tooltip("Day 267 (Jack): before the chair moves she sets her feet on the floor in front of her and " +
+		"braces, for this long (s). It comes out of the settle, so a scoot still takes as long as it did.")]
+	[SerializeField] private float backScootBrace = 0.22f;
+
+	[Tooltip("Day 267 (Jack): once he's caught her, her ankles are tied to the chair's leg as well, and all " +
+		"she can do is push against the floor little by little. How far one of those pushes gets her (m, " +
+		"before her elbows slow her down). She gets two in the time one free scoot takes.")]
+	[SerializeField] private float tiedScootDistance = 0.04f;
+
 	[Tooltip("Plays on each back-scoot push, one picked at random (never the " +
 		"same one twice in a row). Wooden scuff/creak, chair legs against the " +
 		"floor. Optional — safe to leave empty.")]
@@ -249,7 +258,7 @@ public class ChairRestraint : RestraintBase
 	[SerializeField] private float rockNoise = 0.06f;
 
 	[Tooltip("Noise added when the chair goes over (0..1). 1 = he hears it from anywhere " +
-		"and comes, hurried.")]
+		"and comes, hurried. Except while he's off looking for a broom (Day 266).")]
 	[SerializeField] private float tipNoise = 1f;
 
 	[Tooltip("Plays once when the chair goes over without breaking: the crash of a chair " +
@@ -349,6 +358,17 @@ public class ChairRestraint : RestraintBase
 		"<1, max should be >1. Range 0.6-1.4 is a reasonable spread.")]
 	[SerializeField] private Vector2 shardScaleRange = new Vector2(0.6f, 1.4f);
 
+	[Header("Her body in it (Day 267)")]
+	[Tooltip("Forward hop: she folds down and gathers herself for this long (s), then heaves. The chair leaves " +
+		"the floor when she does, not when the key goes down. 0 = at once, as it was.")]
+	[SerializeField] private float hopGather = 0.16f;
+	[Tooltip("The same for a turn hop. Shorter: it's a smaller hop, and turning should stay quick.")]
+	[SerializeField] private float turnGather = 0.1f;
+	[Tooltip("How long a landing takes to go out of her (s). She can hop again before it has.")]
+	[SerializeField] private float hopSettle = 0.45f;
+	[Tooltip("On her side: she gathers herself for this long (s) before she heaves. Part of the Wiggle Cooldown.")]
+	[SerializeField] private float wiggleGather = 0.14f;
+
 	[Header("SFX (optional)")]
 	[Tooltip("Plays on each turn-hop tap. Wooden creak, chair scuff, floor " +
 		"thud. Optional -- safe to leave empty until SFX wiring pass.")]
@@ -383,9 +403,63 @@ public class ChairRestraint : RestraintBase
 	// so it DOES set IsBusy true while active — other verbs (turn-hop, forward
 	// hop, kick, rock) shouldn't fire mid-scoot, and a second scoot can't
 	// start until the current one finishes (or its inter-cycle window opens).
-	public override bool IsBusy => isBackScooting;
+	// Day 267: so does the moment she gathers herself before a hop.
+	public override bool IsBusy => isBackScooting || gathering;
 
 	private bool isBackScooting = false;
+	private bool gathering = false;
+	private Coroutine move;            // the scoot or hop she's in the middle of. A new one takes over from it
+	private CassieChairDriver driver;  // null on the older levels, where she's a box and has nothing to act out
+
+	// ---- What she's in the middle of (Day 267), for CassieChairDriver to act out ----
+
+	/// <summary>Scoot = feet braced in front of her. Nudge = a scoot with her ankles tied to the chair's leg. Heave = on her side.</summary>
+	public enum Act { None, Scoot, Nudge, Hop, Turn, Heave }
+	/// <summary>She sets herself, the chair moves, she gets over it.</summary>
+	public enum Part { Gather, Go, Settle }
+
+	public Act Doing { get; private set; }
+	public Part At { get; private set; }
+	/// <summary>How far through this part she is, 0..1.</summary>
+	public float Through => partTakes > 0f ? Mathf.Clamp01((Time.time - partFrom) / partTakes) : 1f;
+	/// <summary>Seconds since this part began.</summary>
+	public float Since => Time.time - partFrom;
+	/// <summary>Which way she wants to go, along the floor (world).</summary>
+	public Vector3 Way { get; private set; }
+	/// <summary>Counts every part she's begun: a new number = something's just started.</summary>
+	public int Begun { get; private set; }
+	/// <summary>Her last push to rock the chair: when, and which way (-1 her left, 1 her right).</summary>
+	public float RockedAt { get; private set; } = -99f;
+	public float RockedTo { get; private set; }
+	/// <summary>Her ankles are tied to the chair's leg, not only to each other.</summary>
+	public bool TiedToLeg => (BoundLimbs & BoundLimbs.AnkledToChair) != 0;
+
+	private float partFrom, partTakes;
+
+	private void Begin(Act act, Part part, float takes, Vector3 way)
+	{
+		Doing = act;
+		At = part;
+		partFrom = Time.time;
+		partTakes = takes;
+		Way = way;
+		Begun++;
+	}
+
+	private void StartMove(PlayerController player, IEnumerator next)
+	{
+		StopMove(player);
+		move = player.StartCoroutine(next);
+	}
+
+	// Whatever she was doing on the floor, she's stopped doing it. Not for a move to call on itself.
+	private void StopMove(PlayerController player)
+	{
+		if (move != null) player.StopCoroutine(move);
+		move = null;
+		isBackScooting = gathering = wiggling = false;
+		if (Doing != Act.None) Begin(Act.None, Part.Settle, 0f, Vector3.zero);
+	}
 
 	// Set true once the tip event has fired and the handoff has begun. Prevents
 	// double-fire from a second side-marker collision in the same frame (the
@@ -510,7 +584,7 @@ public class ChairRestraint : RestraintBase
 		// with rocking (shift+A/D is rocking; bare A/D is turn-hop).
 		if (!shiftHeld && Input.GetKey(KeyCode.S) && player.IsGrounded && !player.IsBusy)
 		{
-			player.StartCoroutine(BackScootCycle(player));
+			StartMove(player, BackScootCycle(player));
 		}
 	}
 
@@ -526,26 +600,66 @@ public class ChairRestraint : RestraintBase
 		if (bs.Ending) return;
 
 		// Day 249: rocking is its own gesture (right stick / arrows), not on the move layer.
+		if (gathering) return;   // Day 267: she's about to heave
 		if (rockingEnabled && bs.RockTap != 0 && player.IsGrounded && !bs.InDuel)
 		{
+			StopMove(player);
 			if (ApplyRock(player, bs.RockTap)) bs.AddNoise(rockNoise);
 			return;
 		}
 
 		if (!bs.MoveLayerHeld || !player.IsGrounded) return;
 
-		if (bs.MoveLeftTap) { ApplyTurnHop(player, -1f); bs.AddNoise(bs.noisePerHop); }
-		else if (bs.MoveRightTap) { ApplyTurnHop(player, +1f); bs.AddNoise(bs.noisePerHop); }
-
-		if (bs.MoveForwardTap) { ForwardHop(player); bs.AddNoise(bs.noisePerHop); }
-
-		if (bs.MoveBackHeld && !player.IsBusy)
-			player.StartCoroutine(BackScootCycle(player));
+		if (bs.MoveLeftTap) StartMove(player, HopCycle(player, Act.Turn, -1f));
+		else if (bs.MoveRightTap) StartMove(player, HopCycle(player, Act.Turn, +1f));
+		else if (bs.MoveForwardTap) StartMove(player, HopCycle(player, Act.Hop, 0f));
+		else if (bs.MoveBackHeld && !player.IsBusy) StartMove(player, BackScootCycle(player));
 	}
+
+	/// <summary>
+	/// Day 267 (Jack): "she wants to hop the chair forwards, but she's tied to it. She gathers herself and heaves her
+	/// weight up and forwards." So the gather comes first, and the impulse (the same one as before) comes with the heave.
+	/// </summary>
+	private IEnumerator HopCycle(PlayerController player, Act act, float side)
+	{
+		Vector3 way = act == Act.Hop ? player.transform.forward : player.transform.right * side;
+		float gather = driver == null ? 0f : act == Act.Hop ? hopGather : turnGather;
+		if (gather > 0f)
+		{
+			gathering = true;
+			Begin(act, Part.Gather, gather, way);
+			yield return new WaitForSeconds(gather);
+			gathering = false;
+			if (Over(player) || isTipped || fallingOver || !player.IsGrounded) { Begin(Act.None, Part.Settle, 0f, way); yield break; }
+		}
+
+		Begin(act, Part.Go, 0f, way);
+		if (act == Act.Hop) ForwardHop(player); else ApplyTurnHop(player, side);
+		if (player.Struggle != null) player.Struggle.AddNoise(player.Struggle.noisePerHop);
+
+		// Until she's down again. The first step or two she's still on the floor, on her way up.
+		WaitForFixedUpdate step = new WaitForFixedUpdate();
+		bool up = false;
+		for (float t = 0f; t < 1.5f; t += Time.fixedDeltaTime)
+		{
+			yield return step;
+			if (!player.IsGrounded) up = true;
+			else if (up || t > 0.15f) break;
+		}
+
+		Begin(act, Part.Settle, hopSettle, way);
+		yield return new WaitForSeconds(hopSettle);
+		Begin(Act.None, Part.Settle, 0f, way);
+	}
+
+	// He's got her, or she's out. What she was gathering herself for doesn't happen, and what's held down goes stale.
+	private static bool Over(PlayerController player) =>
+		!player.isActiveAndEnabled || (player.Struggle != null && player.Struggle.Ending);
 
 	// Hold-to-repeat check for the back-scoot chain, on whichever input path is live.
 	private bool BackScootStillHeld(PlayerController player)
 	{
+		if (Over(player)) return false;
 		BondStruggle bs = player.Struggle;
 		if (bs != null) return !bs.Ending && bs.MoveLayerHeld && bs.MoveBackHeld;
 		bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
@@ -634,6 +748,8 @@ public class ChairRestraint : RestraintBase
 		{
 			AudioManager.Instance.PlaySFX(rockClip, 1f, Random.Range(0.92f, 1.05f));
 		}
+		RockedAt = Time.time;
+		RockedTo = direction;
 		return true;
 	}
 
@@ -853,7 +969,7 @@ public class ChairRestraint : RestraintBase
 	}
 
 	/// <summary>
-	/// One back-scoot cycle. Cassie pushes off the floor with her feet, and
+	/// Back-scoots, for as long as back is held. Cassie pushes off the floor with her feet, and
 	/// the chair shimmies backward a small distance. Mirror of FloorRestraint's
 	/// Inch in cadence (lunge + settle + inter-cycle delay), but:
 	///   - smaller per-cycle distance (foot-push, not full-body lunge)
@@ -866,60 +982,64 @@ public class ChairRestraint : RestraintBase
 	/// movement reads cleaner and the grounded gate at cycle start keeps
 	/// physics from fighting the motion.
 	///
-	/// Hold-S chaining: at the end of each cycle, if S is still held and the
-	/// player isn't busy with another body-committing verb, the next cycle
-	/// starts directly. Matches FloorRestraint.Inch's pattern.
+	/// Day 267 (Jack): "her ankles are bound together. She braces them on the ground in front of her and pushes the
+	/// chair backwards, then replants her feet near the base of the chair." Once he's caught her they're tied to the
+	/// chair's leg too, "so she's only able to push against the ground little by little": half as long, and a much
+	/// shorter push (tiedScootDistance). The chair goes back in steps of physics, so a push gets her as far on a fast
+	/// screen as on a slow one.
 	/// </summary>
 	private IEnumerator BackScootCycle(PlayerController player)
 	{
 		isBackScooting = true;
-
-		float mod = GetMovementModifier();
-		float perCycleDistance = backScootDistance * mod;
-
-		AudioClip scootClip = PickBackScootClip();
-		if (AudioManager.Instance != null && scootClip != null)
+		WaitForFixedUpdate step = new WaitForFixedUpdate();
+		do
 		{
-			AudioManager.Instance.PlaySFX(scootClip, 1f, Random.Range(0.95f, 1.05f));
+			bool nudge = TiedToLeg && driver != null;
+			Act act = nudge ? Act.Nudge : Act.Scoot;
+			Vector3 back = -player.transform.forward;
+			float distance = (nudge ? tiedScootDistance : backScootDistance) * GetMovementModifier();
+
+			// She sets her feet. Out of the settle, so the whole of it takes as long as it always did.
+			float brace = driver != null ? Mathf.Min(backScootBrace, backScootSettleDuration) : 0f;
+			float push = backScootLungeDuration, settle = backScootSettleDuration - brace + Mathf.Max(0f, backScootInterCycleDelay);
+			if (nudge)
+			{
+				float half = (brace + push + settle) * 0.5f;
+				brace = half * 0.32f; push = half * 0.28f; settle = half * 0.4f;
+			}
+			if (brace > 0f)
+			{
+				Begin(act, Part.Gather, brace, back);
+				yield return new WaitForSeconds(brace);
+				if (Over(player) || !player.IsGrounded) break;
+			}
+
+			Begin(act, Part.Go, push, back);
+			AudioClip scootClip = PickBackScootClip();
+			if (AudioManager.Instance != null && scootClip != null)
+				AudioManager.Instance.PlaySFX(scootClip, nudge ? 0.6f : 1f, Random.Range(0.95f, 1.05f));
+			// Day 202: each shimmy is a (quieter) noise event.
+			if (player.Struggle != null) player.Struggle.AddNoise(player.Struggle.noisePerScoot * (nudge ? 0.5f : 1f));
+			if (nudge && player.Struggle != null) player.Struggle.Creak(true, 0.9f);   // the rope round the chair's leg stops her: that's why it's so short
+
+			// The floor grips the chair's legs, then lets go; her legs run out at the end of it.
+			for (float t = 0f, done = 0f; t < push;)
+			{
+				t = Mathf.Min(push, t + Time.fixedDeltaTime);
+				float far = distance * Mathf.Pow(Mathf.Sin(t / push * Mathf.PI * 0.5f), 1.5f);
+				player.Rb.MovePosition(player.Rb.position - player.transform.forward * (far - done));
+				done = far;
+				yield return step;
+			}
+
+			// Her feet go back under her, and a beat of dead time, so each push reads as its own.
+			Begin(act, Part.Settle, settle, back);
+			yield return new WaitForSeconds(settle);
 		}
-
-		// Day 202: each shimmy is a (quieter) noise event.
-		if (player.Struggle != null) player.Struggle.AddNoise(player.Struggle.noisePerScoot);
-
-		// Push phase: shimmy back along -transform.forward over lungeDuration.
-		float elapsed = 0f;
-		while (elapsed < backScootLungeDuration)
-		{
-			Vector3 perFrameDelta = -player.transform.forward
-				* (perCycleDistance / backScootLungeDuration) * Time.deltaTime;
-			player.Rb.MovePosition(player.Rb.position + perFrameDelta);
-			elapsed += Time.deltaTime;
-			yield return null;
-		}
-
-		// Settle phase: chair re-centers under Cassie's weight. No motion;
-		// just a beat of dead time so the next push reads as a discrete rep.
-		yield return new WaitForSeconds(backScootSettleDuration);
-
-		// Inter-cycle pause: preserves discrete-rep cadence on hold-S. Without
-		// it, holding S reads as smooth gliding rather than shimmying.
-		if (backScootInterCycleDelay > 0f)
-		{
-			yield return new WaitForSeconds(backScootInterCycleDelay);
-		}
+		while (BackScootStillHeld(player) && player.IsGrounded);
 
 		isBackScooting = false;
-
-		// Hold-S chaining: if S still held AND player isn't busy with any
-		// other body-committing action, start the next cycle directly. Don't
-		// wait for the next Update tick (would add unpredictable frame of dead
-		// time). Grounded check too — a mid-air chair shouldn't keep scooting.
-		// Shift check matches the kickoff gate: shift-held means rocking input
-		// space, so the scoot chain breaks if the player engages shift mid-hold.
-		if (BackScootStillHeld(player) && player.IsGrounded && !player.IsBusy)
-		{
-			player.StartCoroutine(BackScootCycle(player));
-		}
+		Begin(Act.None, Part.Settle, 0f, Vector3.zero);
 	}
 
 	/// <summary>
@@ -1063,7 +1183,10 @@ public class ChairRestraint : RestraintBase
 		// AnkledToChair: legs are furniture. Kick fully suppressed regardless
 		// of what else is going on with the ankles/knees. Default L1-L3 state.
 		// This is the ONLY state that fully disables the kick.
-		if ((BoundLimbs & BoundLimbs.AnkledToChair) != 0)
+		// Day 267: with BondStruggle he only ties them to the chair once he's caught her. The kick isn't part of
+		// that game, so there, tied ankles are enough to stop it, as they always were.
+		if ((BoundLimbs & BoundLimbs.AnkledToChair) != 0
+			|| ((BoundLimbs & BoundLimbs.Ankles) != 0 && GetComponent<BondStruggle>() != null))
 		{
 			return 0f;
 		}
@@ -1148,6 +1271,12 @@ public class ChairRestraint : RestraintBase
 	public override void OnEnter(PlayerController player)
 	{
 		ApplyChairBody(player);
+
+		// Day 267: her body's part in moving the chair goes on here, so no scene has to change.
+		CassieRig rig = player.GetComponentInChildren<CassieRig>();
+		if (rig == null || rig.GetComponent<CassieLegsDriver>() == null) return;
+		driver = rig.GetComponent<CassieChairDriver>();
+		if (driver == null) driver = rig.gameObject.AddComponent<CassieChairDriver>();
 	}
 
 	public override void OnExit(PlayerController player)
@@ -1260,6 +1389,7 @@ public class ChairRestraint : RestraintBase
 	private void Tip(PlayerController player)
 	{
 		if (isTipped || fallingOver) return;   // Day 261: FallOver calls this as she lands
+		StopMove(player);
 		isTipped = true;
 
 		player.Rb.linearVelocity = Vector3.zero;
@@ -1298,14 +1428,13 @@ public class ChairRestraint : RestraintBase
 		else return;
 
 		lastWiggle = Time.time;
-		bs.AddNoise(bs.noisePerHop);
 
 		Vector3 from = player.transform.position;
 		Vector3 to = from + dir * wiggleStep;
 		bool blocked = WiggleBlocked(player, to, dir);
 		if (blocked) to = from;   // she heaves, the chair only rocks in place
 		Debug.Log($"[ChairRestraint] Wiggle {(blocked ? "blocked" : "moved")}.");
-		player.StartCoroutine(WiggleTo(player, from, to, dir));
+		StartMove(player, WiggleTo(player, from, to, dir));
 	}
 
 	// Would the chair at `pos` push into something solid in the heave's direction?
@@ -1330,9 +1459,25 @@ public class ChairRestraint : RestraintBase
 	}
 
 	// One heave: slide from → to while the chair rolls toward the heave and back.
+	// Day 267 (Jack): "she wants to move along the ground, but she's still tied to the chair. She heaves to inch along the
+	// ground." She gathers herself first, and the chair goes when she does.
 	private IEnumerator WiggleTo(PlayerController player, Vector3 from, Vector3 to, Vector3 dir)
 	{
 		wiggling = true;
+		if (driver != null && wiggleGather > 0f)
+		{
+			Begin(Act.Heave, Part.Gather, wiggleGather, dir);
+			yield return new WaitForSeconds(wiggleGather);
+			if (Over(player)) { wiggling = false; Begin(Act.None, Part.Settle, 0f, dir); yield break; }
+		}
+		to += player.transform.position - from;   // from where she is by now
+		from = player.transform.position;
+		Begin(Act.Heave, Part.Go, wiggleSeconds, dir);
+		if (player.Struggle != null) player.Struggle.AddNoise(player.Struggle.noisePerHop);
+		AudioClip drag = PickBackScootClip();
+		if (AudioManager.Instance != null && drag != null)
+			AudioManager.Instance.PlaySFX(drag, 0.7f, Random.Range(0.85f, 0.95f));
+
 		Transform t = player.transform;
 		Quaternion baseRot = t.rotation;
 		Vector3 axis = Vector3.Cross(Vector3.up, dir);
@@ -1351,6 +1496,11 @@ public class ChairRestraint : RestraintBase
 			Physics.SyncTransforms();
 		}
 		wiggling = false;
+
+		float rest = Mathf.Max(0.1f, wiggleCooldown - wiggleGather - wiggleSeconds);
+		Begin(Act.Heave, Part.Settle, rest, dir);
+		yield return new WaitForSeconds(rest);
+		Begin(Act.None, Part.Settle, 0f, dir);
 	}
 
 	/// <summary>
@@ -1482,6 +1632,7 @@ public class ChairRestraint : RestraintBase
 	public void Upright(PlayerController player)
 	{
 		if (!isTipped || player == null) return;
+		StopMove(player);   // Day 267: a heave she was in the middle of
 
 		Transform t = player.transform;
 		float yaw = t.eulerAngles.y;

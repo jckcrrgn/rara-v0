@@ -65,32 +65,54 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   shard survives; if he watched, he takes it all), SFX pass (table bump, lamp crash,
   rock, tip). IF TIME: the guard tracks her while she hops; Cass's tip animation (the
   visible fall landed Day 261).
-  NEXT SLICE: hop/scoot animation, the kick, anything new.
+  NEXT SLICE: ~~hop/scoot animation~~ (done early, Day 267), the kick, anything new.
 - **Where that stands (Day 263):** room pass ✓ (Day 258). Visible rope joined the slice Dec 27
   and is done ✓ (Day 262, 13 days before its cutoff). Animation: the tip falls instead of
   snapping ✓ (Day 261), and she wriggles slowly against the rope, legs and all, instead of
   yanking at it (Day 263). Free, she hooks her gag down with a flourish before her line, in both
   endings; it hangs round her neck (Day 263, her mouth is a stand-in). Glass sweep (Day 263,
   Jack's calls): he grumbles, goes off for a broom, and sweeps on his next visit, eyes on the
-  floor. Swept glass is gone for good. Found down in it, or seen taking a piece: he clears it on
-  the spot. Left for the freeze: SFX pass (the broom, the glass, the rope drop and the rope
-  rubbing have stand-in sounds, the gag has none).
+  floor. Swept glass is gone for good. If he sees her take a piece he clears it all on the
+  spot. Finding her down in it, he leaves it for the broom (Day 266). Left for the freeze: SFX pass (the broom, the glass, the
+  rope drop, the rope rubbing and the bottle's neck have stand-in sounds, the gag has none).
 - **On trial (Day 263):** "feel for the give", another way to struggle, behind a switch next to the
   beat (F5). Jack plays it from Dec 30 and judges it at the Jan 2 review. The beat ships on Jan 30
   unless this clearly beats it.
-- **Backlog, from Jack's Dec 30 play (Day 265), none of it started:**
+- **Backlog, from Jack's Dec 30 play (Day 265):**
   - [ ] **The other chairs match hers.** Replace them with copies of the chair Cass is tied to, for
     consistency. In VS_Demo: HisChair, CardChair_N, CardChair_S and RollingChair.
-  - [ ] **He checks when we can see him.** Today he can see her from the doorway, off the top of the
-    picture, and that "feels too soon". It should run once he's close enough "that WE can see HIM", so
-    the door becomes the player's last chance. Measured on an ordinary visit: he sees her 1.1 s after
-    the door opens, his legs come into the picture at about 3.8 s, half of him by 4.2 s.
-  - [ ] **No more bond progress bar.** The ropes show it: "I'm satisfied with the way progress is shown on
-    the bonds themselves." (`BondStruggleHUD.showBondBar`, and its line in the GDD.)
-  - [ ] **Animate her hiding her hands.** "Right now they just snap back there." The move has to fit in
-    `handsBackTime` (0.4 s), because that's also how long she needs before he sees them.
-  - [ ] **What her hands do after the strike.** "Right now her hands just kinda float in front of her. It
-    looks like she doesn't know what to do with her hands."
+  - [x] **He checks when we can see him** (Day 266). He used to see her from the doorway, off the top of
+    the picture, 1.1 s after the door opened, and that "feels too soon". Now it's when his belt is in the
+    picture, so the door is the player's last chance: 2.7 s, or up to 4.2 s when he stops in the doorway
+    to listen, which he does half the time (Jack's pick). Until then he can only hear her.
+  - [x] **No more bond progress bar** (Day 266). The ropes show it: "I'm satisfied with the way progress is
+    shown on the bonds themselves." The F1 readout still lists every bond.
+  - [x] **Animate her hiding her hands** (Day 266). "Right now they just snap back there." They go round
+    her sides and in behind her, the right one first, in the same 0.4 s (`handsBackTime`), because that's
+    also how long she needs before he sees them.
+  - [x] **What her hands do after the strike** (Day 267). "Right now her hands just kinda float in front of
+    her. It looks like she doesn't know what to do with her hands." She grips the seat with her left,
+    raises the broken neck of the bottle in her right and watches him go down. Then she tosses it over her
+    shoulder, eases off and says her line. In the GDD: **Making sure he's down**.
+- **From Jack's Dec 31 play (Day 266):**
+  - [x] **Make the lamp's glass usable.** "It feels like the lamp shards are almost impossible to make use
+    of." He's off looking for the broom for longer and can't hear her from there (Jack's pick), so she has
+    21 to 27 s with the glass instead of 4. Hauling her up, he leaves it on the floor.
+  - [x] **Tell the player what the table edge does** (Day 266). Two lines from Cass, by Jack: "There's gotta be
+    something around here I can use to cut these ropes" in place of "This could take a while...", and "Yes!"
+    on her first good pull against the edge. She says neither with him in the room.
+- **From Jack's Jan 1 play (Day 267):**
+  - [x] **Each rope on her legs has to be untied** (Day 267). "Once she finishes, all bonds on her legs drop away.
+    This is wrong." Above her knees, below them and her ankles are three ropes now, each with its own knot. In the
+    GDD: **Every rope costs her**.
+  - [x] **Her hands untying read as free** (Day 267). "Her palms are up, and the hands move together in lockstep. It
+    gives the impression that her hands are still bound." One holds the knot and the other draws the rope out.
+  - [x] **Animate her chair moves** (Day 267, pulled in from the next slice). "I count 4": scooting back, hopping,
+    tipping, and inching along the floor. Once he's caught her, her ankles are tied to the chair's leg, and a scoot
+    gets her 5 cm a second instead of 18. In the GDD: **She moves the chair**.
+  - [ ] **Rope on the floor gives her away.** "The spent bonds on the floor are eye-catching, and they would be to
+    the guard, too." Maybe she picks it up and wraps it back round herself to feign, maybe she sits so he can't see
+    it. "Probably deserves it's own design session."
 
 **Checkpoints (confirmed Day 235):**
 

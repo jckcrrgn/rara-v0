@@ -23,12 +23,11 @@ using System;
 ///     is Wrists | Ankles | AnkledToChair. Cleared when the chair breaks
 ///     (post-tip), leaving Ankles alone — she's free of the chair but her
 ///     legs are still tied together.
-///   - Knees: reserved. Not part of any default Act 1 restraint; available
-///     as a runtime escalation flag once it has a mechanical job. Leading
-///     candidate (Day 35): disables mermaid-kick by killing hip leverage
-///     when legs are bound together — Ankles alone allows a reduced kick,
-///     Ankles + Knees fully suppresses it. See ideas.md for the parking-lot
-///     entry and alternative candidates.
+///   - Knees: her legs are tied together above and below her knees. The guard
+///     adds them on his first and second catch (BondStruggle.kneeRopes, Day
+///     267), and each costs her the time it takes to get out of it. They
+///     also take the hip leverage out of a mermaid-kick (ChairRestraint: 0.6
+///     of a free kick, where Ankles alone is 0.8).
 ///
 /// SEMANTIC INVARIANTS
 /// -------------------

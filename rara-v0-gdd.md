@@ -255,6 +255,8 @@ level" pivot, and stays parked for the weekly review.
    `turnTime` (1.4 s), then it ramps. Door + lean-in = watching. Leaving ramps down
    over 0.8 s, then he's listening again and can turn back. The door evidence check is
    off on these levels. Inspection is continuous.
+   *Day 266: from the door until he's in the picture he can only hear her. See **He sees her
+   once we can see him**.*
    **Revised Day 202 after first play: noise never catches her.** He doesn't punish
    sound. He likes watching her struggle. What he's stopping is the escape, so the
    only catch is free hands out at attention ≥ 0.75. Noise only decides how often he
@@ -267,6 +269,7 @@ level" pivot, and stays parked for the weekly review.
 3. **Bonds: wrists + Ankles at start** (the L/R ankle pair became one Ankles bond,
    Day 208: her ankles are tied together). **Elbows tied on at the first catch** (struggle-
    only, can't untie). Later catches only tighten. Escalation line: "My ELBOWS? Really?"
+   *Day 267: the first catch also ties her above her knees, and the second below them. See **Every rope costs her**.*
 4. **Every bond free = slipped out.** A stub second win alongside the bottle strike.
    The guard stands down, Cassie says "Rookie knots.", and `OnPlayerFreed` fires. The
    real free state (pillar 2) replaces this.
@@ -282,7 +285,7 @@ reach of where she took it, it goes back on the table and nothing's out of place
 else, it goes on the floor beside her (`setDownOffset`), where she can pick it up again.
 Hands come out, `noisePerSetDown` 0.05, the knot cue returns.
 **A bottle on the floor is evidence.** One roll per visit, made when his body first comes
-within `strayNoticeRange` 2 m of it while watching (so the walk in, not the door):
+within `strayNoticeRange` 2 m of it while watching (so once he's well into the room):
 `strayNoticeChance` 0.4 that he notices: +`suspicionPerStray` 0.65 and a line. That's past
 the tell, so one miss after it sends him in to check. On a check or a catch he puts it back
 on the table. **Bottle in hand = hands out, and it shows:** hands out carries it to her lap,
@@ -303,7 +306,7 @@ come back: see **Hearing him tie her up** (Day 265).
 
 **Which bond (Day 265, Jack):** "The RS to choose a bond is starting to feel vestigial... I occasionally
 have the realization of 'oh yeah, I can choose the bond', quickly followed by 'but why would I?'" So she takes
-them in order: elbows, wrists, ankles. `chooseBond` on `BondStruggle` brings the choice back, for when a freed
+them in order: elbows, wrists, then down her legs. `chooseBond` on `BondStruggle` brings the choice back, for when a freed
 limb changes what she can do (legs free: walk, kick; elbows free: the wrists go quicker; get up off the chair).
 Not before Jan 30.
 
@@ -554,19 +557,43 @@ Both ways of struggling. On `BondStruggle` levels his feet are heard one step at
 | Muffled steps, up and down, left and right | He's outside and hasn't heard a thing |
 | The steps stop | He's heard something and he's listening (noise 0.12). Under 0.06 for a bit over a second and he walks on |
 | Steps getting louder | He's on his way in. Quicker if he heard something |
-| The handle, and the door opening | About a second before he can see her. 0.6 s if he heard something, and he's rougher with it. His steps are clear from here on |
+| The handle, and the door opening | Her last chance: 2.7 s before he can see her. 2 s if he heard something, and he's rougher with it. His steps are clear from here on (Day 266) |
+| His steps stop in the doorway | He's listening. Any noise brings him straight in (Day 266) |
 | The door shutting | He's gone. His steps are muffled again |
 
 A line on screen says it the first two times: "He's stopped to listen. Ease off."
 
-**The door is Jack's:** "We should add a door sound when he enters and leaves." It opens the moment his eyes start to
-come up on the way in (`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while
-he's in the room. If he turns round before he's out, it never shut, and there's no second sound. After a catch
-he leaves in the dark: it bangs just as the lights are back. When he takes her, or goes down, or she slips out,
-there's no door. Sound only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
+**The door is Jack's:** "We should add a door sound when he enters and leaves." It opens just before he's through it
+(`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while he's in the room.
+If he turns round before he's out, it never shut, and there's no second sound. After a catch he leaves in the dark:
+it bangs just as the lights are back. When he takes her, or goes down, or she slips out, there's no door. Sound
+only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
 `Assets/Resources/GuardDoor`.
 
 - [ ] The door clips are stand-ins, like the steps: SFX pass.
+
+### He sees her once we can see him (Rara Day 266)
+
+Jack, after playing the door: "Having the check run when he's in the doorway (and therefore offscreen) feels too soon.
+Let's run it when he gets close enough that WE can see HIM. That way the door sound functions as a 'last chance'
+indicator to the player."
+
+| On his way in | What he can tell | Lasts |
+|---|---|---|
+| The door opens | He can hear her. A miss counts, and so does the rope squealing. Her hands don't | 1.4 s (0.8 s if he heard something) |
+| Half the time he stops in the doorway and listens (Jack's pick from three) | The same. A miss or a fumbled knot ends it and he comes straight in. A good pull doesn't | 0.8 to 1.5 s |
+| He walks in. His boots come into the picture | The same | 1.3 s |
+| His belt is in the picture | He sees her: free hands out are a catch, and pulls under his eye count | until he turns to go |
+
+So the door gives her 2.7 s, up to 4.2 s if he stops, and never less than 2 s. She needs 0.4 s of it to get her
+hands back (`handsBackTime`).
+
+- In the picture means the game camera's picture, measured (`InThePicture`). Move the camera and it follows. Leaning
+  over her he always sees her, wherever the camera is.
+- He never stops in the doorway when a noise brought him. How long he listens is random, how fast he looks isn't.
+- With the broom he takes one look at her as he comes into the picture, then minds the floor.
+- Knobs on `GuardController`, under "Coming in": `seesHerFrom`, `earsOnly`, `stopsInDoorway`, `doorwayListens`,
+  `doorwayHears`.
 
 ### Hearing him tie her up (Rara Day 265)
 
@@ -597,6 +624,134 @@ material's Base Color still tints everything on her, so that flat is painted lig
 
 **What he's added shines.** After a catch, the rope she didn't have on before is twice as bright when the lights come
 back, and settles over two and a half seconds. Everything is under Colour on `BondRopes`, and moves while you play.
+
+### Every rope costs her (Rara Day 267)
+
+**Jack:** "Bonds are the literal and mechanical constraints on Cass, and each one must matter. The cost of each bond
+is that she must expend time and energy escaping each one. All this means: even if her hands are free, she has to
+untie each bond on her legs, and we need the animations to match."
+
+So a rope you can see round a limb is a bond, with a knot of its own. Before this the game drew three ropes on her
+legs and counted one: her ankles. She untied those, and the two round her knees fell off with them.
+
+- **What he adds.** His first catch ties her above her knees, as well as her elbows. His second ties her below them.
+- **She works down:** elbows, wrists, above her knees, below her knees, ankles. A cutter in her hands goes the same way.
+- **One knot at a time.** She turns to face her legs, leans as far as that knot needs, and looks at it. The prompt sits
+  on the knot you can see. When the rope's off it falls by itself, and her hands go on to the next one.
+- **Caught again,** any she'd got off go back on. He undoes 30% of each and ties it tighter, the same as her other bonds.
+
+| Caught | Ropes on her legs | Correct presses, from the start | Before |
+|---|---|---|---|
+| Never | Ankles | 10 | 10 |
+| Once | Above her knees, ankles | 13 + 13 = 26 | 13 |
+| Twice | Above, below, ankles | 16 + 13 + 16 = 45 | 16 |
+
+**Her hands work the knot.** Jack, on the first version: "Her palms are up, and the hands move together in lockstep. It
+gives the impression that her hands are still bound. She wants to untie the bonds. Against her are the knots and time."
+
+- **Two hands, two jobs.** One digs its fingers in under the loop and the other holds the knot down. They come at it
+  from either side, palms to the rope, elbows out.
+- **A right press** draws a length of rope out the way the loop points, in her fingers where you can see it. She lets it
+  fall and goes back in for more. The next loop says whose turn it is.
+- **Against her, the knot.** Tight, it gives her 7 cm at a time. Nearly undone, 11. A wrong press jams: hardly any rope
+  comes, and the knot jerks her other hand along.
+- **Against her, time.** No press, no pull. Jack: "If the player isn't giving input, her hands shouldn't be moving."
+  Between pulls she holds still, one hand with its fingers already in under the loop.
+- **With something sharp,** her right hand cuts and her left one holds.
+- **Nothing to untie, or holding the bottle,** her hands lie palm down on her thighs, apart, with the bottle standing up
+  out of her right fist. They used to be clasped palms up, and the bottle went through her leg.
+
+**Code:** `kneeRopes` on `BondStruggle` puts "Knees" and "Shins" in the list just before the ankles, so a scene saved
+with the old list gets them too. `BondRopes` draws each and says where its knot is, and takes its loose end to her hand
+while she's pulling it. The moves are under "Her knees", "Torso", "Timing" and "Working a knot" on `CassieHandsDriver`.
+`Draw Out` is how far she pulls, if it needs to be bigger on screen.
+
+**Never turn her collarbones.** They aren't in her avatar, so `CassieRig` can't put them back after a frame. Turned a
+little every frame, they spin: that's what bunched her arms and her chest ropes at her sternum on Day 267.
+
+**Open:**
+- [x] ~~Jack's eye on her hands at each knot.~~ "Much better."
+- [ ] How long her legs take now: is 45 presses a cost or a chore?
+- [ ] The wraps round her chest still come off with her elbows, as one rope.
+- [ ] **Rope on the floor.** Jack: "the spent bonds on the floor are eye-catching, and they would be to the guard,
+      too." For a design session of its own. It matters more now, because there's rope on the floor while she's still
+      working on the rest.
+
+### She moves the chair (Rara Day 267)
+
+Before this the chair moved and she sat in it. Now it moves because of what she does. Jack's four briefs are in
+`Design/day255-chair-animation-briefs.md`, in his words.
+
+- **Scoot back.** "Her ankles are bound together. She braces them on the ground in front of her and pushes the chair
+  backwards, then replants her feet near the base of the chair." She folds over to set her feet, 8 cm out. Then she
+  throws her back against the chair and it goes. Her feet stay on their spot on the floor, her legs straighten behind
+  them, and at the end of it they step back in.
+- **Scoot back, caught once.** From his first catch her ankles are tied to the chair's leg too: "she's only able to push
+  against the ground little by little." Her feet can't go out in front of her, so all she has is her toes and her weight
+  thrown back. Short pushes, two in the time of one, and the rope creaks as it stops her. There's a rope to see: round both
+  her shins and the leg behind them, above the one round her ankles. It's the same bond and comes off with it.
+- **Hop.** "She gathers herself and heaves her weight up and forwards." She folds down over her knees, then heaves, and the
+  back legs leave the floor first. Her feet push off last and come through to land. The landing folds her again.
+- **Turn.** Not one of the four, but it's a hop too. She winds up the other way and throws a shoulder round.
+- **Tip.** "She heaves herself to the side to try to tip the chair." Every push is her whole weight, head last, and she hangs
+  out there for as long as it's still going her way. When it goes, she tucks her head in.
+- **Inch along the floor.** "She heaves to inch along the ground." She curls away from where she wants to go, then throws
+  herself at it and the chair drags after her. The drag is a sound now; those heaves were silent.
+
+| | Before | Now |
+|---|---|---|
+| Hop | leaves the floor as the key goes down | 0.16 s later, after the gather. As far and as high |
+| Turn hop | the same | 0.1 s later |
+| Scoot back | 28 cm a second | the same |
+| Scoot back, caught | 18 cm a second | 5 cm a second, each push half as loud |
+| Tip | | the same pushes, as strong, caught or not |
+| Heave on the floor | moves as the key goes down | 0.14 s later. As often and as far |
+
+With her hands out on a knot she does a third of it and her feet stay in. A hop or a push to tip stops a scoot; nothing
+stops a hop.
+
+**Code:** `ChairRestraint` still moves the chair, and says what she's in the middle of (`Doing`, `At`, `Through`).
+`CassieChairDriver` acts that out on top of everything else she's doing. It puts itself on her when the level starts, so
+no scene had to change, and it only changes what you see. Her poses are a table at the top of it, with a slider for how
+much of each. `hopGather`, `turnGather`, `backScootBrace`, `tiedScootDistance` and `wiggleGather` are on `ChairRestraint`.
+Which catch ties her to the chair is `chairLegFromCatch` on `BondStruggle`, and `BondRopes` draws that rope.
+
+**Open:**
+- [ ] Jack's eye on each move, and his thumbs on the 0.16 s before a hop.
+- [ ] Still silent, with empty slots: leaving the floor, a push to tip, and the crash when she goes over. SFX pass.
+
+### Making sure he's down (Rara Day 267)
+
+**Jack:** "After the strike, she wants to make sure he's down and she wants to be ready in case he's not. I'm
+picturing the hand not holding the bottle (her left) gripping the chair seat on her left side to give her leverage.
+Her body is tensed and ready to act further if needs be. But once he's down, she relaxes a bit and delivers her line
+with poise and confidence and a touch of sass."
+
+Before this her hands ended up hanging between her knees while she looked at her own lap.
+
+- **It lands.** Her eyes go to him. The swing itself hasn't changed.
+- **Braced,** a third of a second after the swing. Her left hand grips the edge of the seat and she leans off it
+  towards him, her right hand back up, with the neck of the bottle still in it, broken end out.
+- **Watching.** She stays like that while he goes down, and half a second longer in case he moves.
+- **Eased,** over three quarters of a second. A flick of her wrist sends the neck back over her shoulder, and it
+  clinks on the floor behind her. She turns back and sits up. Her right hand comes down on her thigh, and her left
+  lies on the edge of the seat.
+- **Her gag and her line,** as they were. Her left hand leaves the seat for the gag and goes back to it.
+
+**The neck** is Jack's pick: "Yes, and she drops it once he's down." The bottle still shatters on him, so this is
+what's left in her hand. If she only opens her hand, it falls through her own forearm and the seat. So she tosses
+it, and that's also how you know she's satisfied he's down.
+
+It all fits in the pause that was already there (`SliceCoordinator.beatPause`, 1.5 s), so the ending is no longer.
+It works wherever he's standing. With her chair on the floor she settles the way she used to, and keeps no neck.
+
+**Code:** `CassieStrikeDriver`, under "Making sure he's down" in the Inspector, with a tick box to turn it off.
+`CassieArm` puts her hand where it's told; her gag uses it too. `BottleNeck` is what's left of the bottle, made when
+`BottleSmashOnContact` hides the whole one (`Leaves Neck` there turns it off, and she raises a bare fist).
+
+**Open:**
+- [x] ~~Jack's eye on the pose, the toss and the timing.~~ "It looks good."
+- [ ] The neck's clink is a stand-in: SFX pass.
 
 ### Her gag comes down (Rara Day 263)
 
@@ -708,10 +863,10 @@ dies when this lands. **In the demo** (decided Day 207).
 | Beat | Her sway: the rope stops her on it (RopeCatches, Day 265; Wriggle Day 263; YankOnBeat before) | Timing runs to redo |
 | Give (prototype) | The pad's purr finds it. Working it puts her into the wriggle (the groove). Replaces Beat if it wins | Prototype Day 263, version 4 Day 265, judged Jan 2 |
 | Too loud (prototype) | The rope squeals, then his steps stop | Day 265 |
-| Where he is | His steps: pacing, stopped, coming. The door: he can see her, he's gone | Day 265 |
+| Where he is | His steps: pacing, stopped, coming. The door: last chance, he's gone. He sees her once you see him | Day 265, 266 |
 | Hit / miss | Audio after the press | Done |
 | **Which bond** | Head and eyes go to it (wrists, an ankle, over the shoulder for elbows). Sway biased toward that limb | Code Day 208 (`CassieStruggleDriver` Bond look). Values by eye, pending |
-| **Progress** | The rope gives: slack and slide with progress, snap on free. Strain on that limb grows | Next. Needs ankle ropes: only the wrists have rope today |
+| **Progress** | The rope gives: it goes from tight and neat to loose and sloppy on her, and drops when it's free (`BondRopes`, Day 262). Nothing on screen: the bar under the bond went Day 266 | Done |
 | Hands out / hidden | Feign pose (`IsFeigning`) | Done |
 | Catches | You hear him tie her (Day 265), then his line. The rope he's added shines when the lights come back | Done, cries are PLACEHOLDERS |
 | **Knot** | Bight glyph pinned to the knot, pointing `knot[0]` (Day 212) | Code Day 212 (`BondStruggleHUD` knot cue). Interim for the 3D bight |
@@ -757,8 +912,8 @@ Hiding the hands lifts it. Defaults are unverified on this rig, so flip signs by
 
 **Bond selection (Day 208): relative, in screen space.** A flick moves the selection from
 the current bond to the nearest bound bond that way *on screen*. Down from wrists is
-ankles, up is elbows. Later, down from knees is ankles, and with each ankle tied to its
-own chair leg, left and right step between them as the camera shows them. Each bond sits
+ankles, up is elbows. Down from her knees is the rope below them, then her ankles (Day 267). Later, with each
+ankle tied to its own chair leg, left and right step between them as the camera shows them. Each bond sits
 at the midpoint of its anchor bones (default by limb, overridable per bond). Cone ±45°;
 closest wins, alignment breaks near-ties. One flick, one step: holding doesn't repeat.
 Nothing that way: stay put. A freed bond hands the selection to the nearest one still tied.
@@ -774,14 +929,22 @@ between bound, feigning and hands out, so the body has to as well.
 |---|---|---|
 | Bound | Behind her back, wrists together, the grind | "Struggle" |
 | Feigning | **Identical to bound**, plus the compliant dip. Player's tell: the slack wrist rope (with rope progress) | He can't tell |
-| Hands out | Forward on the selected knot (`CassieHandsDriver`, two-bone IK). Each untie input tugs along the pressed direction, the bight's direction | "Exposed, working" |
+| Hands out | Forward on the selected knot (`CassieHandsDriver`, two-bone IK). Each untie input draws rope out along the pressed direction, the bight's direction: **Every rope costs her** | "Exposed, working" |
 
 Out in 0.25 s. Back in `handsBackTime` (0.4 s), which is the hide budget, so the picture
 matches what he sees. Hands out with nothing untieable selected: hands in her lap. The
 strike and a held item own the arms; the layer fades out for them. Knot = the bond's
 anchor midpoint + `knotOffset` until the ropes carry it. IK runs in a post-apply pass on
-`CassieRig` so it sees the torso lean. Knees (escalation, post-demo) are a new bond with
-knee anchors: no new animation.
+`CassieRig` so it sees the torso lean. The ropes round her knees are bonds too (Day 267), and her hands go to the
+knot you can see: **Every rope costs her**.
+
+**Hiding them (Rara Day 266).** Jack: "we need to animate her hiding her hands. Right now they just snap
+back there." From her lap, or holding the bottle, they did it in one frame. From her ankles they went
+straight through the seat and her hips. Now her elbows go out, each hand goes round her side and in behind
+her, and her right wrist lands first with the left one across it, while she sits up. It's still 0.4 s, and
+it ends in exactly the pose she's in when they've never been out, so he still can't tell. Bringing them out
+goes the same way round, in 0.25 s. The bottle goes round with her hand. With her chair on its side it's
+the same move: her hands, elbows and lean go by her own up, not the room's.
 - [ ] Set targets, pole, lean in VS_Demo by eye (Debug Force Reach holds the pose).
 - [ ] Untested: can she reach her ankles seated without the arms locking straight? If not,
       more lean, then knot higher on the rope.
@@ -856,7 +1019,8 @@ Free hands seen while he's watching are still the instant, heavy catch.
 - Suspicion resets every visit and after a clean check. Only pulls made while he's
   looking count (attention > 0). A freed bond counts as evidence (100%).
 - Filled on the approach: he finishes walking up, then checks. From the door he takes the
-  lean-in route; from inside the room he goes straight to her.
+  lean-in route; from inside the room he goes straight to her. (Day 266: filled in the doorway,
+  he comes straight in and checks.)
 - New state `Checking` (attention 1, no strike window). `BondStruggle.OnPullResolved`
   (Start / Hit / Miss / Spam, tool engaged) is what he reads.
 
@@ -871,6 +1035,7 @@ Free hands seen while he's watching are still the instant, heavy catch.
 2.5 m of her (flat). From the door (~6 m) a miss looks like any other squirm; on the walk in
 and at the lean-in (`leanInStandoff` 1 m) he can tell. Free hands and mashing still read from
 the door. A stray bottle works the same way (`strayNoticeRange`, see Bottle vs. untie).
+*Day 254: misses count at any range. Day 266: free hands read once he's in the picture.*
 
 **Day 254 (Jack, Dec 19): pulls under his eye.** Recording the perfect-pull GIF, Cass
 pulled a 10-Perfect streak while he leaned over her and was free seconds after he left.
@@ -914,18 +1079,22 @@ Same in VS_Demo and the code defaults.
 **Making the edge readable.**
 - **Sound.** `edgeHitClip` plays instead of the leather creak on a good pull at the edge.
   Placeholder: ripBedsheet.wav (0.4 s tear) until a real rasp.
-- **Bond bar.** Each pull's worn piece hangs 0.35 s, drops and fades, moving from the
-  pull's frame. Barehand slivers (~1.5 px) vanish; edge pulls (~7 px) shed a visible chunk.
-- **Cassie hints** (`EdgeHintMutters`). After 8 good barehand wrist pulls: "Could do this
-  all night. Rather not." Inside the edge's reach with wrists bound: "That edge'll do."
-  Background mutters, once each; both stand down once she uses the edge.
+- ~~**Bond bar.** Each pull shed a piece of it; the edge shed a bigger one.~~ Gone Day 266: Jack's happy
+  with "the way progress is shown on the bonds themselves". An edge pull loosens the rope on her about
+  four times as much as a barehand one, and it sounds different.
+- **Cassie hints** (`EdgeHintMutters`, lines by Jack). After 8 good barehand wrist pulls:
+  "There's gotta be something around here I can use to cut these ropes." Inside the edge's
+  reach with wrists bound: "The table edge..." On her first good pull against it: "Yes!"
+  (Day 266), because with the bar gone something has to say that this is the better way.
+  Background mutters, once each, never with him in the room. The first waits until he's out
+  in the hall, and isn't needed once she's seen the edge. Neither hint is once she's used it.
 - **The cost.** A missed saw in his sight is `suspicionPerToolMiss` 0.7 (Day 211): the
   edge is fast, and loud with him watching.
 
 **Scissors on the ankles: a snip, not a beat.** Free hands holding a cutting tool on an
 untieable bond = a cut. Her hands come out to the knot like untying (`CanCut`). Each press
 is one snip, at most one per 0.5 s, 20% of the bond (tightness divides it). No bout, no
-sway, no timing grade; small noise. Each good cut tugs her hands sideways, alternating.
+sway, no timing grade; small noise. Each good cut is one stroke of her right hand, and her left one holds the rope (Day 267).
 `snipClip` falls back to the edge hit. Wrists while bound keep the rhythm path.
 
 **Demo pass test:** a cold player uses the table edge without being told.
@@ -1070,12 +1239,13 @@ Keep lines short. 5–10 words max. No voice acting needed for v0. Mutters are s
     as L7's spotlight mechanic, so it moves later or joins L7.
 
 - **L7 — The Hotel Room, guard in the room** *(Feign debut, visible guard; built as VS_Demo, the Nov 21 free demo; decided Day 233)*: Continuation of L6's hotel/thriller setting. The offstage guard from L6 becomes physical — visible model, line-of-sight or proximity awareness, investigation behavior. Cassie escapes initial restraint, hears the guard approaching, must **Feign** (debut) to avoid detection: re-pose into bound posture, drift threshold determines whether guard is fooled or escalates to re-restraint. Pays off the offstage threat seeded in L6. Builds: guard AI, Feign verb + drift/detection mechanic, visible guard model + animations.
-  **Slice 2 (Day 248–254):** the room becomes a puzzle. The lamp is her one big bait: bump the table (3 hops) to walk it off the open edge, and the crash brings him. The glass is her blade, reached by **tipping the chair** (it stays whole; she lies on her side, still tied). He finds her down ("Going somewhere?"), hauls her upright, sweeps the glass he can see, checks, then the cinch duel. See `game-dev-plan.md` Next.
+  **Slice 2 (Day 248–254):** the room becomes a puzzle. The lamp is her one big bait: bump the table (3 hops) to walk it off the open edge, and the crash brings him. The glass is her blade, reached by **tipping the chair** (it stays whole; she lies on her side, still tied). He finds her down ("Going somewhere?"), hauls her upright, checks, then the cinch duel. The glass stays on the floor until he sweeps it (below). See `game-dev-plan.md` Next.
   **Room pass 1 (Day 255): her body is chair-sized.** Her physics box was a 1 m cube (the guard read as a forcefield, she couldn't get flush to the table, and the tipped chair floated). In VS_Demo it is now 0.5 wide × 1 high × 0.6 deep, centre 5 cm forward for her knees (a scene override; Levels 1–6 keep the cube). The code reads the box instead of assuming the cube: wiggle and lay-down overlap checks, lay-down height, the tip markers 1 cm outside its sides. `tipOverAngle` 45° lowers her centre of mass so she still goes over at the lean the rock was tuned on (a 0.5 m box alone goes at ~27°). First play (Jack): the forcefield is gone, but turn-hops spun ~90° and tips were too forceful (the narrow box has a third of the cube's turning inertia, and a lower centre of mass halves the energy a tip takes). Fix: `keepCubeInertia` pins the cube's inertia; the rock impulses scale ×0.7 (`rockAngularImpulse` 0.4 → 0.28, `rockLateralImpulse` 1.5 → 1.05) so a tip takes the same pumping.
   **Room pass 2 (Day 256): the table has legs.** It was a solid 1 m block sunk into the floor, so a tip beside it hit a wall. Now: a 5 cm tabletop (the Table's own collider, so the lamp walk and the bump work as before; top still at 0.77 m) on four 6 cm legs, one of them the TableEdge post. Upright she's taller than the gap and still bumps the top; tipped she's 0.5 m and can lie half under it. When the guard hauls her up from under it, `Upright` slides her out past the nearest edge of the top first (`PushClear` / `SideEscape`; his own collider is ignored).
   **Room fixes (Day 256, Jack).** Lowering her centre of mass to keep the cube's 45° lean was wrong: it's instantly noticeable and breaks the player's sense of physics (bottom-heavy, she eased over instead of crashing). It's back at the middle of her box (`centreOfMassHeight` 0 = 0.5 m; she goes over at ~27°), and the rock is tuned instead: Jack's values `rockLateralImpulse` 0.6, `rockAngularImpulse` 0.1. Rule: tune the input, not the body. Also fixed: after a haul-up she couldn't lean or turn (Unity doesn't restore a custom inertia when FreezeAll comes off), so `Upright` re-applies her body.
   **Room pass 3 (Day 258, Jack): a warehouse office.** The old room was 8×12 m with the play in a 3 m patch and an off-kilter table that dropped glass into corners. Now a 5×8 m night-shift office in a warehouse, laid out like a real lived-in room, everything squared to the walls: work on the west wall (foreman's desk, drawer facing the room, filing cabinets), break on the east (counter, coffee maker, microwave, mini-fridge, the card table with a green felt top and two chairs; hers is the missing third), rest on the south (couch, space heater, a steel shelf of zip ties, tape and rope). The lamp is on the card table because the overhead tube is dead. The table sits against the east wall, so its open side is the room and the lamp only falls into open floor. Distances from her start match the old room (table about 1 m, desk drawer about 2 m); the fixed camera is re-centred on the room so the desk and the table both frame. The guard's walk from offstage to the door keeps its old length. Storytelling: a MISSING flyer of a college girl (distinctly not Cassie) lies on the card table; the face is a placeholder silhouette until Jack supplies one. Show, don't tell.
-  **The glass sweep (Day 263, Jack's calls).** The glass is on a clock. When the guard has seen it he grumbles off for a broom (the line shrinks to nothing as he walks off screen: that's her warning), and it's hers for the 15 to 20 seconds he's gone. Next visit he sweeps it all up, piece by piece, with his eyes on the floor: he hears a miss and a loud noise makes him look up, but he doesn't watch her hands. Swept glass is gone for good. If he finds her tipped over in it he clears it on the spot. If he sees her take a piece he hauls her up, takes that one and all the rest, and it goes on to the usual cinch duel, not a catch. A piece she took while he wasn't looking, she keeps. Knobs are on the GuardController (when and what) and the GuardBroom on the Guard (how he moves).
+  **The glass sweep (Day 263, Jack's calls; reworked Day 266).** The glass is on a clock. When the guard has seen it he grumbles off for a broom (the line shrinks to nothing as he walks off screen: that's her warning). He's gone looking for it for 10 to 16 seconds (`broomHunt`), and once the door has shut behind him he's out of earshot: his steps fade away down the hall, and nothing she does brings him back. That's when she can go over, the loudest thing she does. From the door shutting to him seeing her it's 21 to 27 seconds, and his steps coming back are her warning. Go over while the door's still open and he hears it and turns round. Next visit he sweeps it all up, piece by piece, with his eyes on the floor: he hears a miss and a loud noise makes him look up, but he doesn't watch her hands. Swept glass is gone for good. If he finds her tipped over in it he hauls her up and leaves the glass where it is. After the usual check and duel he sweeps it, if he has the broom with him, or goes off for one. If he sees her take a piece he realises what she's trying to do: he hauls her up, takes that one and all the rest, and it goes on to the usual cinch duel, not a catch. A piece she took while he wasn't looking, she keeps. Knobs are on the GuardController (when and what) and the GuardBroom on the Guard (how he moves).
+  *Why it changed (Day 266, Jack):* "It feels like the lamp shards are almost impossible to make use of." Going over brought him back, so he saw her 3.8 seconds after she landed, and he cleared all the glass as he hauled her up. A longer trip for the broom couldn't fix that on its own. He had to be out of earshot too, and leave the glass alone.
 
 ### Act 3 — Showpiece + Finale (Levels 11–12)
 **Setting:** Confined and personal. The villain's study (L11), then a wider room in the same building (L12). Bookshelves, a desk, framed degrees on the wall, a humidor — the *person* responsible is finally implied by the space, not just by goons offstage. No environmental hazard systems (no rising water, no electrified floors, no tilting rooms, no conveyor belts, no laser grids — all cut from scope).

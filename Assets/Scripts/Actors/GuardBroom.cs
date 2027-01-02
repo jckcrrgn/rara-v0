@@ -393,9 +393,12 @@ public class GuardBroom : MonoBehaviour
 		return true;
 	}
 
-	static bool Blocked(Vector3 p, Transform her, Collider mine)
+	static bool Blocked(Vector3 p, Transform her, Collider mine) =>
+		(her != null && Flat(her.position - p).magnitude < ClearOfHer) || InFurniture(p, her, mine);
+
+	/// <summary>Would he be standing in the furniture there? She and the glass don't count.</summary>
+	public static bool InFurniture(Vector3 p, Transform her, Collider mine)
 	{
-		if (her != null && Flat(her.position - p).magnitude < ClearOfHer) return true;
 		Vector3 floor = p;
 		foreach (Collider c in Physics.OverlapCapsule(floor + Vector3.up * 0.36f, floor + Vector3.up * 1.3f, BodyRadius,
 			~0, QueryTriggerInteraction.Ignore))
