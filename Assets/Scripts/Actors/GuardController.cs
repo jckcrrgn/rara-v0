@@ -107,6 +107,7 @@ public class GuardController : MonoBehaviour
 		Downed,
 		Checking,   // Day 211: walked in on suspicion, examining her bonds
 		Sweeping,   // Day 263: clearing up the lamp glass, eyes mostly on the floor
+		Rushing,    // Day 268: her last rope's off and he's in the room, so he runs at her
 	}
 
 	public GuardState CurrentState { get; private set; } = GuardState.Offstage;
@@ -531,6 +532,19 @@ public class GuardController : MonoBehaviour
 		"(caught if a bond is past checkEvidence, else the cinch duel). Line by Jack.")]
 	[SerializeField] private string edgeCheckLine = "Where do you think you're going?";
 
+	[Header("She's loose, and he's in the room (Day 268, Jack)")]
+	[Tooltip("Her last rope comes off in front of him. It takes him this long (s) to believe it...")]
+	[SerializeField] private float rushAfter = 0.18f;
+	[Tooltip("...and then he runs at her: how fast, flat out (m/s).")]
+	[SerializeField] private float rushSpeed = 4f;
+	[Tooltip("How quickly he gets up to that (m/s, every second).")]
+	[SerializeField] private float rushPickUp = 13f;
+	[Tooltip("This close (m), he has her. The picture goes, and he's still coming.")]
+	[SerializeField] private float rushGrab = 1.5f;
+	[Tooltip("What he shouts as he runs at her. Jack's to write. Empty = only his feet.")]
+	[SerializeField] private string rushLine = "";
+	[SerializeField] private GuardRun run = new GuardRun();
+
 	[Header("Cinch duel — he re-ties (Day 240, slice B step 3)")]
 	[Tooltip("A clean check hands off to BondStruggle's duel (3 tugs she braces through) instead " +
 		"of the flat cinchSetback. Off = the old cinch.")]
@@ -682,6 +696,7 @@ public class GuardController : MonoBehaviour
 	private BondStruggle.CatchResult lastCatch;
 	// Day 263: the glass.
 	private GuardBroom broom;
+	private GuardBoxes boxes;   // Day 268: his body, for the sweep and the run
 	private readonly System.Collections.Generic.List<LampShard> glass = new System.Collections.Generic.List<LampShard>();
 	private bool broomDue;          // he's going for it: it comes with him next time
 	private bool hunting;           // Day 266: he's off looking for it
@@ -758,6 +773,11 @@ public class GuardController : MonoBehaviour
 	}
 	/// <summary>Day 265: the door he went out by, at head height.</summary>
 	public Vector3 Doorway => (doorAnchor != null ? doorAnchor.position : transform.position) + Vector3.up * 1.6f;
+	/// <summary>Day 268: his face, or the door while he's still out in the hall.</summary>
+	public Vector3 Face => guardBody == null || (doorAnchor != null && offstageAnchor != null && OutInTheHall())
+		? Doorway : guardBody.position + Vector3.up * 1.65f;
+	/// <summary>Day 268: the door's open: he's on his way through it, he's in here, or he hasn't shut it behind him yet.</summary>
+	public bool DoorIsOpen => hallDoor.IsOpen;
 
 	// -------------------------------------------------------------------------
 	// Unity Lifecycle
@@ -783,6 +803,7 @@ public class GuardController : MonoBehaviour
 	void OnDestroy()
 	{
 		if (Instance == this) Instance = null;
+		boxes?.Clear();
 		if (struggle != null)
 		{
 			struggle.OnPullResolved -= OnPullResolved;
@@ -820,7 +841,8 @@ public class GuardController : MonoBehaviour
 		{
 			broom = guardBody.GetComponent<GuardBroom>();
 			if (broom == null) broom = guardBody.gameObject.AddComponent<GuardBroom>();
-			broom.Setup(standingModel, leanModel, facingOffset);
+			boxes = new GuardBoxes(standingModel, guardBody, facingOffset);
+			broom.Setup(boxes, leanModel, facingOffset);
 		}
 
 		if (solidBody && guardBody != null)
@@ -861,6 +883,13 @@ public class GuardController : MonoBehaviour
 		if (caughtSequenceRunning || CurrentState == GuardState.Caught || CurrentState == GuardState.Downed)
 		{
 			attention = 0f;
+			return;
+		}
+
+		// Day 268: he's seen all he needs to. Or she's out already, behind his back, and he never will.
+		if (CurrentState == GuardState.Rushing || struggle.SlippedOut)
+		{
+			attention = CurrentState == GuardState.Rushing ? 1f : 0f;
 			return;
 		}
 
@@ -943,7 +972,8 @@ public class GuardController : MonoBehaviour
 			steps.Outside(Vector3.Lerp(door, far, 0.25f), far, her, struggle.Noise, IsAlerted, Time.time);
 		else
 			steps.Walk(guardBody.position, her, hallDoor.Between(Time.time),
-				CurrentState == GuardState.Approaching ? steps.comingVolume : steps.insideVolume, Time.time, Time.deltaTime);
+				CurrentState == GuardState.Rushing ? steps.runningVolume
+				: CurrentState == GuardState.Approaching ? steps.comingVolume : steps.insideVolume, Time.time, Time.deltaTime);
 		if (steps.Listening != was) listenStatus = steps.Listening ? "stopped to listen" : "walks on";
 	}
 
@@ -1769,6 +1799,116 @@ public class GuardController : MonoBehaviour
 		TriggerCaught(false);
 		return true;
 	}
+
+	// -------------------------------------------------------------------------
+	// Day 268 — She gets loose while he's in the room
+	// -------------------------------------------------------------------------
+
+	/// <summary>
+	/// Her last rope's off. Jack: "if she escapes while he's in the room and facing her (i.e. after he enters but before he
+	/// reaches her) he should rush over and she should get caught. Right now he just vanishes." If that's how it is he runs at
+	/// her, it ends the way being seen always does, and this is true: she isn't out.
+	/// Outside with the door shut, or on his way out with his back to her, he doesn't know, and she is.
+	/// </summary>
+	public bool RushesHer()
+	{
+		if (struggle == null || player == null || guardBody == null || stoodDown || frozen || caughtSequenceRunning) return false;
+		if (!BetweenHerAndTheDoor()) return false;
+		Log($"Her last rope's off in front of him (state {CurrentState}) — he rushes her.");
+		listenStatus = "SHE'S LOOSE — RUNNING AT YOU";
+		CancelDuel();
+		StopAllCoroutines();
+		StopStrolling();
+		StartCoroutine(RushPhase());
+		return true;
+	}
+
+	/// <summary>The door's open and he's in it, or he's in here with his eyes her way. Sweeping counts: she'd have to get past him.</summary>
+	private bool BetweenHerAndTheDoor()
+	{
+		switch (CurrentState)
+		{
+			case GuardState.AtDoor:
+			case GuardState.LeanIn:
+			case GuardState.Checking:
+			case GuardState.Sweeping: return true;
+			case GuardState.Approaching: return hallDoor.IsOpen;
+			case GuardState.Leaving: return attention >= seenAttention;   // he hasn't looked away yet
+			default: return false;
+		}
+	}
+
+	private IEnumerator RushPhase()
+	{
+		SetState(GuardState.Rushing);
+		player.enabled = false;   // too late to do anything about it. The catch gives it back
+		SayGuard(rushLine);
+		if (broom != null) { broom.Drop(); broom.SetDown(); }   // he needs both hands
+
+		// The way to her: in by the door if he's still outside it, past the waypoints he hasn't got to, round the furniture.
+		Vector3 her = player.transform.position, from = guardBody.position;
+		var way = new System.Collections.Generic.List<Vector3>();
+		if (Flat(her - from).magnitude > rushGrab)
+		{
+			if (doorAnchor != null && offstageAnchor != null && OutInTheHall()) way.Add(doorAnchor.position);
+			if (leanInWaypoints != null)
+				foreach (Transform wp in leanInWaypoints)
+					if (wp != null && Flat(wp.position - her).magnitude < Flat(from - her).magnitude) way.Add(wp.position);
+			if (way.Count > 0) from = way[way.Count - 1];
+			Vector3 stand = her + Flat(from - her).normalized * Mathf.Min(leanInStandoff, rushGrab);
+			if (broom != null && broom.Route(OnFloor(from), OnFloor(stand), player.transform, bodyCollider, route)) way.AddRange(route);
+			else way.Add(stand);
+		}
+
+		// He can't believe it. Then he can.
+		run.Begin();
+		for (float t = 0f; t < rushAfter || (broom != null && !broom.Upright); t += Time.deltaTime)
+		{
+			StepTurn(FacingFor((way.Count > 0 ? way[0] : her) - guardBody.position));
+			if (broom == null || broom.Upright) run.Draw(boxes, steps.Taken, steps.StrideAt(0f), 0f, -0.35f, false, Time.deltaTime);
+			yield return null;
+		}
+		SetLean(false);
+
+		float speed = 0f;
+		for (int i = 0; i < way.Count && Flat(her - guardBody.position).magnitude > rushGrab;)
+		{
+			speed = Mathf.MoveTowards(speed, rushSpeed, rushPickUp * Time.deltaTime);
+			StepTurn(FacingFor(way[i] - guardBody.position));
+			for (float go = speed * Time.deltaTime; go > 0f && i < way.Count;)
+			{
+				Vector3 to = OnFloor(way[i]);
+				float left = (to - guardBody.position).magnitude;
+				guardBody.position = Vector3.MoveTowards(guardBody.position, to, go);
+				go -= left;
+				if (go >= 0f) i++;   // round the corner without breaking stride
+			}
+			run.Draw(boxes, steps.Taken, steps.StrideAt(speed), speed, 1f, false, Time.deltaTime);
+			yield return null;
+		}
+		TriggerCaught(true);   // (this stops everything else he was doing, and us)
+		StartCoroutine(TakeHoldOfHer(way.Count > 0 ? way[way.Count - 1] : guardBody.position, speed));
+	}
+
+	// The picture's going. He takes the last step, both hands out.
+	private IEnumerator TakeHoldOfHer(Vector3 stand, float speed)
+	{
+		float taken = steps.Taken;
+		stand = OnFloor(stand);
+		for (float t = 0f; t < caughtFadeDuration + 0.1f; t += Time.deltaTime)
+		{
+			speed = Mathf.Min(speed, Mathf.Sqrt(32f * (stand - guardBody.position).magnitude));
+			taken += speed * Time.deltaTime / steps.StrideAt(speed);
+			StepTurn(FacingFor(player.transform.position - guardBody.position));
+			guardBody.position = Vector3.MoveTowards(guardBody.position, stand, speed * Time.deltaTime);
+			run.Draw(boxes, taken, steps.StrideAt(speed), speed, 1f, true, Time.deltaTime);
+			yield return null;
+		}
+		run.Stop(boxes);
+	}
+
+	/// <summary>Day 268: he's going, and the door hasn't shut behind him yet.</summary>
+	public bool OnHisWayOut => CurrentState == GuardState.Leaving && !stoodDown && !hallDoor.Between(Time.time);
 
 	/// <summary>
 	/// Day 202 slipped-out stub: every bond is free and she's leaving. Stop the cycle for

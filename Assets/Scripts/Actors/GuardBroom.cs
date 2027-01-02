@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Box = GuardBoxes.Box;
 
 /// <summary>
 /// Day 263 (Jack): he sweeps up the lamp glass. The broom and dustpan he brings, and his body
@@ -8,10 +9,10 @@ using UnityEngine;
 /// THE BRIEF: he wants the glass gone and he thinks he's above this. ("Just watch the girl, they
 /// said...") So it's short, heavy strokes from the shoulder, and he never bends further than he has to.
 ///
-/// HOW: he's one unrigged mesh, twelve loose boxes. While he sweeps, a copy of his upright model
-/// stands in for it and this moves the boxes: he bends at the waist, turns into each stroke and puts
-/// his weight behind it, his right arm swings the broom, his left holds the pan. Walking, standing
-/// and leaning in he's the model as it always was, with the two props in his hands.
+/// HOW: he's one unrigged mesh, twelve loose boxes (GuardBoxes). While he sweeps, this moves the
+/// boxes: he bends at the waist, turns into each stroke and puts his weight behind it, his right arm
+/// swings the broom, his left holds the pan. Walking, standing and leaning in he's the model as it
+/// always was, with the two props in his hands.
 ///
 /// When he needs both hands (her ropes) he stands the set on the floor, broom in the pan, and comes
 /// back for it.
@@ -22,8 +23,7 @@ using UnityEngine;
 ///
 /// "His space" below: metres, from the floor between his feet, z the way he faces, x his right.
 ///
-/// SETUP: on the Guard object (the GuardController's guardBody). Needs Read/Write on in
-/// Guard_D133's import settings, or he sweeps without moving his arms. The props are built here.
+/// SETUP: on the Guard object (the GuardController's guardBody). The props are built here.
 /// </summary>
 [DefaultExecutionOrder(50)]   // after GuardController has moved him
 public class GuardBroom : MonoBehaviour
@@ -83,7 +83,7 @@ public class GuardBroom : MonoBehaviour
 	Transform holder, stick, pan, panHandle;
 	Mesh bristles;
 	readonly Vector3[] bristleV = new Vector3[24], bristleN = new Vector3[24];
-	MeshFilter standing;
+	GuardBoxes boxes;
 	GameObject leaning;
 	Quaternion facing = Quaternion.identity;   // his space -> this object's space
 	bool ready;
@@ -110,15 +110,15 @@ public class GuardBroom : MonoBehaviour
 	// Called by GuardController
 	// -------------------------------------------------------------------------
 
+	/// <param name="his">His upright model. Ours while he sweeps.</param>
 	/// <param name="facingOffset">GuardController's: this object's rotation = his heading * facingOffset.</param>
-	public void Setup(GameObject standingModel, GameObject leanModel, Quaternion facingOffset)
+	public void Setup(GuardBoxes his, GameObject leanModel, Quaternion facingOffset)
 	{
 		facing = Quaternion.Inverse(facingOffset);
 		leaning = leanModel;
-		standing = standingModel != null ? standingModel.GetComponentInChildren<MeshFilter>(true) : null;
+		boxes = his;
 		if (sweepClip == null) sweepClip = Resources.Load<AudioClip>("GuardBroom/sweep");
 		if (glassClip == null) glassClip = Resources.Load<AudioClip>("GuardBroom/glass");
-		ReadBody();
 		ready = true;
 	}
 
@@ -639,7 +639,7 @@ public class GuardBroom : MonoBehaviour
 		pan.localRotation = Quaternion.Slerp(Quaternion.Euler(lean ? 0f : -30f * (1f - w), 0f, 0f), stoodTurn, own);
 
 		// --- and him ---
-		if (w > 0f && !lean && posed != null)
+		if (w > 0f && !lean && boxes.Ready)
 		{
 			ShowPosed(true);
 			PoseBody(right, left);
@@ -671,122 +671,24 @@ public class GuardBroom : MonoBehaviour
 	// His mesh, box by box
 	// -------------------------------------------------------------------------
 
-	enum Box { Feet, Legs, Hips, Chest, Head, ArmR, ArmL, HandR, HandL }
-
-	Mesh original, posed;
-	Vector3[] restV, restN, outV, outN;   // rest: his space. out: the model's space
-	Box[] box;
-	Vector3 modelPos, modelScale;
-	Quaternion modelRot;
-	Vector3 mid = new Vector3(0.124f, 0f, -0.06f);                 // the middle of him
-	Vector3 handR = new Vector3(0.437f, 0.852f, 0.148f), handL = new Vector3(-0.188f, 0.852f, 0.148f);
-	Vector3 shoulderR = new Vector3(0.444f, 1.47f, 0.145f), shoulderL = new Vector3(-0.195f, 1.47f, 0.145f);
-	float armLength = 0.618f;
 	Vector3 waist, hipShift;
 	Quaternion upper = Quaternion.identity;
+	bool posing;
+
+	Vector3 mid => boxes.Mid;
+	Vector3 handR => boxes.HandR;
+	Vector3 handL => boxes.HandL;
+	Vector3 shoulderR => boxes.ShoulderR;
+	Vector3 shoulderL => boxes.ShoulderL;
+	float armLength => boxes.ArmLength;
 
 	Vector3 Upper(Vector3 p) => waist + hipShift + upper * (p - waist);
 
-	void ReadBody()
-	{
-		if (standing == null || standing.sharedMesh == null) return;
-		original = standing.sharedMesh;
-		if (!original.isReadable)
-		{
-			Debug.LogWarning($"[GuardBroom] {original.name} isn't readable, so he sweeps without moving his arms. " +
-				"Turn on Read/Write in Guard_D133's import settings.");
-			return;
-		}
-		Transform t = standing.transform;
-		// Down from this object to the model (it may sit under a holder).
-		modelRot = Quaternion.identity; modelPos = Vector3.zero; modelScale = t.localScale;
-		for (Transform k = t; k != null && k != transform; k = k.parent)
-		{
-			modelPos = k.localPosition + k.localRotation * modelPos;
-			modelRot = k.localRotation * modelRot;
-		}
-
-		Vector3[] v = original.vertices, n = original.normals;
-		int[] tris = original.triangles;
-		int count = v.Length;
-		restV = new Vector3[count]; restN = new Vector3[count]; outV = new Vector3[count]; outN = new Vector3[count];
-		box = new Box[count];
-		Quaternion toHis = Quaternion.Inverse(facing);
-		for (int i = 0; i < count; i++)
-		{
-			restV[i] = toHis * (modelPos + modelRot * Vector3.Scale(v[i], modelScale));
-			restN[i] = toHis * (modelRot * n[i]);
-		}
-
-		// The loose boxes: corners in the same place are one corner, triangles join corners.
-		int[] root = new int[count];
-		for (int i = 0; i < count; i++) root[i] = i;
-		int Root(int a) { while (root[a] != a) a = root[a] = root[root[a]]; return a; }
-		var seen = new Dictionary<Vector3Int, int>();
-		for (int i = 0; i < count; i++)
-		{
-			var key = new Vector3Int(Mathf.RoundToInt(restV[i].x * 2000f), Mathf.RoundToInt(restV[i].y * 2000f), Mathf.RoundToInt(restV[i].z * 2000f));
-			if (seen.TryGetValue(key, out int j)) root[Root(i)] = Root(j); else seen[key] = i;
-		}
-		for (int i = 0; i + 2 < tris.Length; i += 3)
-		{
-			root[Root(tris[i + 1])] = Root(tris[i]);
-			root[Root(tris[i + 2])] = Root(tris[i]);
-		}
-
-		var lo = new Dictionary<int, Vector3>();
-		var hi = new Dictionary<int, Vector3>();
-		Vector3 allLo = Vector3.one * 1e9f, allHi = Vector3.one * -1e9f;
-		for (int i = 0; i < count; i++)
-		{
-			int r = Root(i);
-			lo[r] = Vector3.Min(lo.TryGetValue(r, out Vector3 a) ? a : restV[i], restV[i]);
-			hi[r] = Vector3.Max(hi.TryGetValue(r, out Vector3 b) ? b : restV[i], restV[i]);
-			allLo = Vector3.Min(allLo, restV[i]);
-			allHi = Vector3.Max(allHi, restV[i]);
-		}
-		float tall = allHi.y - allLo.y, midX = (allLo.x + allHi.x) * 0.5f;
-		var kind = new Dictionary<int, Box>();
-		int arms = 0, hands = 0;
-		foreach (int r in lo.Keys)
-		{
-			Vector3 c = (lo[r] + hi[r]) * 0.5f;
-			float side = c.x - midX, up = (c.y - allLo.y) / tall;
-			Box k;
-			if (Mathf.Abs(side) > 0.14f * tall && up > 0.4f)
-			{
-				bool isHand = up < 0.56f;
-				k = isHand ? (side > 0f ? Box.HandR : Box.HandL) : (side > 0f ? Box.ArmR : Box.ArmL);
-				if (isHand) { hands++; if (side > 0f) handR = c; else handL = c; }
-				else
-				{
-					arms++;
-					Vector3 joint = new Vector3(c.x, hi[r].y - 0.05f, c.z);
-					if (side > 0f) shoulderR = joint; else shoulderL = joint;
-				}
-			}
-			else k = up > 0.86f ? Box.Head : up > 0.53f ? Box.Chest : up > 0.4f ? Box.Hips : up > 0.1f ? Box.Legs : Box.Feet;
-			if (k == Box.Head) mid = new Vector3(midX, 0f, c.z);
-			kind[r] = k;
-		}
-		if (arms != 2 || hands != 2)
-		{
-			Debug.LogWarning($"[GuardBroom] Found {arms} arms and {hands} hands on {original.name}, so he sweeps without moving them.");
-			return;
-		}
-		for (int i = 0; i < count; i++) box[i] = kind[Root(i)];
-		armLength = (handR - shoulderR).magnitude;
-
-		posed = Instantiate(original);
-		posed.name = original.name + " (sweeping)";
-		posed.MarkDynamic();
-	}
-
 	void ShowPosed(bool on)
 	{
-		if (posed == null || standing == null) return;
-		Mesh want = on ? posed : original;
-		if (standing.sharedMesh != want) standing.sharedMesh = want;
+		if (on == posing) return;   // while he runs, GuardRun has it
+		posing = on;
+		boxes.Show(on);
 	}
 
 	void PoseBody(Vector3 right, Vector3 left)
@@ -797,30 +699,24 @@ public class GuardBroom : MonoBehaviour
 		Arm(shoulderL, handL, left, out Vector3 jL, out Quaternion rL, out Vector3 downL, out float sL);
 		Quaternion hipsTurn = Quaternion.Slerp(Quaternion.identity, upper, 0.25f);
 
-		Quaternion toModel = Quaternion.Inverse(modelRot) * facing;
-		Vector3 inv = new Vector3(1f / modelScale.x, 1f / modelScale.y, 1f / modelScale.z);
-		Quaternion facingInv = Quaternion.Inverse(facing);
-		Vector3 origin = facingInv * modelPos;
-		for (int i = 0; i < restV.Length; i++)
+		for (int i = 0; i < boxes.Count; i++)
 		{
-			Vector3 p = restV[i], n = restN[i];
-			switch (box[i])
+			Vector3 p = boxes.At(i), n = boxes.Normal(i);
+			switch (boxes.Of(i))
 			{
-				case Box.Legs: p += hipShift * Mathf.Clamp01((p.y - 0.06f) / 0.63f); break;   // planted feet, hips over them
+				case Box.LegR:
+				case Box.LegL: p += hipShift * Mathf.Clamp01((p.y - 0.06f) / 0.63f); break;   // planted feet, hips over them
 				case Box.Hips: p = waist + hipShift + hipsTurn * (p - waist); n = hipsTurn * n; break;
 				case Box.Chest: p = Upper(p); n = upper * n; break;
 				case Box.Head: p = Upper(neck + nod * (p - neck)); n = upper * (nod * n); break;
-				case Box.ArmR: p = jR + rR * Stretch(p - shoulderR, downR, sR); n = rR * n; break;
-				case Box.ArmL: p = jL + rL * Stretch(p - shoulderL, downL, sL); n = rL * n; break;
+				case Box.ArmR: p = jR + rR * GuardBoxes.Stretch(p - shoulderR, downR, sR); n = rR * n; break;
+				case Box.ArmL: p = jL + rL * GuardBoxes.Stretch(p - shoulderL, downL, sL); n = rL * n; break;
 				case Box.HandR: p = right + rR * (p - handR); n = rR * n; break;
 				case Box.HandL: p = left + rL * (p - handL); n = rL * n; break;
 			}
-			outV[i] = Vector3.Scale(toModel * (p - origin), inv);
-			outN[i] = toModel * n;
+			boxes.Put(i, p, n);
 		}
-		posed.vertices = outV;
-		posed.normals = outN;
-		posed.RecalculateBounds();
+		boxes.Draw();
 	}
 
 	// Swing an arm from where it hangs to where the hand has to be. One straight box: it swings, it doesn't bend.
@@ -834,8 +730,6 @@ public class GuardBroom : MonoBehaviour
 		rot = Quaternion.FromToRotation(upper * down, d.normalized) * upper;
 	}
 
-	static Vector3 Stretch(Vector3 q, Vector3 down, float s) => q + down * (Vector3.Dot(q, down) * (s - 1f));
-
 	// -------------------------------------------------------------------------
 	// The props
 	// -------------------------------------------------------------------------
@@ -847,8 +741,7 @@ public class GuardBroom : MonoBehaviour
 		holder.localPosition = Vector3.zero;
 		holder.localRotation = facing;
 
-		Renderer his = standing != null ? standing.GetComponent<Renderer>() : null;
-		Material src = his != null ? his.sharedMaterial : null;
+		Material src = boxes.Look;
 
 		// The stick, and the block the bristles are set in. Origin where the bristles touch the floor.
 		var m = new Shape();
@@ -920,7 +813,6 @@ public class GuardBroom : MonoBehaviour
 
 	void OnDestroy()
 	{
-		if (posed != null) Destroy(posed);
 		if (bristles != null) Destroy(bristles);
 	}
 

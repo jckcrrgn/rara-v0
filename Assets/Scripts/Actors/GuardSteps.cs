@@ -25,6 +25,8 @@ public class GuardSteps
 	[Tooltip("On his way in. Plainer than the pacing: this is her warning.")]
 	[Range(0f, 1f)] public float comingVolume = 0.7f;
 	[Range(0f, 1f)] public float insideVolume = 0.5f;
+	[Tooltip("Day 268: running at her.")]
+	[Range(0f, 1f)] public float runningVolume = 0.9f;
 
 	[Header("Walking")]
 	[Tooltip("Metres between steps at an ordinary walk. In a hurry they're longer.")]
@@ -53,9 +55,17 @@ public class GuardSteps
 	/// <summary>He's outside, he's heard something, and his steps have stopped.</summary>
 	public bool Listening { get; private set; }
 
+	/// <summary>Day 268: how many steps he's taken, and how far he is into the next. His legs go by it (GuardRun), so a foot
+	/// comes down with every step you hear.</summary>
+	public float Taken => _taken + Mathf.Clamp01(_gone / Mathf.Max(0.01f, stride));
+
+	/// <summary>How far one step takes him at that speed (m/s).</summary>
+	public float StrideAt(float speed) => stride * Longer(speed);
+	static float Longer(float speed) => Mathf.Sqrt(Mathf.Max(1f, speed / 1.3f));
+
 	bool _pacing, _walking, _away;
 	float _along, _next, _since, _stepAt = -9f, _gone, _goneAt;
-	int _way, _left;
+	int _way, _left, _taken;
 	Vector3 _was;
 	AudioClip _last;
 	AudioClip[] _loaded;
@@ -142,9 +152,10 @@ public class GuardSteps
 			return;
 		}
 		if (dt <= 0f || moved < 0.05f * dt) return;
-		_gone += moved / Mathf.Sqrt(Mathf.Max(1f, moved / dt / 1.3f));
+		_gone += moved / Longer(moved / dt);
 		if (_gone < stride) return;
 		_gone -= stride;
+		_taken++;
 		Step(at, her, outside, volume, 1f, now);
 	}
 

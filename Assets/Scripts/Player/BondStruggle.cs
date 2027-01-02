@@ -1506,12 +1506,12 @@ public class BondStruggle : MonoBehaviour
 		SyncLimbs();
 		OnBondFreed?.Invoke(b);
 
-		if (NextBound(-1) < 0 && !SlippedOut)
-		{
-			SlippedOut = true;
-			OnAllFree?.Invoke();
-			StartCoroutine(SlippedOutSequence());
-		}
+		if (NextBound(-1) >= 0 || SlippedOut) return;
+		// Day 268 (Jack): not with him in the room. He runs at her, and it's a catch.
+		if (GuardController.Instance != null && GuardController.Instance.RushesHer()) return;
+		SlippedOut = true;
+		OnAllFree?.Invoke();
+		StartCoroutine(SlippedOutSequence());
 	}
 
 	// Dev builds only (F4): every rope off at once.
@@ -1764,13 +1764,18 @@ public class BondStruggle : MonoBehaviour
 	// OnPlayerFreed signal the strike path uses (SliceCoordinator) — second way out.
 	IEnumerator SlippedOutSequence()
 	{
-		if (GuardController.Instance != null) GuardController.Instance.StandDown();
+		GuardController him = GuardController.Instance;
+		if (him != null)
+		{
+			// Day 268: got loose behind his back. She sits tight until the door has shut behind him.
+			while (him.OnHisWayOut) yield return null;
+			him.StandDown();
+		}
 		BringHandsOut();   // Day 263: nothing to hide them for now, and she needs one
 		yield return new WaitForSeconds(0.6f);
 		// Day 263: she pulls her gag down first. Day 265: she says it to the rope at her feet, then to the
 		// door he went out by.
 		int feet = System.Array.FindIndex(bonds, b => (b.limb & BoundLimbs.Ankles) != 0);
-		GuardController him = GuardController.Instance;
 		System.Func<Vector3> door = null;
 		if (him != null) door = () => him.Doorway;
 		yield return CassieGagDriver.BeforeHerLine(
