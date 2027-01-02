@@ -728,7 +728,8 @@ Before this the chair moved and she sat in it. Now it moves because of what she 
 - **Scoot back, caught once.** From his first catch her ankles are tied to the chair's leg too: "she's only able to push
   against the ground little by little." Her feet can't go out in front of her, so all she has is her toes and her weight
   thrown back. One short shove, the rope creaks as it stops her, and she has to get her breath back before the next.
-  (Day 268. The first version gave her two in the time of one: "about 2x too fast", and "barely anything" each.) There's a
+  (Day 268. The first version gave her two in the time of one: "about 2x too fast", and "barely anything" each. Now it's
+  one, 2.1 times as far, his number: a touch faster overall than it was.) There's a
   rope to see: round both her shins and the leg behind them, above the one round her ankles. It's the same bond and comes
   off with it.
 - **Hop.** "She gathers herself and heaves her weight up and forwards." She folds down over her knees, then heaves, and the
@@ -748,7 +749,7 @@ Before this the chair moved and she sat in it. Now it moves because of what she 
 | Hop | leaves the floor as the key goes down | 0.16 s later, after the gather. As far and as high |
 | Turn hop | the same | 0.1 s later |
 | Scoot back | 28 cm a second | the same |
-| Scoot back, caught | 18 cm a second | one push a second, 4 cm each (6 before her tied elbows slow her), half as loud |
+| Scoot back, caught | 18 cm a second | one push a second, 5.5 cm each (8.4 with her elbows free), half as loud |
 | Tip | | the same pushes, as strong, caught or not |
 | Heave on the floor | moves as the key goes down | 0.14 s later. As often and as far |
 

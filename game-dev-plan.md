@@ -106,9 +106,9 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
     gives the impression that her hands are still bound." One holds the knot and the other draws the rope out.
   - [x] **Animate her chair moves** (Day 267, pulled in from the next slice). "I count 4": scooting back, hopping,
     tipping, and inching along the floor. Once he's caught her, her ankles are tied to the chair's leg, and a scoot
-    gets her 4 cm a second instead of 18. In the GDD: **She moves the chair**.
+    gets her 5 cm a second instead of 18. In the GDD: **She moves the chair**.
   - [x] **Four notes on those** (Day 268, his evening play on Day 267: "looks really good. a couple notes"). Tied to the
-    chair's leg she gets one push a second instead of two, and each goes half as far again. There's a grunt with every
+    chair's leg she gets one push a second instead of two, each 2.1 times as far. There's a grunt with every
     move of the chair (stand-ins). If her last rope goes while he's in the room he runs at her and catches her. She looks
     round at him when he comes in. In the GDD: **She moves the chair**, **She looks round at him** and **She gets loose
     in front of him**.

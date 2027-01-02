@@ -153,8 +153,9 @@ public class ChairRestraint : RestraintBase
 	[Tooltip("Day 267 (Jack): once he's caught her, her ankles are tied to the chair's leg as well, and all " +
 		"she can do is push against the floor little by little. How far one of those pushes gets her (m, " +
 		"before her elbows slow her down). Day 268: one push takes her as long as a whole free scoot. At two " +
-		"in that time it ran together (\"about 2x too fast\"), and at 0.04 it was \"barely anything\".")]
-	[SerializeField] private float tiedPushDistance = 0.06f;
+		"in that time it ran together (\"about 2x too fast\"), and at 0.04 it was \"barely anything\". 0.06 was too " +
+		"slow overall, so it's 2.1 times as far as it was (Jack): a touch faster than the first version.")]
+	[SerializeField] private float tiedPushDistance = 0.084f;
 
 	[Tooltip("Plays on each back-scoot push, one picked at random (never the " +
 		"same one twice in a row). Wooden scuff/creak, chair legs against the " +
