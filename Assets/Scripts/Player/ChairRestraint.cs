@@ -152,8 +152,9 @@ public class ChairRestraint : RestraintBase
 
 	[Tooltip("Day 267 (Jack): once he's caught her, her ankles are tied to the chair's leg as well, and all " +
 		"she can do is push against the floor little by little. How far one of those pushes gets her (m, " +
-		"before her elbows slow her down). She gets two in the time one free scoot takes.")]
-	[SerializeField] private float tiedScootDistance = 0.04f;
+		"before her elbows slow her down). Day 268: one push takes her as long as a whole free scoot. At two " +
+		"in that time it ran together (\"about 2x too fast\"), and at 0.04 it was \"barely anything\".")]
+	[SerializeField] private float tiedPushDistance = 0.06f;
 
 	[Tooltip("Plays on each back-scoot push, one picked at random (never the " +
 		"same one twice in a row). Wooden scuff/creak, chair legs against the " +
@@ -984,9 +985,9 @@ public class ChairRestraint : RestraintBase
 	///
 	/// Day 267 (Jack): "her ankles are bound together. She braces them on the ground in front of her and pushes the
 	/// chair backwards, then replants her feet near the base of the chair." Once he's caught her they're tied to the
-	/// chair's leg too, "so she's only able to push against the ground little by little": half as long, and a much
-	/// shorter push (tiedScootDistance). The chair goes back in steps of physics, so a push gets her as far on a fast
-	/// screen as on a slow one.
+	/// chair's leg too, "so she's only able to push against the ground little by little": a much shorter push
+	/// (tiedPushDistance), and she has to get her breath back after each one. The chair goes back in steps of physics,
+	/// so a push gets her as far on a fast screen as on a slow one.
 	/// </summary>
 	private IEnumerator BackScootCycle(PlayerController player)
 	{
@@ -997,15 +998,16 @@ public class ChairRestraint : RestraintBase
 			bool nudge = TiedToLeg && driver != null;
 			Act act = nudge ? Act.Nudge : Act.Scoot;
 			Vector3 back = -player.transform.forward;
-			float distance = (nudge ? tiedScootDistance : backScootDistance) * GetMovementModifier();
+			float distance = (nudge ? tiedPushDistance : backScootDistance) * GetMovementModifier();
 
 			// She sets her feet. Out of the settle, so the whole of it takes as long as it always did.
 			float brace = driver != null ? Mathf.Min(backScootBrace, backScootSettleDuration) : 0f;
 			float push = backScootLungeDuration, settle = backScootSettleDuration - brace + Mathf.Max(0f, backScootInterCycleDelay);
 			if (nudge)
 			{
-				float half = (brace + push + settle) * 0.5f;
-				brace = half * 0.32f; push = half * 0.28f; settle = half * 0.4f;
+				// The same length, but most of it is before and after: what she has is one short shove.
+				float whole = brace + push + settle;
+				brace = whole * 0.32f; push = whole * 0.2f; settle = whole * 0.48f;
 			}
 			if (brace > 0f)
 			{

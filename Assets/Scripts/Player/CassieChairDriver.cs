@@ -70,9 +70,11 @@ public class CassieChairDriver : CassieRigLayer
 	static readonly Pose Push = P(fold: -15f, nod: 9f, up: 0.02f, ahead: 0.06f, chair: -2.5f);
 	static readonly Pose Replant = P(fold: 5f, nod: 3f);
 
-	// Back, her ankles tied to its leg: all she has is her toes, and her weight thrown against the back of it.
-	static readonly Pose NudgeGather = P(fold: 9f, nod: 6f, chair: 1f);
-	static readonly Pose NudgePush = P(fold: -9f, nod: 3f, up: 0.012f, ahead: 0.012f, chair: -1.8f);
+	// Back, her ankles tied to its leg: all she has is her toes, and her weight thrown against the back of it. Then she
+	// has to get her breath back.
+	static readonly Pose NudgeGather = P(fold: 13f, nod: 8f, chair: 1.2f);
+	static readonly Pose NudgePush = P(fold: -12f, nod: 2f, up: 0.014f, ahead: 0.014f, chair: -2.3f);
+	static readonly Pose NudgeSpent = P(fold: 5f, nod: 7f);
 
 	// Forwards.
 	static readonly Pose HopGather = P(fold: 18f, nod: 9f, up: -0.008f, ahead: 0.015f, chair: 1.5f);
@@ -248,22 +250,22 @@ public class CassieChairDriver : CassieRigLayer
 		switch (chair.At)
 		{
 			case Part.Gather:
-				Step(new Vector3(0f, 0f, -0.028f), 0f, t / 0.7f, 0.008f);
+				Step(new Vector3(0f, 0f, -0.034f), 0f, t / 0.7f, 0.01f);
 				OnTheLeg();
-				speed = 30f;
+				speed = 17f;
 				return Scaled(NudgeGather, size);
 			case Part.Go:
 				Planted();
 				OnTheLeg();
-				speed = 34f;
-				damp = 0.7f;
+				speed = 30f;
+				damp = 0.75f;
 				return Scaled(NudgePush, size);
 			default:
-				Step(Vector3.zero, 0f, chair.Since / 0.16f, 0.006f);
+				Step(Vector3.zero, 0f, (chair.Since - 0.08f) / 0.24f, 0.01f);
 				OnTheLeg();
-				speed = 20f;
-				damp = 0.7f;
-				return Rest;
+				speed = 11f;
+				damp = 0.85f;
+				return Scaled(NudgeSpent, size * (1f - Smooth((t - 0.5f) / 0.4f)));
 		}
 	}
 
