@@ -33,11 +33,11 @@ Rules from the page copy: lead with competence, not peril. She's been in worse.
 **First good pull on the edge** — once, and not to his face (`EdgeHintMutters.edgePullLine`)
 - → Yes!
 
-**Caught** — after he catches her and re-ties (`GuardController.caughtCassieReaction`)
+**Caught** — the second catch, once he's left the room and the door's shut (`GuardController.caughtCassieReaction`)
 - Back to square one. Think, Cassie.
-- → Pretty sharp for a henchman. Ow, this is even tighter.
+- → Pretty sharp for a henchman. Ow, this IS tight...
 
-**Elbows tied on** — first catch, when he adds the elbows (`GuardController.escalationCassieReaction`)
+**Elbows tied on** — first catch, when he adds the elbows, as the lights come back (`GuardController.escalationCassieReaction`)
 - My ELBOWS? Really?
 - → keep
 

@@ -7,7 +7,7 @@ using UnityEngine;
 /// gag)"
 ///
 /// So the picture goes and you hear it instead: rope hauled tight, her through the gag, another haul, two tugs on
-/// the knot. GuardController starts it with the fade and they talk over it (Day 268). When the lights come back, the
+/// the knot. GuardController starts it with the fade and he talks over it (Day 268). When the lights come back, the
 /// rope he's added shines for a moment (BondRopes).
 ///
 /// The cries are PLACEHOLDERS, bent out of two of her grunts. "ow! Hey!" is Jack's line and wants his recording:
@@ -53,7 +53,7 @@ public class TieUpSounds
 
 	int lastHaul, lastTug;
 
-	/// <summary>Day 268: and while she answers him he isn't done yet. One more haul, one more tug, neither the last one again.</summary>
+	/// <summary>Day 268: and when he's had his say, one more haul and one more tug, neither the last one again. Then the lights.</summary>
 	public IEnumerator PlayOn()
 	{
 		AudioClip[] rope = Of(hauls, "haul"), knot = Of(cinches, "cinch");

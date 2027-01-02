@@ -644,23 +644,30 @@ thinking rope sounds and a muffled (read: gagged) cry of feminine indignation. (
 It starts with the fade: rope hauled tight, her cry through the gag, another haul, two tugs on the knot. A different cry
 for each catch. `TieUpSounds` on `GuardController`, clips in `Assets/Resources/TieUp`.
 
-**They talk over it (Rara Day 268).** Jack: "The timing on the line deliveries when she gets caught feels off. They fire on
-the fade back in. Let's fire them over the black screen... alongside the caught sounds (the rope, the 'ow hey')." His line
-used to wait for the end of the rope, and hers came up with the lights.
+**His line in the dark, hers with the lights (Rara Day 268).** Jack: "The timing on the line deliveries when she gets
+caught feels off. They fire on the fade back in. Let's fire them over the black screen... alongside the caught sounds (the
+rope, the 'ow hey')." And when he'd played that: "Let's have HER line play on the fade-in, but HIS line plays over the
+black." It's how Beat 6 was written for L6: his line is the re-tying, the picture comes back on what he did to her, and
+her line is the player finding out.
 
 | | Before | Now |
 |---|---|---|
 | His line | 2.3 s in, when he's done with the rope | 0.5 s in, as it goes black, over the rope |
-| Her answer | as the lights come back | still in the dark, with one more haul and one more tug under it |
-| The lights | when he's done talking | when they both are, and the last knot's tied |
-| She can move | when she's done talking: 6.5 s in on the first catch, 11 s on the second | as soon as you can see her: 5.2 s and 7.3 s |
+| The rope | all done before he speaks | one more haul and one more tug when he's said it, and that's the one she complains about |
+| The lights, and her line | 4.7 s in | 4.1 s in |
+| She can move | when she's done talking: 6.5 s in on the first catch, 11 s on the second | as soon as you can see her: 4.6 s and 4.8 s |
 
-**The second catch: he says "Sit tight" to her face (Rara Day 268).** It used to be tacked on to his first line. Jack: "Right
-now they combine, which feels rushed. Let's play the first one over the black, and then fire the 2nd one ('sit tight') on
-the fade back in." So the first line and her answer are in the dark, like any catch, and the lights come back on him
-leaning over her, where he leans in on any visit. "Sit tight. We'll be leaving soon." Then he straightens up and walks
-out, and the door shuts behind him. On the other catches he's gone when the lights come back.
+**The second catch: he says "Sit tight" to her face, and she answers when he's gone (Rara Day 268).** It used to be tacked
+on to his first line. Jack: "Right now they combine, which feels rushed. Let's play the first one over the black, and then
+fire the 2nd one ('sit tight') on the fade back in." So the lights come back on him leaning over her, where he leans in on
+any visit. "Sit tight. We'll be leaving soon." Then he straightens up and walks out. On the other catches he's gone when
+the lights come back.
 
+Her line waits. Jack: "Her 'pretty sharp for a henchman' plays after he leaves the room." So it comes when the door has shut
+behind him (**Answers After Door** on `GuardController`, 0.3 s), five seconds after his.
+
+- If a noise turns him round before he's out, she says it when he does leave. If he checks her ropes first, or her hands
+  come loose, she doesn't.
 - She has her keys as soon as you can see her. Until he's said it (two seconds) nothing she does counts against her: he
   has just tied every rope himself, the next catch is the last one, and a player who's still tapping from before the
   dark shouldn't lose the game for it. After that he notices what he always does.

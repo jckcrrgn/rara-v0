@@ -298,8 +298,8 @@ public class GuardController : MonoBehaviour
 	[SerializeField] private string caughtGuardLine =
 		"I knew it. Let's try that again — tighter this time.";
 
-	[Tooltip("Cassie's reaction after being caught and re-cinched. Plays after " +
-		"fade-in. Speaker: Cassie.")]
+	[Tooltip("Cassie's reaction after being caught and re-cinched. Plays as the lights come back, or " +
+		"once he's out of the room if he's still in it then (Last Warning Guard Line). Speaker: Cassie.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string caughtCassieReaction =
 		"Back to square one. Think, Cassie.";
@@ -630,6 +630,9 @@ public class GuardController : MonoBehaviour
 		"lights come back, and then he says it. Empty = no warning, and he's gone by then.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string lastWarningGuardLine = "Sit tight. We'll be leaving soon.";
+	[Tooltip("Day 268 (Jack): on that catch her reaction waits until he's left the room. Seconds after the door has " +
+		"shut behind him.")]
+	[SerializeField] private float answersAfterDoor = 0.3f;
 	[Tooltip("The last catch. Plays over black, then the scene reloads.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string takenGuardLine = "Enough. You're coming with me.";
@@ -893,6 +896,8 @@ public class GuardController : MonoBehaviour
 			attention = CurrentState == GuardState.Rushing ? 1f : 0f;
 			return;
 		}
+
+		AnswerOnceHesOut();
 
 		// Day 240: F7 = he checks now.
 		if (checkDebugKey && Debug.isDebugBuild && Input.GetKeyDown(KeyCode.F7)) DebugCheckNow();
@@ -1575,6 +1580,7 @@ public class GuardController : MonoBehaviour
 	private IEnumerator CheckBondsPhase(bool fromDoor, bool debugClean = false)
 	{
 		checkPending = false;
+		herAnswer = null;     // Day 268: he's at her ropes again. Whatever she says next is about that
 		edgeWarned = false;   // Day 255: a check spends the edge warning
 		if (broom != null) broom.Drop();   // Day 263: whatever he was sweeping can wait
 		SetState(GuardState.Checking);
@@ -1768,6 +1774,7 @@ public class GuardController : MonoBehaviour
 		CancelDuel();
 		if (broom != null) broom.Drop();
 		sawShard = false;
+		herAnswer = null;
 
 		pendingSeen = seen;
 		pendingCheck = byCheck && !seen;
@@ -1944,7 +1951,7 @@ public class GuardController : MonoBehaviour
 
 		if (struggle != null) lastCatch = struggle.RegisterCatch(pendingSeen);
 
-		yield return TalkInTheDark(takenGuardLine, null);
+		yield return TalkInTheDark(takenGuardLine, false);
 
 		yield return new WaitForSeconds(takenHoldTime);
 
@@ -2324,7 +2331,7 @@ public class GuardController : MonoBehaviour
 		// Step 4: State mutation — bond escalation + position reset.
 		MutateCaughtState();
 
-		// Step 5: What he says, and what she says back (over black, and over the rope).
+		// Step 5: What he says (over black, and over the rope), and what she says back (as the lights come on).
 		// Day 202: seen-free-hands and escalation catches get their own lines.
 		string guardLine = caughtGuardLine;
 		string cassieLine = caughtCassieReaction;
@@ -2342,8 +2349,8 @@ public class GuardController : MonoBehaviour
 
 		pendingBump = false;   // Day 254: read above for the line; MutateCaughtState already used it
 
-		// Step 6: All of it in the dark, then fade in.
-		yield return TalkInTheDark(guardLine, cassieLine);
+		// Step 6: His, in the dark, then fade in.
+		yield return TalkInTheDark(guardLine, true);
 
 		// Snap the guard back offstage while the screen is still black, so he isn't
 		// seen popping from the door after fade-in. After his line (Day 216), so the
@@ -2357,8 +2364,16 @@ public class GuardController : MonoBehaviour
 			guardBody.position = OnFloor(offstageAnchor.position);
 
 		// Step 7: Fade in. Day 265: and what he's added to her shines (BondRopes).
+		// Day 268 (Jack): her line comes with the picture. Unless he's still there: then it's his, and hers waits till he's out.
 		if (struggle != null) struggle.NotifyLightsBack();
-		if (warns) MutterSystem.Instance.PlayNow(lastWarningGuardLine, MutterSystem.Speaker.Guard);
+		if (warns)
+		{
+			MutterSystem.Instance.PlayNow(lastWarningGuardLine, MutterSystem.Speaker.Guard);
+			herAnswer = string.IsNullOrEmpty(cassieLine) ? null : cassieLine;
+			outFor = 0f;
+		}
+		else if (MutterSystem.Instance != null && !string.IsNullOrEmpty(cassieLine))
+			MutterSystem.Instance.PlayNow(cassieLine, MutterSystem.Speaker.Cassie);
 		yield return FadeOverlay(1f, 0f, caughtFadeDuration);
 
 		// Step 8: Release input and restart cycle.
@@ -2384,6 +2399,27 @@ public class GuardController : MonoBehaviour
 	/// </summary>
 	private bool SaysSitTight => CurrentState == GuardState.LeanIn && MutterSystem.Instance != null
 		&& MutterSystem.Instance.Saying(MutterSystem.Speaker.Guard, out string line, out _) && line == lastWarningGuardLine;
+
+	private string herAnswer;   // Day 268: what she'd say to him, if he weren't standing over her
+	private float outFor;       // how long he's been on the other side of a shut door
+
+	/// <summary>
+	/// Day 268, Jack: "her "pretty sharp for a henchman" plays after he leaves the room". So the door has shut behind him
+	/// and nobody else is talking. It isn't in the sequence, because a noise that turns him round stops all of those. Then
+	/// she says it when he does leave. If he checks her ropes first, or her hands come loose, the moment has gone.
+	/// </summary>
+	private void AnswerOnceHesOut()
+	{
+		if (herAnswer == null) return;
+		if (struggle.HandsFree) { herAnswer = null; return; }
+		bool gone = (CurrentState == GuardState.Leaving || CurrentState == GuardState.Offstage) && hallDoor.Between(Time.time);
+		outFor = gone ? outFor + Time.deltaTime : 0f;
+		MutterSystem m = MutterSystem.Instance;
+		if (!gone || outFor < answersAfterDoor || m == null || m.IsActive
+			|| m.AmbientFrom(MutterSystem.Speaker.Guard) || m.AmbientFrom(MutterSystem.Speaker.Cassie)) return;
+		m.Play(herAnswer, MutterSystem.Speaker.Cassie);
+		herAnswer = null;
+	}
 
 	/// <summary>
 	/// Day 268, Jack, on the catch before the last: "Right now they combine, which feels rushed. Let's play the first one over
@@ -2506,37 +2542,31 @@ public class GuardController : MonoBehaviour
 
 	/// <summary>
 	/// Day 268, Jack: "the timing on the line deliveries when she gets caught feels off. They fire on the fade back in. Let's
-	/// fire them over the black screen... alongside the caught sounds (the rope, the "ow hey")."
-	/// So his comes as it goes black, over the rope, and hers answers it, still in the dark, with one more haul and one more
-	/// tug under it. When this is done they've both finished and so has he, and the picture can come back.
+	/// fire them over the black screen... alongside the caught sounds (the rope, the "ow hey")." And when he'd played that:
+	/// "let's have HER line play on the fade-in, but HIS line plays over the black."
+	/// So his comes as it goes black, over the rope. Once he's said it there's one more haul and one more tug, and it's that
+	/// one she's complaining about when the picture comes back. This is done when he is.
 	/// </summary>
-	private IEnumerator TalkInTheDark(string his, string hers)
+	private IEnumerator TalkInTheDark(string his, bool oneMoreTug)
 	{
 		MutterSystem m = MutterSystem.Instance;
 		if (m != null)
 		{
 			while (shouting && m.Saying(MutterSystem.Speaker.Guard, out _, out _)) yield return null;
 
-			// Day 218: his cuts in (PlayNow), and hers queues behind it. With nothing from him, clear the way for hers.
+			// Day 218: his cuts in (PlayNow).
 			if (!string.IsNullOrEmpty(his)) m.PlayNow(his, MutterSystem.Speaker.Guard);
 			else m.ForceDismissAndClear();
-			if (!string.IsNullOrEmpty(hers)) m.Play(hers, MutterSystem.Speaker.Cassie);
-
-			bool answered = false;
-			while (m != null && m.IsActive)
-			{
-				if (!answered && tying != null && m.Saying(MutterSystem.Speaker.Cassie, out _, out _))
-				{
-					answered = true;
-					yield return tying;   // (long done, unless he had nothing to say)
-					tying = StartCoroutine(tieUp.PlayOn());
-				}
-				yield return null;
-			}
+			while (m.Saying(MutterSystem.Speaker.Guard, out _, out _)) yield return null;
 		}
 		shouting = false;
-		if (tying != null) yield return tying;
+		if (tying != null)
+		{
+			yield return tying;
+			if (oneMoreTug) yield return tieUp.PlayOn();
+		}
 		tying = null;
+		while (m != null && m.IsActive) yield return null;
 	}
 
 	private IEnumerator PlayCaughtSfxSequence()
