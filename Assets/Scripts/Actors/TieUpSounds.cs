@@ -26,8 +26,6 @@ public class TieUpSounds
 		"catch.")]
 	public AudioClip[] hauls, cinches, cries;
 
-	AudioClip[] _loaded;
-
 	/// <summary>There's something to play.</summary>
 	public bool Ready => Of(hauls, "haul").Length > 0;
 
@@ -55,16 +53,6 @@ public class TieUpSounds
 		if (clip != null && AudioManager.Instance != null) AudioManager.Instance.PlaySFX(clip, volume);
 	}
 
-	AudioClip[] Of(AudioClip[] mine, string kind)
-	{
-		if (mine != null && mine.Length > 0) return mine;
-		if (_loaded == null)
-		{
-			_loaded = Resources.LoadAll<AudioClip>("TieUp");
-			System.Array.Sort(_loaded, (a, b) => string.CompareOrdinal(a.name, b.name));
-		}
-		AudioClip[] found = System.Array.FindAll(_loaded, c => c.name.StartsWith(kind));
-		AudioClip[] real = System.Array.FindAll(found, c => !c.name.Contains("PLACEHOLDER"));
-		return real.Length > 0 ? real : found;
-	}
+	static AudioClip[] Of(AudioClip[] mine, string kind) =>
+		mine != null && mine.Length > 0 ? mine : StandIn.Clips("TieUp", kind);
 }

@@ -348,6 +348,15 @@ public class BondStruggle : MonoBehaviour
 		"long (s), so a quick run of misses never stacks two of her at once.")]
 	[Range(0.01f, 0.2f)] public float voiceCutFade = 0.05f;
 
+	[Header("Her effort (Day 268) — a grunt with every push on the chair")]
+	[Tooltip("Turning, scooting, the short pushes with her ankles on the chair's leg, and the first push to rock it. " +
+		"Empty = the small... ones in Resources/Effort. Those are PLACEHOLDERS: Jack's own recordings go in the same " +
+		"folder, named small... and big..., and the stand-ins stop playing.")]
+	public AudioClip[] smallEffortClips;
+	[Tooltip("Hopping, rocking it over, heaving along the floor. Empty = the big... ones in Resources/Effort.")]
+	public AudioClip[] bigEffortClips;
+	[Range(0, 1)] public float effortVolume = 0.8f;
+
 	// ---------------------------------------------------------------------------------
 
 	public System.Action<StruggleBond> OnBondFreed;
@@ -1280,7 +1289,8 @@ public class BondStruggle : MonoBehaviour
 	// Her voice (Day 241): one mouth, and it's for misses. A grunt on a Perfect AND on a miss
 	// read as the same event (Jack, Dec 6), so the Perfect went back to the rope. Misses are
 	// the noise he hears, so her voice is the stealth tell. Two sources here, alternating:
-	// the new grunt starts on one while the other fades out fast.
+	// the new grunt starts on one while the other fades out fast. Day 268: the chair gets one
+	// too (Effort), and he hears those as well.
 	// ---------------------------------------------------------------------------------
 
 	AudioSource[] voice;
@@ -1303,6 +1313,8 @@ public class BondStruggle : MonoBehaviour
 			src.spatialBlend = 0f;   // 2D, same as the SFX pool
 			voice[i] = src;
 		}
+		if (smallEffortClips == null || smallEffortClips.Length == 0) smallEffortClips = StandIn.Clips("Effort", "small");
+		if (bigEffortClips == null || bigEffortClips.Length == 0) bigEffortClips = StandIn.Clips("Effort", "big");
 	}
 
 	void PlayVoice(AudioClip clip, float volume, float pitch = 1f, float jitterScale = 1f)
@@ -1318,6 +1330,23 @@ public class BondStruggle : MonoBehaviour
 		src.pitch = pitch * (1f + Random.Range(-j, j));
 		src.Play();
 		voiceNext = prev;
+	}
+
+	AudioClip lastEffort;
+
+	/// <summary>
+	/// Day 268 (Jack): "attach grunt sfx to each chair movement to help sell her effort." ChairRestraint calls this
+	/// as she throws her weight at it. The same mouth as her misses, but shut: a push of breath against the gag.
+	/// What he hears of it is counted already, with the move (noisePerHop and so on).
+	/// </summary>
+	public void Effort(bool big)
+	{
+		AudioClip[] clips = big ? bigEffortClips : smallEffortClips;
+		if (clips == null || clips.Length == 0) return;
+		int k = Random.Range(0, Mathf.Max(1, clips.Length - 1));
+		if (clips[k] == lastEffort) k = clips.Length - 1;   // never the same one twice running
+		lastEffort = clips[k];
+		PlayVoice(lastEffort, effortVolume * Random.Range(0.85f, 1f));
 	}
 
 	void TickVoiceFade()

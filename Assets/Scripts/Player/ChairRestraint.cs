@@ -635,6 +635,7 @@ public class ChairRestraint : RestraintBase
 		}
 
 		Begin(act, Part.Go, 0f, way);
+		Grunt(player, act == Act.Hop);
 		if (act == Act.Hop) ForwardHop(player); else ApplyTurnHop(player, side);
 		if (player.Struggle != null) player.Struggle.AddNoise(player.Struggle.noisePerHop);
 
@@ -651,6 +652,12 @@ public class ChairRestraint : RestraintBase
 		Begin(act, Part.Settle, hopSettle, way);
 		yield return new WaitForSeconds(hopSettle);
 		Begin(Act.None, Part.Settle, 0f, way);
+	}
+
+	// Day 268 (Jack): you hear what every one of these costs her.
+	private static void Grunt(PlayerController player, bool big)
+	{
+		if (player.Struggle != null) player.Struggle.Effort(big);
 	}
 
 	// He's got her, or she's out. What she was gathering herself for doesn't happen, and what's held down goes stale.
@@ -749,6 +756,7 @@ public class ChairRestraint : RestraintBase
 		{
 			AudioManager.Instance.PlaySFX(rockClip, 1f, Random.Range(0.92f, 1.05f));
 		}
+		Grunt(player, Time.time - RockedAt < 1.5f);   // once it's going she puts her back into it
 		RockedAt = Time.time;
 		RockedTo = direction;
 		return true;
@@ -1017,6 +1025,7 @@ public class ChairRestraint : RestraintBase
 			}
 
 			Begin(act, Part.Go, push, back);
+			Grunt(player, false);
 			AudioClip scootClip = PickBackScootClip();
 			if (AudioManager.Instance != null && scootClip != null)
 				AudioManager.Instance.PlaySFX(scootClip, nudge ? 0.6f : 1f, Random.Range(0.95f, 1.05f));
@@ -1476,6 +1485,7 @@ public class ChairRestraint : RestraintBase
 		to += player.transform.position - from;   // from where she is by now
 		from = player.transform.position;
 		Begin(Act.Heave, Part.Go, wiggleSeconds, dir);
+		Grunt(player, true);
 		if (player.Struggle != null) player.Struggle.AddNoise(player.Struggle.noisePerHop);
 		AudioClip drag = PickBackScootClip();
 		if (AudioManager.Instance != null && drag != null)
