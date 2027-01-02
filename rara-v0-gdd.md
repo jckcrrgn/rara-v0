@@ -273,6 +273,7 @@ level" pivot, and stays parked for the weekly review.
 4. **Every bond free = slipped out.** A stub second win alongside the bottle strike.
    The guard stands down, Cassie says "Rookie knots.", and `OnPlayerFreed` fires. The
    real free state (pillar 2) replaces this.
+   *Day 268: not in front of him. See **She gets loose in front of him**.*
 
 **Hands = feign.** Hidden hands *are* `IsFeigning`, so CassieSitDriver's feign pose
 follows. Feign no longer locks struggling. Untie, pick-up with free hands, and strike
@@ -566,8 +567,8 @@ A line on screen says it the first two times: "He's stopped to listen. Ease off.
 **The door is Jack's:** "We should add a door sound when he enters and leaves." It opens just before he's through it
 (`turnTime`, `heardTurnTime`), so she always hears it before he can see her. It stays open while he's in the room.
 If he turns round before he's out, it never shut, and there's no second sound. After a catch he leaves in the dark:
-it bangs just as the lights are back. When he takes her, or goes down, or she slips out, there's no door. Sound
-only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
+it bangs just as the lights are back. When he takes her, or goes down, there's no door. If she slips out behind his back
+she waits for it to shut (Day 268). Sound only: the camera never gets as far as the door. `GuardDoor` on `GuardController`, clips in
 `Assets/Resources/GuardDoor`.
 
 - [ ] The door clips are stand-ins, like the steps: SFX pass.
@@ -594,6 +595,44 @@ hands back (`handsBackTime`).
 - With the broom he takes one look at her as he comes into the picture, then minds the floor.
 - Knobs on `GuardController`, under "Coming in": `seesHerFrom`, `earsOnly`, `stopsInDoorway`, `doorwayListens`,
   `doorwayHears`.
+
+### She looks round at him (Rara Day 268)
+
+**Jack:** "She should look towards him when he enters."
+
+The door goes and she wants to know who it is, how close he is and how long she's got. He's coming in behind her, and she's
+tied to a chair. So her head comes round first, over her shoulder, and then as much of her chest as the ropes let her.
+
+- She looks at the door, and then at him, all the way in. Where she's looking is where he is, before he's in the picture.
+- Once he can see her she holds his eye for 0.8 s. Then she turns her back on him: nothing to see here. The struggle under
+  his eye is the one it was.
+- It's only her face and her chest. Her hands stay on their knot or go on hiding, and her shoulders still show the beat.
+- Right behind her she keeps to the side she started on. On her side on the floor she doesn't look round.
+- When she gets free behind his back (**She gets loose in front of him**) she watches him out of the door.
+
+**Code:** `CassieLookDriver`, which `ChairRestraint` puts on her when the level starts. Nobody in the room, and it does
+nothing at all. `GuardController.Face` says where to look.
+
+### She gets loose in front of him (Rara Day 268)
+
+**Jack:** "If she escape while he's in the room and facing her (i.e. after he enters but before he reaches her) he should
+rush over and she should get caught. Right now he just vanishes."
+
+| Her last rope goes | |
+|---|---|
+| He's anywhere between her and the door: in the doorway, on his way to her, leaning over her, checking her ropes, sweeping | He stops short, a fifth of a second, and runs at her. He has her in 0.2 to 1.5 s |
+| He's on his way out, his back to her | She gets away. She sits tight until he's shut the door, and then her hands come out |
+| He's outside | She gets away, as before |
+
+It's a catch like any other after that: the dark, the rope, back in her chair. From when he starts to run there's nothing she
+can do. She can't take her eyes off him, and she shrinks away from him as he gets to her.
+
+He runs at 4 m/s (he walks at 1.5), leaning into it, with legs that run and both hands out for her at the end. If he had the
+broom he drops it. `GuardRun` has how he runs, and `rushAfter`, `rushSpeed` and `rushGrab` are on `GuardController`. His
+twelve boxes are in `GuardBoxes`, for the run and the sweep both.
+
+- [ ] **What he shouts as he runs at her.** `rushLine` is empty: Jack's to write.
+- [ ] His ordinary walk still glides. The legs are there for it now.
 
 ### Hearing him tie her up (Rara Day 265)
 
@@ -688,8 +727,10 @@ Before this the chair moved and she sat in it. Now it moves because of what she 
   them, and at the end of it they step back in.
 - **Scoot back, caught once.** From his first catch her ankles are tied to the chair's leg too: "she's only able to push
   against the ground little by little." Her feet can't go out in front of her, so all she has is her toes and her weight
-  thrown back. Short pushes, two in the time of one, and the rope creaks as it stops her. There's a rope to see: round both
-  her shins and the leg behind them, above the one round her ankles. It's the same bond and comes off with it.
+  thrown back. One short shove, the rope creaks as it stops her, and she has to get her breath back before the next.
+  (Day 268. The first version gave her two in the time of one: "about 2x too fast", and "barely anything" each.) There's a
+  rope to see: round both her shins and the leg behind them, above the one round her ankles. It's the same bond and comes
+  off with it.
 - **Hop.** "She gathers herself and heaves her weight up and forwards." She folds down over her knees, then heaves, and the
   back legs leave the floor first. Her feet push off last and come through to land. The landing folds her again.
 - **Turn.** Not one of the four, but it's a hop too. She winds up the other way and throws a shoulder round.
@@ -697,13 +738,17 @@ Before this the chair moved and she sat in it. Now it moves because of what she 
   out there for as long as it's still going her way. When it goes, she tucks her head in.
 - **Inch along the floor.** "She heaves to inch along the ground." She curls away from where she wants to go, then throws
   herself at it and the chair drags after her. The drag is a sound now; those heaves were silent.
+- **A grunt with every one of them** (Day 268). Jack: "attach grunt sfx to each chair movement to help sell her effort." Her
+  mouth's shut on the gag, so it's a push of breath and not a cry. Small ones for a turn, a scoot and the first push to
+  rock it. Big ones for a hop, the pushes after that, and a heave along the floor. He doesn't hear any more than he did:
+  the move was already counted.
 
 | | Before | Now |
 |---|---|---|
 | Hop | leaves the floor as the key goes down | 0.16 s later, after the gather. As far and as high |
 | Turn hop | the same | 0.1 s later |
 | Scoot back | 28 cm a second | the same |
-| Scoot back, caught | 18 cm a second | 5 cm a second, each push half as loud |
+| Scoot back, caught | 18 cm a second | one push a second, 4 cm each (6 before her tied elbows slow her), half as loud |
 | Tip | | the same pushes, as strong, caught or not |
 | Heave on the floor | moves as the key goes down | 0.14 s later. As often and as far |
 
@@ -713,11 +758,14 @@ stops a hop.
 **Code:** `ChairRestraint` still moves the chair, and says what she's in the middle of (`Doing`, `At`, `Through`).
 `CassieChairDriver` acts that out on top of everything else she's doing. It puts itself on her when the level starts, so
 no scene had to change, and it only changes what you see. Her poses are a table at the top of it, with a slider for how
-much of each. `hopGather`, `turnGather`, `backScootBrace`, `tiedScootDistance` and `wiggleGather` are on `ChairRestraint`.
-Which catch ties her to the chair is `chairLegFromCatch` on `BondStruggle`, and `BondRopes` draws that rope.
+much of each. `hopGather`, `turnGather`, `backScootBrace`, `tiedPushDistance` and `wiggleGather` are on `ChairRestraint`.
+Which catch ties her to the chair is `chairLegFromCatch` on `BondStruggle`, and `BondRopes` draws that rope. The grunts are
+`Effort` on `BondStruggle`, out of the one mouth she has (**Her voice**, Day 241), with clips in `Assets/Resources/Effort`.
 
 **Open:**
-- [ ] Jack's eye on each move, and his thumbs on the 0.16 s before a hop.
+- [x] Jack's eye on each move (Day 267): "looks really good."
+- [ ] **The grunts are PLACEHOLDERS,** made from five of her own. Jack's recordings go in the same folder, named small...
+      and big..., and the stand-ins stop playing.
 - [ ] Still silent, with empty slots: leaving the floor, a push to tip, and the crash when she goes over. SFX pass.
 
 ### Making sure he's down (Rara Day 267)
