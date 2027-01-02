@@ -115,6 +115,8 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   - [x] **They talk over the black when she's caught** (Day 268). "The timing on the line deliveries when she gets caught
     feels off. They fire on the fade back in." His comes as it goes black, over the rope and her cry, hers answers it in
     the dark, and she can move as soon as the lights are back. And he shouts as he runs at her: "Oh no you don't!"
+    The second catch has two lines from him, and they don't run together any more: "Sit tight. We'll be leaving soon." is
+    to her face as the lights come back. Then he goes.
     In the GDD: **Hearing him tie her up**.
   - [ ] **Rope on the floor gives her away.** "The spent bonds on the floor are eye-catching, and they would be to
     the guard, too." Maybe she picks it up and wraps it back round herself to feign, maybe she sits so he can't see

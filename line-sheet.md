@@ -101,7 +101,7 @@ Rules from the page copy: lead with competence, not peril. She's been in worse.
 - Busy hands. Let's fix that.
 - → keep
 
-**Last warning** — added to his caught line on the catch before the last (`lastWarningGuardLine`, code default)
+**Last warning** — on the catch before the last, on its own: he's leaning over her and says it as the lights come back (`lastWarningGuardLine`)
 - Once more and you're coming with me.
 - → Sit tight. We'll be leaving soon.
 

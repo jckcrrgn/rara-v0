@@ -653,7 +653,19 @@ used to wait for the end of the rope, and hers came up with the lights.
 | His line | 2.3 s in, when he's done with the rope | 0.5 s in, as it goes black, over the rope |
 | Her answer | as the lights come back | still in the dark, with one more haul and one more tug under it |
 | The lights | when he's done talking | when they both are, and the last knot's tied |
-| She can move | when she's done talking: 6.5 s in on the first catch, 11 s on the second | as soon as you can see her: 5.2 s and 9.6 s |
+| She can move | when she's done talking: 6.5 s in on the first catch, 11 s on the second | as soon as you can see her: 5.2 s and 7.3 s |
+
+**The second catch: he says "Sit tight" to her face (Rara Day 268).** It used to be tacked on to his first line. Jack: "Right
+now they combine, which feels rushed. Let's play the first one over the black, and then fire the 2nd one ('sit tight') on
+the fade back in." So the first line and her answer are in the dark, like any catch, and the lights come back on him
+leaning over her, where he leans in on any visit. "Sit tight. We'll be leaving soon." Then he straightens up and walks
+out, and the door shuts behind him. On the other catches he's gone when the lights come back.
+
+- She has her keys as soon as you can see her. Until he's said it (two seconds) nothing she does counts against her: he
+  has just tied every rope himself, the next catch is the last one, and a player who's still tapping from before the
+  dark shouldn't lose the game for it. After that he notices what he always does.
+- Glass on the floor: he grumbles about the lamp on his way out and comes back with the broom, as after any visit. A broom
+  he put down to get to her, he takes with him.
 
 - [ ] **The cries are PLACEHOLDERS,** bent out of two of her grunts. Jack records "ow! Hey!" (his line). Any file in
       that folder whose name starts with "cry" and doesn't say PLACEHOLDER replaces them.

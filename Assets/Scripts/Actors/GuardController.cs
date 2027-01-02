@@ -625,8 +625,9 @@ public class GuardController : MonoBehaviour
 		"left empty: caughtCassieReaction.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string escalationCassieReaction = "My ELBOWS? Really?";
-	[Tooltip("Day 218: added to his line on the catch before the last one, so the player hears " +
-		"the stakes from him (the HUD no longer shows 'caught 2 of 3'). Empty = no warning.")]
+	[Tooltip("Day 218: on the catch before the last one, so the player hears the stakes from him (the HUD no " +
+		"longer shows 'caught 2 of 3'). Day 268 (Jack): a line of its own. He's still leaning over her when the " +
+		"lights come back, and then he says it. Empty = no warning, and he's gone by then.")]
 	[TextArea(2, 4)]
 	[SerializeField] private string lastWarningGuardLine = "Sit tight. We'll be leaving soon.";
 	[Tooltip("The last catch. Plays over black, then the scene reloads.")]
@@ -985,7 +986,7 @@ public class GuardController : MonoBehaviour
 	{
 		bool comingIn = CurrentState == GuardState.AtDoor || (CurrentState == GuardState.LeanIn && !InThePicture());
 		if ((attention < seenAttention && !comingIn) || !struggle.TooFast) return;
-		if (CurrentState == GuardState.Checking) return;
+		if (CurrentState == GuardState.Checking || SaysSitTight) return;
 		float over = Mathf.InverseLerp(struggle.TooFastPast, 1f, struggle.feel.Pace);
 		float add = Mathf.Lerp(suspicionASecond.x, suspicionASecond.y, over);
 		if (!WithinNoticeRange(out _)) add *= 0.5f;
@@ -1028,7 +1029,7 @@ public class GuardController : MonoBehaviour
 
 	private void OnPullResolved(BondStruggle.PullKind kind, bool tool)
 	{
-		if (struggle == null || stoodDown || frozen || caughtSequenceRunning) return;
+		if (struggle == null || stoodDown || frozen || caughtSequenceRunning || SaysSitTight) return;
 		if (CurrentState == GuardState.Checking || CurrentState == GuardState.Caught
 			|| CurrentState == GuardState.Downed) return;
 		if (attention <= 0f) return;   // not looking: noise is all he gets (Listen)
@@ -2337,11 +2338,6 @@ public class GuardController : MonoBehaviour
 				guardLine = caughtBumpGuardLine;
 			if ((lastCatch.addedLimbs & BoundLimbs.Elbows) != 0 && !string.IsNullOrEmpty(escalationCassieReaction))
 				cassieLine = escalationCassieReaction;   // Day 267: "My ELBOWS?" Only the catch that ties them
-
-			// Day 218: the catch before the last. One line, not a second Play: the sequence
-			// waits on his first line only, and a second would play after he's snapped offstage.
-			if (lastCatch.catches == struggle.maxCatches - 1 && !string.IsNullOrEmpty(lastWarningGuardLine))
-				guardLine = string.IsNullOrEmpty(guardLine) ? lastWarningGuardLine : guardLine + " " + lastWarningGuardLine;
 		}
 
 		pendingBump = false;   // Day 254: read above for the line; MutateCaughtState already used it
@@ -2353,11 +2349,16 @@ public class GuardController : MonoBehaviour
 		// seen popping from the door after fade-in. After his line (Day 216), so the
 		// line reads from where he caught her, not from the hall. Day 265: the door shuts
 		// behind him here (TickDoor), as the lights come back.
-		if (guardBody != null && offstageAnchor != null)
+		// Day 268: not on the catch before the last. Then he has one more thing to say, and he says it to her face.
+		bool warns = struggle != null && lastCatch.catches == struggle.maxCatches - 1
+			&& !string.IsNullOrEmpty(lastWarningGuardLine) && MutterSystem.Instance != null && guardBody != null;
+		if (warns) LeanOverHer();
+		else if (guardBody != null && offstageAnchor != null)
 			guardBody.position = OnFloor(offstageAnchor.position);
 
 		// Step 7: Fade in. Day 265: and what he's added to her shines (BondRopes).
 		if (struggle != null) struggle.NotifyLightsBack();
+		if (warns) MutterSystem.Instance.PlayNow(lastWarningGuardLine, MutterSystem.Speaker.Guard);
 		yield return FadeOverlay(1f, 0f, caughtFadeDuration);
 
 		// Step 8: Release input and restart cycle.
@@ -2366,7 +2367,46 @@ public class GuardController : MonoBehaviour
 		caughtSequenceRunning = false;
 		Log("=== CAUGHT sequence END. Restarting cycle. ===");
 
-		StartCoroutine(OffstagePhase());
+		if (!warns)
+		{
+			StartCoroutine(OffstagePhase());
+			yield break;
+		}
+		// From here it's a lean-in like any other, and it ends like one: he straightens up and goes.
+		while (SaysSitTight) yield return null;
+		StartCoroutine(LeavingPhase());
+	}
+
+	/// <summary>
+	/// Day 268: the lights are back and he's telling her to sit tight. He's just tied every rope on her himself, so until he's
+	/// said it nothing she does counts against her. The next catch is the last one, and the player's keys have only just come
+	/// back: still tapping from before it went dark mustn't bring him down on her.
+	/// </summary>
+	private bool SaysSitTight => CurrentState == GuardState.LeanIn && MutterSystem.Instance != null
+		&& MutterSystem.Instance.Saying(MutterSystem.Speaker.Guard, out string line, out _) && line == lastWarningGuardLine;
+
+	/// <summary>
+	/// Day 268, Jack, on the catch before the last: "Right now they combine, which feels rushed. Let's play the first one over
+	/// the black, and then fire the 2nd one ("sit tight") on the fade back in." So that's where he is when the picture comes
+	/// back: where he leans in on any visit, his face in hers. Call it under black.
+	/// </summary>
+	private void LeanOverHer()
+	{
+		// Nothing she did before this counts any more: she's been tied again.
+		suspicion = 0f;
+		lingerAdded = 0f;
+		watchExtendUntil = 0f;
+		foundDown = tellShown = checkPending = false;
+		strayRolled = true;
+
+		Vector3 her = player.transform.position, from = guardBody.position;
+		if (leanInWaypoints != null)
+			foreach (Transform wp in leanInWaypoints)
+				if (wp != null) from = wp.position;
+		guardBody.position = OnFloor(her + Flat(from - her).normalized * leanInStandoff);
+		guardBody.rotation = FacingFor(her - guardBody.position);
+		SetState(GuardState.LeanIn);
+		SetLean(true);
 	}
 
 	private void MutateCaughtState()
