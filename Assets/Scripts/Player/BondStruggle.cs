@@ -127,6 +127,11 @@ public class BondStruggle : MonoBehaviour
 				HumanBodyBones.RightLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot } },
 	};
 
+	[Tooltip("Day 267 (Jack): \"If she gets caught once, her ankles are bound together TO the chair leg.\" From this catch on " +
+		"he ties them to it as well as to each other, and she can only back the chair up little by little " +
+		"(ChairRestraint, Tied Scoot Distance). BondRopes draws that rope. 0 = from the start.")]
+	public int chairLegFromCatch = 1;
+
 	[Header("Rhythm")]
 	public float beatInterval = 0.7f;
 	[Range(0, 1)] public float goodWindow = 0.6f;
@@ -430,6 +435,8 @@ public class BondStruggle : MonoBehaviour
 	public float Noise { get; private set; }
 	public int Selected { get; private set; } = -1;
 	public int Catches { get; private set; }
+	/// <summary>Day 267: when her ankles are tied, they're tied to the chair's leg too.</summary>
+	public bool AnklesToChair => Catches >= chairLegFromCatch;
 	public string LastResult { get; private set; } = "";
 	public bool SlippedOut { get; private set; }
 
@@ -1594,7 +1601,7 @@ public class BondStruggle : MonoBehaviour
 		{
 			if (!b.Bound) continue;
 			want |= b.limb;
-			if (b.limb == BoundLimbs.Ankles) want |= BoundLimbs.AnkledToChair;
+			if (b.limb == BoundLimbs.Ankles && AnklesToChair) want |= BoundLimbs.AnkledToChair;
 		}
 
 		RestraintBase r = player.CurrentRestraint;

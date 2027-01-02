@@ -62,7 +62,7 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
   table, a lived-in layout), step 3b glass sweep (he sweeps what he can see; a palmed
   shard survives; if he watched, he takes it all), SFX pass (table bump, lamp crash,
   rock, tip). IF TIME: the guard tracks her while she hops; Cass's tip animation.
-  NEXT SLICE: hop/scoot animation, the kick, anything new.
+  NEXT SLICE: ~~hop/scoot animation~~ (done early, Day 267), the kick, anything new.
 - **Where that stands (Day 263):** room pass ✓ (Day 258). Visible rope joined the slice Dec 27
   and is done ✓ (Day 262, 13 days before its cutoff). Animation: the tip falls instead of
   snapping ✓ (Day 261), and she wriggles slowly against the rope, legs and all, instead of
@@ -104,6 +104,9 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
     GDD: **Every rope costs her**.
   - [x] **Her hands untying read as free** (Day 267). "Her palms are up, and the hands move together in lockstep. It
     gives the impression that her hands are still bound." One holds the knot and the other draws the rope out.
+  - [x] **Animate her chair moves** (Day 267, pulled in from the next slice). "I count 4": scooting back, hopping,
+    tipping, and inching along the floor. Once he's caught her, her ankles are tied to the chair's leg, and a scoot
+    gets her 5 cm a second instead of 18. In the GDD: **She moves the chair**.
   - [ ] **Rope on the floor gives her away.** "The spent bonds on the floor are eye-catching, and they would be to
     the guard, too." Maybe she picks it up and wraps it back round herself to feign, maybe she sits so he can't see
     it. "Probably deserves it's own design session."

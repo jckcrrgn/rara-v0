@@ -28,6 +28,28 @@ Build rules:
 - **Contrast sells it.** Stillness around the move, or an opposite move nearby.
 - **Rename tuning fields when defaults change.** Unity keeps values saved in the scene.
 
+## Her chair moves (Jack, Jan 1 2027, Day 267)
+
+These replace the Tip, Hop and Scoot briefs below, which were written before anything was built. His words:
+
+> "Let's animate her chair motions. I count 4:
+>
+> 1. **scooting backwards:** she wants to scoot her chair backwards, but her ankles are bound together. She braces
+>    them on the ground in front of her and pushes the chair backwards, then replants her feet near the base of the
+>    chair. If she gets caught once, her ankles are bound together TO the chairleg, making her ability to scoot back
+>    severely limited. In that case, scooting means she want to scoot the chair back, but her ankles are bound together
+>    and to the chairleg so she's only able to push against the ground little by little. Her bonds to the chair's leg
+>    anchor her ankles to the chair's leg. We should tune down how far a back scoot gets her in this case.
+> 2. **hopping forwards:** she wants to hop the chair forwards, but she's tied to it. She gathers herself and heaves her
+>    weight up and forwards.
+> 3. **chair tipping:** she wants to tip the chair, but she's tied to it. She heaves herself to the side to try to tip
+>    the chair
+> 4. **on the ground, in the chair inching:** she wants to move along the ground, but she's still tied to the chair. She
+>    heaves to inch along the ground"
+
+Built Day 267 (`CassieChairDriver`), with the turn hop as a fifth, done like the hop. What each one does is in the GDD,
+**She moves the chair**.
+
 ## Tip (IF TIME before the Jan 16 freeze)
 
 She wants to go over, to reach the floor. The chair is heavy and wants to stay upright.

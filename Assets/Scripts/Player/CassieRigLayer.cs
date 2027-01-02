@@ -25,7 +25,7 @@ public abstract class CassieRigLayer : MonoBehaviour
 	[Tooltip("Composition order — lower contributes first. Only matters when two " +
 		"layers rotate the same bone on the same axis; for small offsets the " +
 		"difference is negligible. Sit sits at 0; put beats above it (e.g. 1).")]
-	[SerializeField] private int order = 0;
+	[SerializeField] protected int order = 0;
 
 	public int Order => order;
 

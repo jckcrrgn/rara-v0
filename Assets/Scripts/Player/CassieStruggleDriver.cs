@@ -1091,7 +1091,9 @@ public class CassieStruggleDriver : CassieRigLayer
 		return Mathf.SmoothStep(1f, 0f, t / Mathf.Max(0.01f, craneTime.z));
 	}
 
-	private void Ribs(Vector3 euler)
+	/// <summary>Bends her at the chest this frame (degrees: x forward, y to her right, z over to her left), on top of what's there.
+	/// For a layer that contributes after this one. Only while Wriggling: with the older sways her chest stays still.</summary>
+	public void Ribs(Vector3 euler)
 	{
 		if (_ribs != null) _ribsTurn += euler;
 		else AddLocalEuler(HumanBodyBones.Chest, euler.x, euler.y, euler.z);   // an avatar that maps a Chest

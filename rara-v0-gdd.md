@@ -670,11 +670,55 @@ while she's pulling it. The moves are under "Her knees", "Torso", "Timing" and "
 little every frame, they spin: that's what bunched her arms and her chest ropes at her sternum on Day 267.
 
 **Open:**
-- [ ] Jack's eye on her hands at each knot, and on how long her legs take now.
+- [x] ~~Jack's eye on her hands at each knot.~~ "Much better."
+- [ ] How long her legs take now: is 45 presses a cost or a chore?
 - [ ] The wraps round her chest still come off with her elbows, as one rope.
 - [ ] **Rope on the floor.** Jack: "the spent bonds on the floor are eye-catching, and they would be to the guard,
       too." For a design session of its own. It matters more now, because there's rope on the floor while she's still
       working on the rest.
+
+### She moves the chair (Rara Day 267)
+
+Before this the chair moved and she sat in it. Now it moves because of what she does. Jack's four briefs are in
+`Design/day255-chair-animation-briefs.md`, in his words.
+
+- **Scoot back.** "Her ankles are bound together. She braces them on the ground in front of her and pushes the chair
+  backwards, then replants her feet near the base of the chair." She folds over to set her feet, 8 cm out. Then she
+  throws her back against the chair and it goes. Her feet stay on their spot on the floor, her legs straighten behind
+  them, and at the end of it they step back in.
+- **Scoot back, caught once.** From his first catch her ankles are tied to the chair's leg too: "she's only able to push
+  against the ground little by little." Her feet can't go out in front of her, so all she has is her toes and her weight
+  thrown back. Short pushes, two in the time of one, and the rope creaks as it stops her. There's a rope to see: round both
+  her shins and the leg behind them, above the one round her ankles. It's the same bond and comes off with it.
+- **Hop.** "She gathers herself and heaves her weight up and forwards." She folds down over her knees, then heaves, and the
+  back legs leave the floor first. Her feet push off last and come through to land. The landing folds her again.
+- **Turn.** Not one of the four, but it's a hop too. She winds up the other way and throws a shoulder round.
+- **Tip.** "She heaves herself to the side to try to tip the chair." Every push is her whole weight, head last, and she hangs
+  out there for as long as it's still going her way. When it goes, she tucks her head in.
+- **Inch along the floor.** "She heaves to inch along the ground." She curls away from where she wants to go, then throws
+  herself at it and the chair drags after her. The drag is a sound now; those heaves were silent.
+
+| | Before | Now |
+|---|---|---|
+| Hop | leaves the floor as the key goes down | 0.16 s later, after the gather. As far and as high |
+| Turn hop | the same | 0.1 s later |
+| Scoot back | 28 cm a second | the same |
+| Scoot back, caught | 18 cm a second | 5 cm a second, each push half as loud |
+| Tip | | the same pushes, as strong, caught or not |
+| Heave on the floor | moves as the key goes down | 0.14 s later. As often and as far |
+
+With her hands out on a knot she does a third of it and her feet stay in. A hop or a push to tip stops a scoot; nothing
+stops a hop.
+
+**Code:** `ChairRestraint` still moves the chair, and says what she's in the middle of (`Doing`, `At`, `Through`).
+`CassieChairDriver` acts that out on top of everything else she's doing. It puts itself on her when the level starts, so
+no scene had to change, and it only changes what you see. Her poses are a table at the top of it, with a slider for how
+much of each. `hopGather`, `turnGather`, `backScootBrace`, `tiedScootDistance` and `wiggleGather` are on `ChairRestraint`.
+Which catch ties her to the chair is `chairLegFromCatch` on `BondStruggle`, and `BondRopes` draws that rope.
+
+**Open:**
+- [ ] Jack's eye on each move, and his thumbs on the 0.16 s before a hop.
+- [ ] Still silent, with empty slots: leaving the floor, a push to tip, and the crash when she goes over. SFX pass.
 
 ### Making sure he's down (Rara Day 267)
 

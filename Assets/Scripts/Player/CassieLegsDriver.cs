@@ -70,7 +70,8 @@ public class CassieLegsDriver : CassieRigLayer
 	[Tooltip("Seconds to stop driving when her hands come round to work a knot. They need her legs still.")]
 	[SerializeField] private float stillTime = 0.15f;
 
-	private struct Leg
+	/// <summary>One of her legs, as she sits at rest.</summary>
+	public struct Leg
 	{
 		public Transform up, lo, foot;
 		public Vector3 anklePos;       // seated rest, in the frame the pelvis hangs from
@@ -78,6 +79,11 @@ public class CassieLegsDriver : CassieRigLayer
 		public float thigh, shin;
 	}
 	private Leg _l, _r;
+
+	/// <summary>Day 267, for CassieChairDriver: her legs, false if her model hasn't got them.</summary>
+	public bool Legs(out Leg left, out Leg right) { left = _l; right = _r; return _ok; }
+	/// <summary>Where the ball of her foot meets the floor, from her ankle, in her own frame.</summary>
+	public Vector3 ToeFromAnkle => toeFromAnkle;
 	private Transform _hips, _frame;
 	private Vector3 _hipsRestPos;
 	private bool _ok;
@@ -193,7 +199,14 @@ public class CassieLegsDriver : CassieRigLayer
 		Quaternion roll = Quaternion.AngleAxis(heel, me.right);   // heel up, over the ball of her foot
 		Vector3 toe = me.right * toeFromAnkle.x + me.up * toeFromAnkle.y + me.forward * toeFromAnkle.z;
 		Vector3 ankle = _frame.TransformPoint(leg.anklePos) + toe - roll * toe;
+		Bend(leg, ankle, me.right, _knee);
+		leg.foot.rotation = roll * (_frame.rotation * leg.footRot);
+	}
 
+	/// <summary>Bends one leg so her ankle gets there from wherever her hip is, her knee swung that far to her right (m).
+	/// Out of reach, her leg goes straight and points at it. Her foot keeps the turn her shin gives it: set that after.</summary>
+	public static void Bend(in Leg leg, Vector3 ankle, Vector3 right, float sway)
+	{
 		Vector3 hip = leg.up.position;
 		Vector3 line = ankle - hip;
 		float reach = Mathf.Clamp(line.magnitude, Mathf.Abs(leg.thigh - leg.shin) + 0.001f, leg.thigh + leg.shin - 0.001f);
@@ -204,12 +217,11 @@ public class CassieLegsDriver : CassieRigLayer
 		// Her knee stays on the side it's on, swung sideways by the sway.
 		Vector3 bend = Vector3.ProjectOnPlane(leg.lo.position - hip, along).normalized;
 		if (off > 0.01f)
-			bend = Quaternion.AngleAxis(Mathf.Asin(Mathf.Clamp(_knee / off, -0.9f, 0.9f)) * Mathf.Rad2Deg
-				* Mathf.Sign(Vector3.Dot(Vector3.Cross(along, bend), me.right)), along) * bend;
+			bend = Quaternion.AngleAxis(Mathf.Asin(Mathf.Clamp(sway / off, -0.9f, 0.9f)) * Mathf.Rad2Deg
+				* Mathf.Sign(Vector3.Dot(Vector3.Cross(along, bend), right)), along) * bend;
 		Vector3 knee = hip + along * at + bend * off;
 
 		leg.up.rotation = Quaternion.FromToRotation(leg.lo.position - hip, knee - hip) * leg.up.rotation;
 		leg.lo.rotation = Quaternion.FromToRotation(leg.foot.position - leg.lo.position, ankle - leg.lo.position) * leg.lo.rotation;
-		leg.foot.rotation = roll * (_frame.rotation * leg.footRot);
 	}
 }
