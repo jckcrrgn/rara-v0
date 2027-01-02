@@ -84,10 +84,10 @@ using UnityEngine;
 ///
 /// So from the end of the swing (nothing up to there has changed, except that her eyes go to him when it lands):
 ///   brace   her left hand comes round and grips the edge of the seat, and she leans off it towards him, her right
-///           back up as a fist and her shoulders up
+///           back up as a fist
 ///   watch   she keeps her eyes on him, all the way down, and a moment longer in case he moves
-///   ease    she turns away from him and sits up, her shoulders drop, her left hand loosens on the seat and her right
-///           comes down to rest on her leg
+///   ease    she turns away from him and sits up, her left hand loosens on the seat and her right comes down to rest
+///           on her leg
 /// Then CassieGagDriver takes over. Her left hand leaves the seat for the gag and goes back to it.
 ///
 /// Her hands are put in place in PostApply (CassieArm), after the rest of her is posed, so the one on the seat stays
@@ -269,8 +269,6 @@ public class CassieStrikeDriver : CassieRigLayer
 	[SerializeField] private Vector3 bracedLean = new Vector3(12f, 24f, -4f);
 	[Tooltip("The same, once he's down and she's eased off.")]
 	[SerializeField] private Vector3 easyLean = new Vector3(-3f, 4f, 2f);
-	[Tooltip("How far up her shoulders come while she's braced (deg).")]
-	[Range(0f, 30f)] [SerializeField] private float shouldersUp = 12f;
 	[Tooltip("How far past her chest her head turns to keep her eyes on him (deg). More, and from the front you see only hair.")]
 	[Range(0f, 90f)] [SerializeField] private float turnHead = 45f;
 	[Tooltip("How far she tucks her chin while she watches him (deg). Under 0 lifts it.")]
@@ -325,7 +323,7 @@ public class CassieStrikeDriver : CassieRigLayer
 	private BondRopes _ropes;
 	private CassieStruggleDriver _torso;
 	private Animator _animator;
-	private Transform _chest, _neck, _head, _hipL, _hipR, _shoulderL, _shoulderR;
+	private Transform _chest, _neck, _head, _hipL, _hipR;
 	private CassieArm _seatArm, _fistArm;     // the hand that goes to the seat, and the one that swung
 	private bool _sure;                       // this strike ends that way
 	private float _hitAt, _downAt;            // on _t. Under 0 = not yet
@@ -376,9 +374,7 @@ public class CassieStrikeDriver : CassieRigLayer
 		Declare(HumanBodyBones.RightLowerArm);
 		if (_ropes == null) return;
 		Declare(HumanBodyBones.Neck);
-		Declare(HumanBodyBones.LeftShoulder);
 		Declare(HumanBodyBones.LeftHand);
-		Declare(HumanBodyBones.RightShoulder);
 		Declare(HumanBodyBones.RightHand);
 	}
 
@@ -539,8 +535,6 @@ public class CassieStrikeDriver : CassieRigLayer
 		_head = _animator.GetBoneTransform(HumanBodyBones.Head);
 		_hipL = _animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
 		_hipR = _animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-		_shoulderL = _animator.GetBoneTransform(HumanBodyBones.LeftShoulder);
-		_shoulderR = _animator.GetBoneTransform(HumanBodyBones.RightShoulder);
 		_chest = _neck != null ? _neck.parent : null;
 		if (_chest == null || _head == null || _hipL == null || _hipR == null) return false;
 		_fistArm = CassieArm.Find(_animator, _ropes, !swingWithRightHand);
@@ -567,11 +561,6 @@ public class CassieStrikeDriver : CassieRigLayer
 	public override void PostApply(float dt)
 	{
 		if (!_sure || _hitAt < 0f || debugScrubEnabled || !OwnsArms || !_ropes.PartFrame(_chest, out Quaternion chest)) return;
-		// Her shoulders come up, the one she's leaning on hardly at all: that arm is straight.
-		float up = shouldersUp * _braced * (1f - _easy);
-		Vector3 ahead = chest * Vector3.forward;
-		if (_shoulderL != null) _shoulderL.rotation = Quaternion.AngleAxis(-up * (swingWithRightHand ? 0.3f : 1f), ahead) * _shoulderL.rotation;
-		if (_shoulderR != null) _shoulderR.rotation = Quaternion.AngleAxis(up * (swingWithRightHand ? 1f : 0.3f), ahead) * _shoulderR.rotation;
 		Watch(chest);
 		if (_braced <= 0f) return;
 

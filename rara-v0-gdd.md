@@ -655,7 +655,8 @@ gives the impression that her hands are still bound. She wants to untie the bond
   fall and goes back in for more. The next loop says whose turn it is.
 - **Against her, the knot.** Tight, it gives her 7 cm at a time. Nearly undone, 11. A wrong press jams: hardly any rope
   comes, and the knot jerks her other hand along.
-- **Against her, time.** Her fingers don't stop between pulls, and the two hands never keep time with each other.
+- **Against her, time.** No press, no pull. Jack: "If the player isn't giving input, her hands shouldn't be moving."
+  Between pulls she holds still, one hand with its fingers already in under the loop.
 - **With something sharp,** her right hand cuts and her left one holds.
 - **Nothing to untie, or holding the bottle,** her hands lie palm down on her thighs, apart, with the bottle standing up
   out of her right fist. They used to be clasped palms up, and the bottle went through her leg.
@@ -664,6 +665,9 @@ gives the impression that her hands are still bound. She wants to untie the bond
 with the old list gets them too. `BondRopes` draws each and says where its knot is, and takes its loose end to her hand
 while she's pulling it. The moves are under "Her knees", "Torso", "Timing" and "Working a knot" on `CassieHandsDriver`.
 `Draw Out` is how far she pulls, if it needs to be bigger on screen.
+
+**Never turn her collarbones.** They aren't in her avatar, so `CassieRig` can't put them back after a frame. Turned a
+little every frame, they spin: that's what bunched her arms and her chest ropes at her sternum on Day 267.
 
 **Open:**
 - [ ] Jack's eye on her hands at each knot, and on how long her legs take now.
@@ -683,11 +687,11 @@ Before this her hands ended up hanging between her knees while she looked at her
 
 - **It lands.** Her eyes go to him. The swing itself hasn't changed.
 - **Braced,** a third of a second after the swing. Her left hand grips the edge of the seat and she leans off it
-  towards him, her shoulders up and her right hand back up, with the neck of the bottle still in it, broken end out.
+  towards him, her right hand back up, with the neck of the bottle still in it, broken end out.
 - **Watching.** She stays like that while he goes down, and half a second longer in case he moves.
 - **Eased,** over three quarters of a second. A flick of her wrist sends the neck back over her shoulder, and it
-  clinks on the floor behind her. She turns back and sits up, and her shoulders drop. Her right hand comes down on
-  her thigh, and her left lies on the edge of the seat.
+  clinks on the floor behind her. She turns back and sits up. Her right hand comes down on her thigh, and her left
+  lies on the edge of the seat.
 - **Her gag and her line,** as they were. Her left hand leaves the seat for the gag and goes back to it.
 
 **The neck** is Jack's pick: "Yes, and she drops it once he's down." The bottle still shatters on him, so this is
