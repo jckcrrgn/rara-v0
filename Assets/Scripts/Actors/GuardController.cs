@@ -66,7 +66,7 @@ using UnityEngine.Events;
 /// default: re-cinch/escalate). Reuses the FailureLoopController fade pattern
 /// conceptually, but lives here as a lighter version — the VS doesn't carry
 /// the full failure loop apparatus (no Chair B, no LevelTimer, no lamp).
-/// Re-cinch: fade to black → bond escalation → mutter → fade in.
+/// Re-cinch: fade to black → bond escalation → what they say, over the sound of it → fade in.
 ///
 /// MOVEMENT
 /// --------
@@ -318,8 +318,8 @@ public class GuardController : MonoBehaviour
 	[Tooltip("Fade duration for the cut-to-black and fade-in on a caught event.")]
 	[SerializeField] private float caughtFadeDuration = 0.5f;
 
-	[Tooltip("Day 265, BondStruggle levels: you hear him tie her up while the picture goes, and his line waits for " +
-		"it. Her cries are PLACEHOLDERS for Jack's recording (TieUpSounds).")]
+	[Tooltip("Day 265, BondStruggle levels: you hear him tie her up while the picture goes, and under what they say " +
+		"once it's gone (Day 268). Her cries are PLACEHOLDERS for Jack's recording (TieUpSounds).")]
 	[SerializeField] private TieUpSounds tieUp = new TieUpSounds();
 
 	[Tooltip("Ordered SFX sequence played during the caught blackout — rope cinch, " +
@@ -541,8 +541,8 @@ public class GuardController : MonoBehaviour
 	[SerializeField] private float rushPickUp = 13f;
 	[Tooltip("This close (m), he has her. The picture goes, and he's still coming.")]
 	[SerializeField] private float rushGrab = 1.5f;
-	[Tooltip("What he shouts as he runs at her. Jack's to write. Empty = only his feet.")]
-	[SerializeField] private string rushLine = "";
+	[Tooltip("What he shouts as he runs at her. Line by Jack. Empty = only his feet.")]
+	[SerializeField] private string rushGuardLine = "Oh no you don't!";
 	[SerializeField] private GuardRun run = new GuardRun();
 
 	[Header("Cinch duel — he re-ties (Day 240, slice B step 3)")]
@@ -1842,7 +1842,9 @@ public class GuardController : MonoBehaviour
 	{
 		SetState(GuardState.Rushing);
 		player.enabled = false;   // too late to do anything about it. The catch gives it back
-		SayGuard(rushLine);
+		// Cuts in over anything, his own gloat as well: leaning over her he may be halfway through it.
+		shouting = MutterSystem.Instance != null && !string.IsNullOrEmpty(rushGuardLine)
+			&& MutterSystem.Instance.PlayNow(rushGuardLine, MutterSystem.Speaker.Guard);
 		if (broom != null) { broom.Drop(); broom.SetDown(); }   // he needs both hands
 
 		// The way to her: in by the door if he's still outside it, past the waypoints he hasn't got to, round the furniture.
@@ -1941,12 +1943,7 @@ public class GuardController : MonoBehaviour
 
 		if (struggle != null) lastCatch = struggle.RegisterCatch(pendingSeen);
 
-		if (MutterSystem.Instance != null && !string.IsNullOrEmpty(takenGuardLine))
-		{
-			MutterSystem.Instance.PlayNow(takenGuardLine, MutterSystem.Speaker.Guard);   // Day 218: cuts in
-			yield return null;
-			yield return new WaitWhile(() => MutterSystem.Instance != null && MutterSystem.Instance.IsActive);
-		}
+		yield return TalkInTheDark(takenGuardLine, null);
 
 		yield return new WaitForSeconds(takenHoldTime);
 
@@ -2320,13 +2317,13 @@ public class GuardController : MonoBehaviour
 		// Step 1: Lock player input.
 		if (player != null) player.enabled = false;
 
-		// Steps 2 and 3: Fade to black, and the sound of him tying her up.
+		// Steps 2 and 3: Fade to black. The sound of him tying her up starts with it and goes on in the dark.
 		yield return FadeAndTieHer();
 
 		// Step 4: State mutation — bond escalation + position reset.
 		MutateCaughtState();
 
-		// Step 5: Guard caught line (over black).
+		// Step 5: What he says, and what she says back (over black, and over the rope).
 		// Day 202: seen-free-hands and escalation catches get their own lines.
 		string guardLine = caughtGuardLine;
 		string cassieLine = caughtCassieReaction;
@@ -2349,23 +2346,8 @@ public class GuardController : MonoBehaviour
 
 		pendingBump = false;   // Day 254: read above for the line; MutateCaughtState already used it
 
-		if (MutterSystem.Instance != null)
-		{
-			// Day 218: his line cuts in (PlayNow). Step 6 waits on the next dismiss: with an
-			// older line still showing, that was the older line's, and the fade came early.
-			// With no guard line there's nothing to cut in with: clear the way for hers.
-			if (!string.IsNullOrEmpty(guardLine))
-				MutterSystem.Instance.PlayNow(guardLine, MutterSystem.Speaker.Guard);
-			else
-				MutterSystem.Instance.ForceDismissAndClear();
-			if (!string.IsNullOrEmpty(cassieLine))
-				MutterSystem.Instance.Play(cassieLine, MutterSystem.Speaker.Cassie);
-		}
-
-		// Step 6: Wait for guard line dismiss, then fade in.
-		yield return null;
-		yield return new WaitUntil(() =>
-			MutterSystem.Instance == null || MutterSystem.Instance.WasJustDismissed);
+		// Step 6: All of it in the dark, then fade in.
+		yield return TalkInTheDark(guardLine, cassieLine);
 
 		// Snap the guard back offstage while the screen is still black, so he isn't
 		// seen popping from the door after fade-in. After his line (Day 216), so the
@@ -2378,11 +2360,7 @@ public class GuardController : MonoBehaviour
 		if (struggle != null) struggle.NotifyLightsBack();
 		yield return FadeOverlay(1f, 0f, caughtFadeDuration);
 
-		// Step 8: Wait for Cassie reaction to finish.
-		yield return new WaitWhile(() =>
-			MutterSystem.Instance != null && MutterSystem.Instance.IsActive);
-
-		// Step 9: Release input and restart cycle.
+		// Step 8: Release input and restart cycle.
 		if (player != null) player.enabled = true;
 
 		caughtSequenceRunning = false;
@@ -2467,19 +2445,58 @@ public class GuardController : MonoBehaviour
 	// Helpers
 	// -------------------------------------------------------------------------
 
+	private Coroutine tying;   // the sound of him at it. It goes on once the picture's gone
+	private bool shouting;     // Day 268: he shouted as he ran at her, and he gets to the end of it
+
 	// Day 265: the two go together, so the first haul on the rope lands while the picture is still going.
+	// Day 268: done as soon as it's black. TalkInTheDark waits for the rest of it.
 	private IEnumerator FadeAndTieHer()
 	{
-		Coroutine tying = null;
+		tying = null;
 		if (struggle != null && tieUp.Ready && (caughtRebindSfx == null || caughtRebindSfx.Length == 0))
 		{
-			// Whatever he was in the middle of saying doesn't hang there in the dark. (His next line cut it off anyway.)
-			if (MutterSystem.Instance != null) MutterSystem.Instance.ForceDismissAndClear();
+			// Whatever he was in the middle of saying doesn't hang there in the dark. Except the shout: from right beside
+			// her he has her in a fifth of a second, and it would be gone before it's read.
+			if (!shouting && MutterSystem.Instance != null) MutterSystem.Instance.ForceDismissAndClear();
 			tying = StartCoroutine(tieUp.Play(struggle.Catches));
 		}
 		yield return FadeOverlay(0f, 1f, caughtFadeDuration);
+		if (tying == null) yield return PlayCaughtSfxSequence();
+	}
+
+	/// <summary>
+	/// Day 268, Jack: "the timing on the line deliveries when she gets caught feels off. They fire on the fade back in. Let's
+	/// fire them over the black screen... alongside the caught sounds (the rope, the "ow hey")."
+	/// So his comes as it goes black, over the rope, and hers answers it, still in the dark, with one more haul and one more
+	/// tug under it. When this is done they've both finished and so has he, and the picture can come back.
+	/// </summary>
+	private IEnumerator TalkInTheDark(string his, string hers)
+	{
+		MutterSystem m = MutterSystem.Instance;
+		if (m != null)
+		{
+			while (shouting && m.Saying(MutterSystem.Speaker.Guard, out _, out _)) yield return null;
+
+			// Day 218: his cuts in (PlayNow), and hers queues behind it. With nothing from him, clear the way for hers.
+			if (!string.IsNullOrEmpty(his)) m.PlayNow(his, MutterSystem.Speaker.Guard);
+			else m.ForceDismissAndClear();
+			if (!string.IsNullOrEmpty(hers)) m.Play(hers, MutterSystem.Speaker.Cassie);
+
+			bool answered = false;
+			while (m != null && m.IsActive)
+			{
+				if (!answered && tying != null && m.Saying(MutterSystem.Speaker.Cassie, out _, out _))
+				{
+					answered = true;
+					yield return tying;   // (long done, unless he had nothing to say)
+					tying = StartCoroutine(tieUp.PlayOn());
+				}
+				yield return null;
+			}
+		}
+		shouting = false;
 		if (tying != null) yield return tying;
-		else yield return PlayCaughtSfxSequence();
+		tying = null;
 	}
 
 	private IEnumerator PlayCaughtSfxSequence()

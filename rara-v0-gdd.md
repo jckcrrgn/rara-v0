@@ -631,7 +631,9 @@ He runs at 4 m/s (he walks at 1.5), leaning into it, with legs that run and both
 broom he drops it. `GuardRun` has how he runs, and `rushAfter`, `rushSpeed` and `rushGrab` are on `GuardController`. His
 twelve boxes are in `GuardBoxes`, for the run and the sweep both.
 
-- [ ] **What he shouts as he runs at her.** `rushLine` is empty: Jack's to write.
+**"Oh no you don't!"** (Jack's line) as he starts to run. It cuts in over whatever's being said, his own gloat too, and it
+stays up for its second and a half even if he has her sooner. `rushGuardLine` on `GuardController`.
+
 - [ ] His ordinary walk still glides. The legs are there for it now.
 
 ### Hearing him tie her up (Rara Day 265)
@@ -639,9 +641,19 @@ twelve boxes are in `GuardBoxes`, for the run and the sweep both.
 **Jack:** "We need sfx to communicate that the guard is tying her up during the catch and fade-to-black. I'm
 thinking rope sounds and a muffled (read: gagged) cry of feminine indignation. (Think "ow! Hey!" muffled by a gag)"
 
-It starts with the fade: rope hauled tight, her cry through the gag, another haul, two tugs on the knot. About two
-and a half seconds, then his line, still in the dark. A different cry for each catch. `TieUpSounds` on
-`GuardController`, clips in `Assets/Resources/TieUp`.
+It starts with the fade: rope hauled tight, her cry through the gag, another haul, two tugs on the knot. A different cry
+for each catch. `TieUpSounds` on `GuardController`, clips in `Assets/Resources/TieUp`.
+
+**They talk over it (Rara Day 268).** Jack: "The timing on the line deliveries when she gets caught feels off. They fire on
+the fade back in. Let's fire them over the black screen... alongside the caught sounds (the rope, the 'ow hey')." His line
+used to wait for the end of the rope, and hers came up with the lights.
+
+| | Before | Now |
+|---|---|---|
+| His line | 2.3 s in, when he's done with the rope | 0.5 s in, as it goes black, over the rope |
+| Her answer | as the lights come back | still in the dark, with one more haul and one more tug under it |
+| The lights | when he's done talking | when they both are, and the last knot's tied |
+| She can move | when she's done talking: 6.5 s in on the first catch, 11 s on the second | as soon as you can see her: 5.2 s and 9.6 s |
 
 - [ ] **The cries are PLACEHOLDERS,** bent out of two of her grunts. Jack records "ow! Hey!" (his line). Any file in
       that folder whose name starts with "cry" and doesn't say PLACEHOLDER replaces them.

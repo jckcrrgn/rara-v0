@@ -7,8 +7,8 @@ using UnityEngine;
 /// gag)"
 ///
 /// So the picture goes and you hear it instead: rope hauled tight, her through the gag, another haul, two tugs on
-/// the knot. GuardController starts it with the fade and his line waits for the end of it. When the lights come
-/// back, the rope he's added shines for a moment (BondRopes).
+/// the knot. GuardController starts it with the fade and they talk over it (Day 268). When the lights come back, the
+/// rope he's added shines for a moment (BondRopes).
 ///
 /// The cries are PLACEHOLDERS, bent out of two of her grunts. "ow! Hey!" is Jack's line and wants his recording:
 /// put it in Assets/Resources/TieUp under a name that starts with "cry" and the PLACEHOLDER ones stop playing.
@@ -44,7 +44,23 @@ public class TieUpSounds
 		yield return new WaitForSeconds(cry != null ? Mathf.Max(0.3f, cry.length - 0.2f) : 0.3f);
 		Sound(rope[another], ropeVolume);
 		yield return new WaitForSeconds(0.5f);
-		if (knot.Length > 0) Sound(knot[Random.Range(0, knot.Length)], ropeVolume);
+		int tug = Random.Range(0, Mathf.Max(1, knot.Length));
+		if (knot.Length > 0) Sound(knot[tug], ropeVolume);
+		lastHaul = another;
+		lastTug = tug;
+		yield return new WaitForSeconds(0.65f);
+	}
+
+	int lastHaul, lastTug;
+
+	/// <summary>Day 268: and while she answers him he isn't done yet. One more haul, one more tug, neither the last one again.</summary>
+	public IEnumerator PlayOn()
+	{
+		AudioClip[] rope = Of(hauls, "haul"), knot = Of(cinches, "cinch");
+		yield return new WaitForSeconds(0.25f);
+		if (rope.Length > 0) Sound(rope[(lastHaul + 1) % rope.Length], ropeVolume);
+		yield return new WaitForSeconds(0.8f);
+		if (knot.Length > 0) Sound(knot[(lastTug + 1) % knot.Length], ropeVolume);
 		yield return new WaitForSeconds(0.65f);
 	}
 

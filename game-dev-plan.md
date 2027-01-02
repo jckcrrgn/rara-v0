@@ -112,6 +112,10 @@ baiting the guard into tying her tighter. Notes: `Design/day227-where-the-fun-is
     move of the chair (stand-ins). If her last rope goes while he's in the room he runs at her and catches her. She looks
     round at him when he comes in. In the GDD: **She moves the chair**, **She looks round at him** and **She gets loose
     in front of him**.
+  - [x] **They talk over the black when she's caught** (Day 268). "The timing on the line deliveries when she gets caught
+    feels off. They fire on the fade back in." His comes as it goes black, over the rope and her cry, hers answers it in
+    the dark, and she can move as soon as the lights are back. And he shouts as he runs at her: "Oh no you don't!"
+    In the GDD: **Hearing him tie her up**.
   - [ ] **Rope on the floor gives her away.** "The spent bonds on the floor are eye-catching, and they would be to
     the guard, too." Maybe she picks it up and wraps it back round herself to feign, maybe she sits so he can't see
     it. "Probably deserves it's own design session."
